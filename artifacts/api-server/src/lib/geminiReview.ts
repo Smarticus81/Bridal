@@ -1,4 +1,4 @@
-export const DEFAULT_REVIEW_MODEL = "gemini-3.8-flash";
+export const DEFAULT_REVIEW_MODEL = "gemini-4-carbon";
 
 export interface GeminiReviewResponse {
   promptFeedback?: { blockReason?: string };

@@ -230,7 +230,7 @@ async function createLook(req: Request, res: Response): Promise<void> {
 
     const [session] = await tx
       .insert(coupleSessionsTable)
-      .values({ venueId: lb.shopId, status: "processing", coupleEmail: body.brideEmail.trim().toLowerCase(), shareToken, creditsCharged: decision.cost })
+      .values({ venueId: lb.shopId, styleId: `dress:${dress.id}`, status: "processing", coupleEmail: body.brideEmail.trim().toLowerCase(), shareToken, creditsCharged: decision.cost })
       .returning({ id: coupleSessionsTable.id });
 
     await tx.insert(coupleMediaTable).values({ sessionId: session!.id, objectKey: body.bridePhotoObjectKey });

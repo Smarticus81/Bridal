@@ -10,7 +10,8 @@ import { useToast } from "@/hooks/use-toast";
 import { toVenueSlug } from "@/lib/venueSlug";
 import { StudioPage } from "@/components/layout/StudioPage";
 import { ClerkSetupNotice, ClerkWidgetFrame, OrgGate } from "@/components/auth/OrgGate";
-import { clerkConfigured, studioAppearance } from "@/lib/clerk";
+import { ShopAccessPage } from "./ShopAccessPage";
+import { clerkConfigured, clerkStatus, studioAppearance } from "@/lib/clerk";
 
 /**
  * Onboarding: sign up (Clerk profile) → name the organization (billing
@@ -18,38 +19,36 @@ import { clerkConfigured, studioAppearance } from "@/lib/clerk";
  * straight on the venue form and can add more venues to the same org.
  */
 export default function CreateVenuePage() {
+  if (clerkStatus === "missing") return <ShopAccessPage />;
   if (!clerkConfigured) return <ClerkSetupNotice />;
 
   return (
     <StudioPage section="Boutique registration">
-        <ClerkWidgetFrame>
-          <SignedOut>
-            <div className="relative z-10 mt-10 flex flex-col items-center gap-6">
-              <div className="text-center max-w-md">
-                <p className="mono-label mb-3 text-rose">For boutiques</p>
-                <h1 className="font-display text-3xl font-medium tracking-tight">
-                  Create your profile
-                </h1>
-                <p className="mt-2 text-muted-foreground font-light">
-                  Then name your organization — it owns billing, credits, and every
-                  boutique you add.
-                </p>
-              </div>
-              <SignUp
-                appearance={studioAppearance}
-                routing="hash"
-                signInUrl="/login"
-                forceRedirectUrl="/create-venue"
-              />
+      <ClerkWidgetFrame>
+        <SignedOut>
+          <div className="relative z-10 mt-10 flex flex-col items-center gap-6">
+            <div className="text-center max-w-md">
+              <p className="mono-label mb-3 text-rose">For bridal shops</p>
+              <h1 className="font-display text-3xl font-medium tracking-tight">Set up your shop</h1>
+              <p className="mt-2 text-muted-foreground font-light">
+                Create a profile to start your gown catalog.
+              </p>
             </div>
-          </SignedOut>
+            <SignUp
+              appearance={studioAppearance}
+              routing="hash"
+              signInUrl="/login"
+              forceRedirectUrl="/create-venue"
+            />
+          </div>
+        </SignedOut>
 
-          <SignedIn>
-            <OrgGate>
-              <VenueForm />
-            </OrgGate>
-          </SignedIn>
-        </ClerkWidgetFrame>
+        <SignedIn>
+          <OrgGate>
+            <VenueForm />
+          </OrgGate>
+        </SignedIn>
+      </ClerkWidgetFrame>
     </StudioPage>
   );
 }
@@ -64,8 +63,7 @@ function VenueForm() {
     bookingUrl: "",
   });
 
-  const ownerEmail =
-    user?.primaryEmailAddress?.emailAddress?.trim().toLowerCase() ?? "";
+  const ownerEmail = user?.primaryEmailAddress?.emailAddress?.trim().toLowerCase() ?? "";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,22 +118,21 @@ function VenueForm() {
       className="w-full max-w-md mt-10"
     >
       <div className="relative bg-card p-8">
-
-
         <div className="mb-8">
-          <p className="mono-label mb-4 text-rose">For boutiques</p>
+          <p className="mono-label mb-4 text-rose">For bridal shops</p>
           <h1 className="font-display text-3xl font-medium tracking-tight text-foreground">
-            Add a venue
+            Name your shop
           </h1>
           <p className="mt-2 text-muted-foreground font-light">
-            It joins your organization — billing and credits stay shared across
-            your boutique locations.
+            Brides will see this name on their lookbooks.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-2">
-            <Label htmlFor="venue-name" className="mono-label text-muted-foreground">Boutique name</Label>
+            <Label htmlFor="venue-name" className="mono-label text-muted-foreground">
+              Boutique name
+            </Label>
             <div className="relative">
               <Building2 className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -152,7 +149,10 @@ function VenueForm() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="booking-url" className="mono-label text-muted-foreground">Fitting booking link <span className="text-muted-foreground font-normal normal-case">(optional)</span></Label>
+            <Label htmlFor="booking-url" className="mono-label text-muted-foreground">
+              Fitting booking link{" "}
+              <span className="text-muted-foreground font-normal normal-case">(optional)</span>
+            </Label>
             <Input
               id="booking-url"
               value={formData.bookingUrl}
@@ -167,7 +167,6 @@ function VenueForm() {
           <div className="border-l-2 border-rose/40 pl-4 text-sm font-light leading-relaxed text-muted-foreground">
             Notifications and inquiry replies go to{" "}
             <span className="text-foreground">{ownerEmail || "your profile email"}</span>.
-            You can change the public contact email later in the dashboard.
           </div>
 
           <Button
@@ -178,7 +177,7 @@ function VenueForm() {
             data-testid="create-venue-submit"
           >
             {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            Enter dashboard <ArrowRight className="ml-2 h-4 w-4" />
+            Open gown catalog <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
         </form>
 

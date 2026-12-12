@@ -560,6 +560,7 @@ export interface DressResponse {
   isConsignment: boolean;
   status: DressStatus;
   shopIds: number[];
+  frontImageObjectKey?: string | null;
   /** True when the dress has a validated front reference image. */
   tryOnReady: boolean;
   createdAt: string;
@@ -745,6 +746,12 @@ export interface SessionReactionsResponse {
 export interface CreateLeadBody {
   /** The /try link token; the org and shop are derived from it. */
   lookbookToken: string;
+  /**
+   * The finished try-on requested for the appointment.
+   * @minLength 16
+   * @maxLength 128
+   */
+  shareToken?: string;
   email: string;
   name?: string;
   phone?: string;
@@ -757,6 +764,8 @@ export interface LeadResponse {
 }
 
 export interface LeadSummary {
+  gown?: string | null;
+  sku?: string | null;
   id: number;
   email: string;
   name?: string | null;
@@ -813,6 +822,25 @@ export interface ForgetLookResponse {
   /** True once the bride's try-on imagery is removed (or was already gone). */
   deleted: boolean;
 }
+
+export type RequestShopAccessBodyPlan =
+  (typeof RequestShopAccessBodyPlan)[keyof typeof RequestShopAccessBodyPlan];
+
+export const RequestShopAccessBodyPlan = {
+  starter: "starter",
+  growth: "growth",
+} as const;
+
+export type RequestShopAccessBody = {
+  /**
+   * @minLength 1
+   * @maxLength 120
+   */
+  shopName: string;
+  /** @maxLength 254 */
+  email: string;
+  plan?: RequestShopAccessBodyPlan;
+};
 
 export type ListDressesParams = {
   status?: ListDressesStatus;

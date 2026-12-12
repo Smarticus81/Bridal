@@ -9,6 +9,12 @@
 export interface CreateLeadBody {
   /** The /try link token; the org and shop are derived from it. */
   lookbookToken: string;
+  /**
+   * The finished try-on requested for the appointment.
+   * @minLength 16
+   * @maxLength 128
+   */
+  shareToken?: string;
   email: string;
   name?: string;
   phone?: string;

@@ -172,8 +172,8 @@ function checkGalleryQaEvidence(): CheckResult {
     if (report.summary?.reelReady !== true || typeof report.reelPath !== "string") {
       failures.push("motion reel is missing");
     }
-    if (report.models?.image !== "gemini-3-pro-image") {
-      failures.push("primary image model is not gemini-3-pro-image");
+    if (report.models?.image !== "gemini-nano-banana-3") {
+      failures.push("expected gemini-nano-banana-3 as the primary image model");
     }
     if (report.models?.qualityGate !== "on") failures.push("quality gate was not enabled");
     if (!numberAtLeast(report.summary?.minLikenessScore, 0.82)) {

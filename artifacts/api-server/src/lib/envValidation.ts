@@ -1,3 +1,4 @@
+import { configuredImageModels, supportsPrimary, supportsReferences } from "./imageModels.js";
 import { DEFAULT_REVIEW_MODEL } from "./geminiReview.js";
 type EnvLike = Record<string, string | undefined>;
 
@@ -165,20 +166,6 @@ function stripePriceIdError(env: EnvLike, key: string): string | null {
   return null;
 }
 
-function configuredImageModels(env: EnvLike): string[] {
-  const explicit = env.GEMINI_IMAGE_MODELS;
-  if (explicit) {
-    return explicit.split(",").map((model) => model.trim()).filter(Boolean);
-  }
-
-  const primary = env.GEMINI_IMAGE_MODEL ?? env.NANO_BANANA_MODEL ?? "gemini-3-pro-image";
-  const fallbacks = (env.GEMINI_IMAGE_FALLBACK_MODELS ?? "gemini-3.1-flash-image")
-    .split(",")
-    .map((model) => model.trim())
-    .filter(Boolean);
-  return [...new Set([primary, ...fallbacks])];
-}
-
 function numericEnvAtLeast(
   env: EnvLike,
   key: string,
@@ -193,11 +180,7 @@ function numericEnvAtLeast(
 }
 
 function isProductionQualityModel(model: string): boolean {
-  return model.trim() === DEFAULT_REVIEW_MODEL || /^gemini-(?:2\.5|3(?:\.\d+)?)-pro(?:$|-)/i.test(model.trim());
-}
-
-function isProductionImageModel(model: string): boolean {
-  return /^gemini-3(?:\.\d+)?-(?:pro|flash)-image$/i.test(model.trim());
+  return model.trim() === DEFAULT_REVIEW_MODEL || model.trim() === "gemini-3.8-flash" || /^gemini-(?:2\.5|3(?:\.\d+)?)-pro(?:$|-)/i.test(model.trim());
 }
 
 export function validateProductionEnvironment(env: EnvLike = process.env): string[] {
@@ -311,13 +294,13 @@ export function validateProductionEnvironment(env: EnvLike = process.env): strin
   if (generatedSharpnessError) errors.push(generatedSharpnessError);
 
   const models = configuredImageModels(env);
-  if (models[0] !== "gemini-3-pro-image") {
-    errors.push("Gemini image model chain must start with gemini-3-pro-image for best production likeness quality");
+  if (!supportsPrimary(models[0])) {
+    errors.push("Gemini image model chain must start with gemini-nano-banana-3 or gemini-3-pro-image");
   }
-  const unsupportedImageModels = models.filter((model) => !isProductionImageModel(model));
+  const unsupportedImageModels = models.filter((model) => !supportsReferences(model));
   if (unsupportedImageModels.length > 0) {
     errors.push(
-      `Production image model chain must use Gemini 3 native image models only; unsupported: ${unsupportedImageModels.join(", ")}`,
+      `Production image model chain must use supported multi-reference Gemini image models; unsupported: ${unsupportedImageModels.join(", ")}`,
     );
   }
 

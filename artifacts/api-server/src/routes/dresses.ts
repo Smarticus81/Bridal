@@ -117,21 +117,26 @@ router.get("/dresses", async (req, res): Promise<void> => {
   const ids = rows.map((row) => row.id);
   const media = ids.length
     ? await db
-        .select({ dressId: dressMediaTable.dressId, coverage: dressMediaTable.coverage })
+        .select({ dressId: dressMediaTable.dressId, coverage: dressMediaTable.coverage, objectKey: dressMediaTable.objectKey })
         .from(dressMediaTable)
         .where(inArray(dressMediaTable.dressId, ids))
+        .orderBy(dressMediaTable.id)
     : [];
 
-  const coverageByDress = new Map<number, Array<{ coverage: string }>>();
+  const coverageByDress = new Map<number, typeof media>();
   for (const item of media) {
     const list = coverageByDress.get(item.dressId) ?? [];
-    list.push({ coverage: item.coverage });
+    list.push(item);
     coverageByDress.set(item.dressId, list);
   }
 
-  const allDresses = rows.map((row) =>
-    toDressResponse(row, dressCoverageStatus(coverageByDress.get(row.id) ?? []).tryOnReady),
-  );
+  const allDresses = rows.map((row) => {
+    const views = coverageByDress.get(row.id) ?? [];
+    return {
+      ...toDressResponse(row, dressCoverageStatus(views).tryOnReady),
+      frontImageObjectKey: views.find(view => view.coverage === "front")?.objectKey ?? null,
+    };
+  });
 
   // Consultant browse filters (§7), applied over the org-scoped catalog.
   const q = query.success ? query.data : {};

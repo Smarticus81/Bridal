@@ -29,6 +29,7 @@ function CatalogContent() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  const [shortlist, setShortlist] = useState<number[]>([]);
   const [filterStatus, setFilterStatus] = useState<"" | (typeof STATUSES)[number]>("");
   const [filterSilhouette, setFilterSilhouette] = useState("");
   const [tryOnReadyOnly, setTryOnReadyOnly] = useState(false);
@@ -108,72 +109,88 @@ function CatalogContent() {
 
   return (
     <ShopWorkspace section="Gown catalog">
-        <header className="mb-8 flex items-baseline justify-between">
-          <div>
-            <h1 className="text-3xl font-semibold">Gown catalog</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {dresses.length} dress{dresses.length === 1 ? "" : "es"}
-              {notReady > 0 && (
-                <span className="ml-2 rounded-none bg-amber-100 px-2 py-0.5 text-amber-800">
-                  {notReady} need a front photo to be try-on ready
-                </span>
-              )}
-            </p>
-          </div>
-        </header>
-
-        <div className="mb-6 flex flex-wrap items-center gap-3">
-          <select
-            aria-label="Filter by status"
-            value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value as "" | (typeof STATUSES)[number])}
-            className="h-9 rounded-md border border-input bg-card px-3 text-sm"
-          >
-            <option value="">All statuses</option>
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {s.replace("_", " ")}
-              </option>
-            ))}
-          </select>
-          <Input
-            aria-label="Filter by silhouette"
-            value={filterSilhouette}
-            onChange={(e) => setFilterSilhouette(e.target.value)}
-            placeholder="Silhouette (e.g. A-line)"
-            className="h-9 w-56"
-          />
-          <label className="flex items-center gap-2 text-sm text-neutral-600">
-            <input
-              type="checkbox"
-              checked={tryOnReadyOnly}
-              onChange={(e) => setTryOnReadyOnly(e.target.checked)}
-            />
-            Try-on ready only
-          </label>
-          {hasFilters && (
-            <button
-              type="button"
-              className="text-sm text-muted-foreground underline"
-              onClick={() => {
-                setFilterStatus("");
-                setFilterSilhouette("");
-                setTryOnReadyOnly(false);
-              }}
-            >
-              Clear
-            </button>
-          )}
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-semibold">Gown catalog</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {dresses.length} gown{dresses.length === 1 ? "" : "s"}
+            {notReady > 0 && (
+              <span className="ml-2 rounded-none bg-amber-100 px-2 py-0.5 text-amber-800">
+                {notReady} missing a front photo
+              </span>
+            )}
+          </p>
         </div>
+        {!shortlist.length && dresses.length > notReady && (
+          <p className="text-sm text-muted-foreground">Select a gown to start a lookbook.</p>
+        )}
+      </header>
 
-        <details className="catalog-add"><summary>Add a gown</summary><form onSubmit={submit} className="mb-10 grid grid-cols-1 gap-4 rounded-sm border border-border bg-card p-5 sm:grid-cols-4">
+      <div className="mb-6 flex flex-wrap items-center gap-3">
+        <select
+          aria-label="Filter by status"
+          value={filterStatus}
+          onChange={(e) => setFilterStatus(e.target.value as "" | (typeof STATUSES)[number])}
+          className="h-9 rounded-md border border-input bg-card px-3 text-sm"
+        >
+          <option value="">All statuses</option>
+          {STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {s.replace("_", " ")}
+            </option>
+          ))}
+        </select>
+        <Input
+          aria-label="Filter by silhouette"
+          value={filterSilhouette}
+          onChange={(e) => setFilterSilhouette(e.target.value)}
+          placeholder="Silhouette (e.g. A-line)"
+          className="h-9 w-56"
+        />
+        <label className="flex items-center gap-2 text-sm text-neutral-600">
+          <input
+            type="checkbox"
+            checked={tryOnReadyOnly}
+            onChange={(e) => setTryOnReadyOnly(e.target.checked)}
+          />
+          Try-on ready only
+        </label>
+        {hasFilters && (
+          <button
+            type="button"
+            className="text-sm text-muted-foreground underline"
+            onClick={() => {
+              setFilterStatus("");
+              setFilterSilhouette("");
+              setTryOnReadyOnly(false);
+            }}
+          >
+            Clear
+          </button>
+        )}
+      </div>
+
+      <details
+        className="catalog-add"
+        open={(!hasFilters && !dresses.length && dressesQuery.isSuccess) || undefined}
+      >
+        <summary>Add a gown</summary>
+        <form
+          onSubmit={submit}
+          className="mb-10 grid grid-cols-1 gap-4 rounded-sm border border-border bg-card p-5 sm:grid-cols-4"
+        >
           <div className="sm:col-span-1">
             <Label htmlFor="sku">SKU</Label>
             <Input id="sku" value={sku} onChange={(e) => setSku(e.target.value)} placeholder="AUR-2027" />
           </div>
           <div className="sm:col-span-2">
             <Label htmlFor="style">Style name</Label>
-            <Input id="style" value={styleName} onChange={(e) => setStyleName(e.target.value)} placeholder="Aurora" />
+            <Input
+              id="style"
+              value={styleName}
+              onChange={(e) => setStyleName(e.target.value)}
+              placeholder="Aurora"
+            />
           </div>
           <div className="sm:col-span-1">
             <Label htmlFor="status">Status</Label>
@@ -191,44 +208,106 @@ function CatalogContent() {
             </select>
           </div>
           <div className="sm:col-span-4">
-            <Button type="submit" disabled={createDress.isPending}>
+            <Button type="submit" disabled={createDress.isPending || !sku.trim() || !styleName.trim()}>
               {createDress.isPending ? "Adding…" : "Add dress"}
             </Button>
           </div>
-        </form></details>
+        </form>
+      </details>
 
-        {dressesQuery.isLoading && <p className="text-muted-foreground">Loading your catalog…</p>}
-        {dressesQuery.isError && <p role="alert" className="console-empty">Your catalog could not be loaded. <button className="underline" onClick={()=>dressesQuery.refetch()}>Retry</button></p>}
-        {dresses.length === 0 && !dressesQuery.isLoading && !dressesQuery.isError && (
-          <p className="console-empty">{hasFilters ? "No gowns match these filters." : "Your rack is empty. Add a gown above, then upload a front photo to make it available for try-on."}</p>
-        )}
+      {dressesQuery.isLoading && <p className="text-muted-foreground">Loading your catalog…</p>}
+      {dressesQuery.isError && (
+        <p role="alert" className="console-empty">
+          Your catalog could not be loaded.{" "}
+          <button className="underline" onClick={() => dressesQuery.refetch()}>
+            Retry
+          </button>
+        </p>
+      )}
+      {dresses.length === 0 && !dressesQuery.isLoading && !dressesQuery.isError && (
+        <p className="console-empty">
+          {hasFilters
+            ? "No gowns match these filters."
+            : "Your rack is empty. Add a gown above, then upload a front photo to make it available for try-on."}
+        </p>
+      )}
 
-        <ul className="stock-list">
-          {dresses.map((dress) => (
-            <li key={dress.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-              <div>
-                <p className="stock-name">{dress.styleName}</p>
-                <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
-                  {dress.sku}
-                  {dress.sizeRange ? ` · ${dress.sizeRange}` : ""}
-                  {` · ${dress.status.replace("_", " ")}`}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                {dress.tryOnReady && <span className="text-xs text-emerald-800">Try-on ready</span>}
-                <select className="rounded border border-input bg-card p-2 text-sm" aria-label={`Reference angle for ${dress.styleName}`}
-                  value={views[dress.id] ?? (dress.tryOnReady ? "detail" : "front")} onChange={e => setViews({ ...views, [dress.id]: e.target.value as DressMediaCoverage })}>
-                  <option value="front">Full-length front</option><option value="back">Full-length back</option><option value="detail">Lace / neckline</option><option value="fabric">Fabric close-up</option><option value="on_model">On model</option>
-                </select>
-                <label className="relative cursor-pointer rounded border border-neutral-400 px-3 py-2 text-sm has-[:focus-visible]:ring-2">
-                  {uploadingId === dress.id ? "Uploading…" : "Add photo"}
-                  <input aria-label={`Upload reference for ${dress.styleName}`} type="file" accept="image/jpeg,image/png,image/webp" className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                    disabled={!shopSlug || uploadingId !== null} onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; void uploadView(dress.id, file, views[dress.id] ?? (dress.tryOnReady ? "detail" : "front")); }} />
-                </label>
-              </div>
-            </li>
-          ))}
-        </ul>
+      {shortlist.length > 0 && (
+        <div className="selection-bar">
+          <a href={"/lookbooks?gowns=" + shortlist.join(",")}>
+            Build lookbook with {shortlist.length} selected →
+          </a>
+          <button type="button" onClick={() => setShortlist([])}>
+            Clear selection
+          </button>
+        </div>
+      )}
+      <ul className="stock-list">
+        {dresses.map((dress) => (
+          <li key={dress.id} className={shortlist.includes(dress.id) ? "stock-selected" : ""}>
+            <label className="stock-front">
+              {dress.frontImageObjectKey ? (
+                <img src={"/api/storage" + dress.frontImageObjectKey} loading="lazy" alt="" />
+              ) : (
+                <span>Front photo needed</span>
+              )}
+              {dress.tryOnReady && (
+                <input
+                  type="checkbox"
+                  aria-label={"Select " + dress.styleName}
+                  checked={shortlist.includes(dress.id)}
+                  onChange={() =>
+                    setShortlist((ids) =>
+                      ids.includes(dress.id) ? ids.filter((id) => id !== dress.id) : [...ids, dress.id],
+                    )
+                  }
+                />
+              )}
+            </label>
+            <div className="p-4">
+              <p className="stock-name">{dress.styleName}</p>
+              <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                {dress.sku}
+                {dress.sizeRange ? ` · ${dress.sizeRange}` : ""}
+                {` · ${dress.status.replace("_", " ")}`}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 px-4 pb-4">
+              <select
+                className="min-w-0 flex-1 rounded border border-input bg-card p-2 text-xs"
+                aria-label={`Reference angle for ${dress.styleName}`}
+                value={views[dress.id] ?? (dress.tryOnReady ? "detail" : "front")}
+                onChange={(e) => setViews({ ...views, [dress.id]: e.target.value as DressMediaCoverage })}
+              >
+                <option value="front">Full-length front</option>
+                <option value="back">Full-length back</option>
+                <option value="detail">Lace / neckline</option>
+                <option value="fabric">Fabric close-up</option>
+                <option value="on_model">On model</option>
+              </select>
+              <label className="relative cursor-pointer rounded border border-input px-2 py-2 text-xs has-[:focus-visible]:ring-2">
+                {uploadingId === dress.id ? "Uploading…" : "Add photo"}
+                <input
+                  aria-label={`Upload reference for ${dress.styleName}`}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  disabled={!shopSlug || uploadingId !== null}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    void uploadView(
+                      dress.id,
+                      file,
+                      views[dress.id] ?? (dress.tryOnReady ? "detail" : "front"),
+                    );
+                  }}
+                />
+              </label>
+            </div>
+          </li>
+        ))}
+      </ul>
     </ShopWorkspace>
   );
 }

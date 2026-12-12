@@ -20,6 +20,7 @@ import {
   generatedAssetsTable,
   uploadIntentsTable,
   dressMediaTable,
+  dressesTable,
   lookbookDressesTable,
 } from "@workspace/db";
 import { reserveUploadSlot, clientKey } from "../lib/rateLimit";
@@ -325,6 +326,14 @@ async function canReadStoredObject(req: Request, objectPath: string): Promise<bo
   }
 
   if (callerOrgId == null) return false;
+  const [catalogPhoto] = await db
+    .select({ id: dressMediaTable.id })
+    .from(dressMediaTable)
+    .innerJoin(dressesTable, eq(dressesTable.id, dressMediaTable.dressId))
+    .where(and(eq(dressMediaTable.objectKey, objectPath), eq(dressesTable.organizationId, callerOrgId)))
+    .limit(1);
+  if (catalogPhoto) return true;
+
   const ownedGeneratedCandidates = await db
     .select({ id: generatedAssetsTable.id, objectKey: generatedAssetsTable.objectKey })
     .from(generatedAssetsTable)

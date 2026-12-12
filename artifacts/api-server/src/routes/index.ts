@@ -9,6 +9,7 @@ import dressesRouter from "./dresses";
 import lookbooksRouter from "./lookbooks";
 import reactionsRouter from "./reactions";
 import leadsRouter from "./leads";
+import shopAccessRouter from "./shopAccess";
 import tryonLooksRouter from "./tryonLooks";
 
 const router: IRouter = Router();
@@ -23,6 +24,7 @@ router.use(dressesRouter);
 router.use(lookbooksRouter);
 router.use(reactionsRouter);
 router.use(leadsRouter);
+router.use(shopAccessRouter);
 router.use(tryonLooksRouter);
 
 export default router;

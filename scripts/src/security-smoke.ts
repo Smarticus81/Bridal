@@ -493,9 +493,9 @@ try {
     RESEND_API_KEY: "re_live_real",
     EMAIL_FROM: "glimpse <noreply@examplevenue.com>",
     GOOGLE_AI_API_KEY: "AIzaProductionLikeKey123",
-    GEMINI_IMAGE_MODEL: "gemini-3-pro-image",
-    GEMINI_IMAGE_FALLBACK_MODELS: "gemini-3.1-flash-image",
-    GEMINI_QUALITY_MODEL: "gemini-3.8-flash",
+    GEMINI_IMAGE_MODEL: "gemini-nano-banana-3",
+    GEMINI_IMAGE_FALLBACK_MODELS: "gemini-3-pro-image,gemini-nano-banana-2.1",
+    GEMINI_QUALITY_MODEL: "gemini-4-carbon",
     GEMINI_IMAGE_SIZE: "2K",
     GALLERY_FRAME_ATTEMPTS: "4",
     GALLERY_QUALITY_GATE: "on",
@@ -598,11 +598,11 @@ try {
     "production env keeps automated quality review enabled",
   );
   assert.ok(
-    envErrors.some((error) => error.includes("gemini-3-pro-image")),
-    "production env requires the Pro image model first for likeness quality",
+    envErrors.some((error) => error.includes("gemini-nano-banana-3")),
+    "production env requires a supported primary image model",
   );
   assert.ok(
-    envErrors.some((error) => error.includes("Gemini 3 native image models only")),
+    envErrors.some((error) => error.includes("supported multi-reference Gemini image models")),
     "production env rejects lower-reference image fallbacks",
   );
   assert.ok(
@@ -1040,8 +1040,8 @@ try {
   );
   assert.match(
     healthRoute,
-    /productionImageModelChainReady[\s\S]*models\[0\] === "gemini-3-pro-image"[\s\S]*models\.every[\s\S]*gemini-3[\s\S]*imageModel: productionImageModelChainReady\(\) \? "ok" : "degraded"/s,
-    "readiness endpoint degrades when the production image model chain leaves Gemini 3 native image models",
+    /productionImageModelChainReady[\s\S]*supportsPrimary\(models\[0\]\)[\s\S]*models\.every\(supportsReferences\)[\s\S]*imageModel: productionImageModelChainReady\(\) \? "ok" : "degraded"/s,
+    "readiness endpoint degrades when the production image model chain leaves supported Gemini models",
   );
   const productionVerifier = fs.readFileSync(
     new URL("../../scripts/src/verify-production.ts", import.meta.url),
@@ -1652,8 +1652,8 @@ try {
   process.env.NODE_ENV = "test";
   assert.deepEqual(
     configuredImageModels(),
-    ["gemini-3-pro-image", "gemini-3.1-flash-image"],
-    "default image model chain keeps production on Gemini 3 native image models",
+    ["gemini-nano-banana-3", "gemini-3-pro-image", "gemini-nano-banana-2.1"],
+    "default image model chain keeps production on multi-reference Gemini image models",
   );
 
   process.env.GEMINI_IMAGE_MODEL = "primary-image-model";

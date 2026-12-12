@@ -1,52 +1,69 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
   BookOpen,
-  Boxes,
+  CalendarCheck,
   Check,
+  ChevronLeft,
   ChevronRight,
-  Inbox,
   Menu,
   Play,
-  ScanFace,
+  ScanLine,
   X,
 } from "lucide-react";
 import { AisleworkLogo } from "@/components/brand/AisleworkLogo";
+import { clerkConfigured } from "@/lib/clerk";
 import "./retail.css";
+
+const shopAction = clerkConfigured ? "Get started" : "Request access";
 
 function SalesHeader() {
   const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
   return (
-    <header className="sales-header">
+    <header
+      className="sales-header"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          setOpen(false);
+          toggle.current?.focus();
+        }
+      }}
+    >
       <div className="aw-wrap header-inner">
         <AisleworkLogo />
         <nav
-          className={open ? "sales-nav open" : "sales-nav"}
           id="sales-nav"
           aria-label="Product navigation"
+          className={open ? "sales-nav open" : "sales-nav"}
           onClick={() => setOpen(false)}
         >
           <a href="#workflow">How it works</a>
-          <a href="/demo">Product demo</a>
+          <a href="/demo">Shop demo</a>
           <a href="#pricing">Pricing</a>
-          <a className="mobile-signin" href="/login">
-            Shop sign-in
-          </a>
+          <a href="/bride-guide">Bride guides</a>
+          {clerkConfigured && (
+            <a href="/login" className="mobile-signin">
+              Sign in
+            </a>
+          )}
         </nav>
         <div className="header-actions">
-          <a className="signin" href="/login">
-            Sign in
-          </a>
-          <a className="top-action" href="/create-venue">
-            Get workspace <ArrowUpRight size={15} />
+          {clerkConfigured && (
+            <a className="signin" href="/login">
+              Sign in
+            </a>
+          )}
+          <a className="aw-btn dark top-action" href="/create-venue">
+            {shopAction} <ArrowUpRight size={17} />
           </a>
           <button
+            ref={toggle}
             className="menu-toggle"
-            aria-label={open ? "Close navigation" : "Open navigation"}
             aria-expanded={open}
             aria-controls="sales-nav"
+            aria-label={open ? "Close navigation" : "Open navigation"}
             onClick={() => setOpen(!open)}
           >
             {open ? <X /> : <Menu />}
@@ -54,6 +71,92 @@ function SalesHeader() {
         </div>
       </div>
     </header>
+  );
+}
+
+const gowns = [
+  { id: "estelle", name: "Estelle", cut: "Off-the-shoulder lace" },
+  { id: "celine", name: "Celine", cut: "One-shoulder satin" },
+  { id: "iris", name: "Iris", cut: "Floral sweetheart" },
+];
+
+function FittingPreview({ onWatch }: { onWatch: () => void }) {
+  const [selected, setSelected] = useState(0);
+  const gown = gowns[selected];
+  const switchGown = (direction: number) =>
+    setSelected((current) => (current + direction + gowns.length) % gowns.length);
+  return (
+    <section className="sales-hero" aria-label="Virtual try-on for bridal shops">
+      <div className="hero-examples" aria-hidden="true">
+        {gowns.map(({ id }, index) => (
+          <img
+            key={id}
+            alt=""
+            className={selected === index ? "is-active" : ""}
+            src={`/aislework/${id}.webp`}
+            fetchPriority={index === 0 ? "high" : "low"}
+          />
+        ))}
+      </div>
+      <div className="aw-wrap hero-layout">
+        <div className="hero-pitch">
+          <p className="fine-label hero-label">Virtual try-on for bridal shops</p>
+          <h1>
+            Book more
+            <br />
+            bridal fittings.
+          </h1>
+          <p className="hero-summary">
+            Let brides try on your gowns from home and request a fitting with your team.
+          </p>
+          <div className="hero-actions">
+            <a className="aw-btn light" href="/demo">
+              Try the shop demo <ArrowRight size={19} />
+            </a>
+            <button className="tour-button" onClick={onWatch} aria-label="Watch walkthrough">
+              <span>
+                <Play size={13} fill="currentColor" />
+              </span>
+              Watch tour <small>1:38</small>
+            </button>
+          </div>
+        </div>
+        <div className="gown-picker" role="group" aria-label="Switch the gown on the sample bride">
+          <div className="picker-heading">
+            <span>Switch gowns</span>
+            <div>
+              <button aria-label="Previous gown" onClick={() => switchGown(-1)}>
+                <ChevronLeft size={17} />
+              </button>
+              <button aria-label="Next gown" onClick={() => switchGown(1)}>
+                <ChevronRight size={17} />
+              </button>
+            </div>
+          </div>
+          <div className="gown-options">
+            {gowns.map(({ id, name, cut }, index) => (
+              <button
+                key={id}
+                aria-label={`Preview ${name}, ${cut}`}
+                title={name + " · " + cut}
+                aria-pressed={selected === index}
+                onClick={() => setSelected(index)}
+              >
+                <span style={{ backgroundPosition: `${index * 50}% center` }} />
+                {selected === index && (
+                  <i>
+                    <Check size={12} strokeWidth={2.4} />
+                  </i>
+                )}
+              </button>
+            ))}
+          </div>
+          <span className="sr-only" aria-live="polite">
+            {gown.name}, {gown.cut}, on the sample bride
+          </span>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -84,7 +187,7 @@ const walkthroughSteps = [
   },
 ];
 
-function Walkthrough({ onClose }: { onClose: () => void }) {
+function Walkthrough({ start, onClose }: { start: number; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const player = useRef<HTMLVideoElement>(null);
   function playStep(seconds: number) {
@@ -96,7 +199,8 @@ function Walkthrough({ onClose }: { onClose: () => void }) {
   }
   useEffect(() => {
     dialog.current?.showModal();
-  }, []);
+    if (start && player.current) player.current.currentTime = start;
+  }, [start]);
   return (
     <dialog
       ref={dialog}
@@ -110,11 +214,7 @@ function Walkthrough({ onClose }: { onClose: () => void }) {
       <div className="film-inner">
         <header>
           <span>Narrated walkthrough · 1:38</span>
-          <button
-            aria-label="Close walkthrough"
-            autoFocus
-            onClick={() => dialog.current?.close()}
-          >
+          <button aria-label="Close walkthrough" autoFocus onClick={() => dialog.current?.close()}>
             <X size={21} />
           </button>
         </header>
@@ -125,11 +225,11 @@ function Walkthrough({ onClose }: { onClose: () => void }) {
           playsInline
           preload="metadata"
           aria-label="An Aislework sample shop creates a lookbook and receives a fitting request"
-          src="/aislework/shop-walkthrough.mp4?edition=gemini-voice-1"
+          src="/aislework/shop-walkthrough.mp4?edition=shop-2"
         >
           <track
             kind="captions"
-            src="/aislework/shop-walkthrough.en.vtt?edition=gemini-voice-1"
+            src="/aislework/shop-walkthrough.en.vtt?edition=shop-2"
             srcLang="en"
             label="English"
           />
@@ -145,8 +245,7 @@ function Walkthrough({ onClose }: { onClose: () => void }) {
                   onClick={() => playStep(at)}
                 >
                   <span>
-                    {Math.floor(at / 60)}:
-                    {String(Math.floor(at % 60)).padStart(2, "0")}
+                    {Math.floor(at / 60)}:{String(Math.floor(at % 60)).padStart(2, "0")}
                   </span>
                   {title}
                 </button>
@@ -163,257 +262,120 @@ function Walkthrough({ onClose }: { onClose: () => void }) {
   );
 }
 
-const stages = [
-  {
-    icon: Boxes,
-    title: "Put your rack online",
-    text: "Add the gowns your shop actually carries, with the photos and style details your stylists use.",
-    art: "catalog",
-  },
+const workflow = [
   {
     icon: BookOpen,
-    title: "Give her a private edit",
-    text: "Select styles for one bride. Send a private lookbook that lets her keep exploring until the link expires.",
-    art: "edit",
+    title: "Private lookbooks",
+    detail: "Send a private link to gowns you handpick for her.",
+    chapter: 0,
   },
   {
-    icon: ScanFace,
-    title: "Let her try from home",
-    text: "She can preview a gown on her own photo and share the look for a second opinion.",
-    art: "preview",
+    icon: ScanLine,
+    title: "Virtual try-ons",
+    detail: "Brides see your gowns on their own photos.",
+    chapter: 2,
   },
   {
-    icon: Inbox,
-    title: "Bring her into the shop",
-    text: "Capture her fitting request so a stylist can follow up and plan an in-store appointment.",
-    art: "lead",
+    icon: CalendarCheck,
+    title: "Fitting requests",
+    detail: "See her chosen gown and email her to book.",
+    chapter: 3,
   },
 ];
 
+const plans = [
+  { key: "starter", name: "Starter", credits: 25, amount: 149 },
+  { key: "growth", name: "Growth", credits: 100, amount: 399 },
+];
+
+function Pricing() {
+  return (
+    <section className="aw-wrap shop-plans" id="pricing" aria-label="Pricing">
+      <div className="plan-intro">
+        <p className="fine-label">Monthly plans</p>
+        <h2>Choose your plan.</h2>
+        <p>Private lookbooks, virtual try-ons and fitting requests come with both plans.</p>
+      </div>
+      <div className="plan-choices">
+        {plans.map(({ key, name, credits, amount }) => (
+          <a href={`/create-venue?plan=${key}`} className="plan-link" key={key}>
+            <div>
+              <h3>{name}</h3>
+              <p>{credits} virtual try-ons</p>
+            </div>
+            <div>
+              <strong>${amount}</strong>
+              <span> / month</span>
+            </div>
+            <ArrowUpRight size={23} />
+          </a>
+        ))}
+        <p>10 extra try-ons for $49 · USD</p>
+      </div>
+    </section>
+  );
+}
+
 export default function VenueLandingPage() {
-  const [brideView, setBrideView] = useState(false);
-  const [film, setFilm] = useState(false);
+  const [chapter, setChapter] = useState<number | null>(null);
   return (
     <div className="sales-site">
       <SalesHeader />
       <main>
-        <section className="sales-hero">
-          <div className="aw-wrap sales-hero-inner">
-            <div className="hero-copy">
-              <p className="aw-kicker">
-                <span className="signal" aria-hidden="true" />
-                Sales software for bridal shops
-              </p>
-              <h1>
-                Turn interest
-                <br />
-                into <span>fittings.</span>
-              </h1>
-              <p className="hero-description">
-                Put your gowns in front of brides before they visit. Share a
-                private lookbook, offer virtual try-ons, and give your stylists
-                a reason to follow up.
-              </p>
-              <div className="hero-actions">
-                <a className="aw-btn lime" href="/demo">
-                  Try the shop demo <ArrowUpRight size={18} />
-                </a>
-                <button className="film-btn" onClick={() => setFilm(true)}>
-                  <Play size={14} fill="currentColor" /> Watch walkthrough
-                </button>
-              </div>
-            </div>
-            <div className="hero-visual">
-              <div className="preview-frame">
-                <div className="preview-toolbar">
-                  <span>
-                    <i />
-                    Juniper Bridal
-                  </span>
-                  <span>Demo workspace</span>
-                </div>
-                <div className="preview-tabs" aria-label="Preview perspectives">
-                  <button
-                    aria-pressed={!brideView}
-                    onClick={() => setBrideView(false)}
-                  >
-                    <Boxes size={14} /> Shop view
-                  </button>
-                  <button
-                    aria-pressed={brideView}
-                    onClick={() => setBrideView(true)}
-                  >
-                    <ScanFace size={14} /> Bride view
-                  </button>
-                </div>
-                {brideView ? (
-                  <div className="hero-fit">
-                    <div>
-                      <img
-                        src="/aislework/maya.webp"
-                        alt="Maya’s sample reference"
-                      />
-                      <span>Reference photo</span>
-                    </div>
-                    <div>
-                      <img
-                        src="/aislework/maya-faye.webp"
-                        alt="Maya previewing the one-shoulder gown"
-                      />
-                      <span>Example try-on</span>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="hero-shot">
-                    <img
-                      src="/aislework/shop-floor.webp"
-                      alt="A bridal stylist and her client choosing gowns together on a tablet"
-                      fetchPriority="high"
-                    />
-                  </div>
-                )}
-              </div>
-              <a
-                className="sample-request"
-                href="/demo"
-                aria-label="Explore this workflow in the shop demo"
+        <FittingPreview onWatch={() => setChapter(0)} />
+        <section id="workflow" className="workflow-section" aria-label="How it works">
+          <div className="aw-wrap workflow-list">
+            {workflow.map(({ icon: Icon, title, detail, chapter }) => (
+              <button
+                key={title}
+                onClick={() => setChapter(walkthroughSteps[chapter].at)}
+                aria-label={"Watch " + title.toLowerCase()}
               >
-                <div className="sample-icon">
-                  {brideView ? <BookOpen size={22} /> : <Inbox size={22} />}
-                </div>
-                <div>
-                  <small>
-                    {brideView ? "Private lookbook" : "Consultant inbox"}
-                  </small>
-                  <strong>
-                    {brideView
-                      ? "Maya’s fitting preview"
-                      : "New fitting request"}
-                  </strong>
-                  <p>
-                    {brideView
-                      ? "Faye · JB-028"
-                      : "Maya Patel · Private lookbook"}
-                  </p>
-                </div>
-                <ArrowUpRight className="request-arrow" size={17} />
-              </a>
-            </div>
-          </div>
-        </section>
-        <section className="workflow-section aw-wrap" id="workflow">
-          <span id="sample" />
-          <span id="collection" />
-          <div className="section-intro">
-            <div>
-              <p className="aw-kicker violet">The sales workflow</p>
-              <h2>
-                From the rack to <br />
-                the fitting room.
-              </h2>
-            </div>
-            <a className="inline-link" href="/demo">
-              Explore the product <ArrowUpRight size={17} />
-            </a>
-          </div>
-          <div className="steps-grid">
-            {stages.map(({ icon: Icon, title, text, art }, i) => (
-              <article key={title} className="step-item">
-                <div className={`step-art ${art}`} aria-hidden="true">
-                  {i === 0 ? (
-                    <div className="tiny-rack">
-                      {["vale", "faye", "linden"].map((x) => (
-                        <img
-                          key={x}
-                          loading="lazy"
-                          src={`/aislework/${x}.webp`}
-                          alt=""
-                        />
-                      ))}
-                    </div>
-                  ) : i === 1 ? (
-                    <div className="mini-edit">
-                      <BookOpen size={19} />
-                      <b>Maya’s lookbook</b>
-                      <span>
-                        2 styles <i /> Private link
-                      </span>
-                    </div>
-                  ) : i === 2 ? (
-                    <div className="tiny-preview">
-                      <img loading="lazy" src="/aislework/maya.webp" alt="" />
-                      <ChevronRight size={14} />
-                      <img
-                        loading="lazy"
-                        src="/aislework/maya-faye.webp"
-                        alt=""
-                      />
-                    </div>
-                  ) : (
-                    <div className="mini-inbox">
-                      <span>
-                        <Inbox size={15} /> Fitting requests
-                      </span>
-                      <b>
-                        <i>MP</i> Maya Patel <Check size={13} />
-                      </b>
-                    </div>
-                  )}
-                </div>
-                <div className="step-title">
-                  <Icon size={17} />
-                  <h3>{title}</h3>
-                </div>
-                <p>{text}</p>
-              </article>
+                <Icon size={32} strokeWidth={1.25} />
+                <span>
+                  <strong>{title}</strong>
+                  <span>{detail}</span>
+                </span>
+                <ArrowUpRight className="feature-arrow" size={16} />
+              </button>
             ))}
           </div>
         </section>
-        <section className="pricing" id="pricing" aria-label="Pricing">
-          <div className="aw-wrap">
-            <div className="price-table">
-              {[
-                ["Starter", "25 credits per month", "149", "/ month"],
-                ["Growth", "100 credits per month", "399", "/ month"],
-                ["Credit pack", "10 additional credits", "49", "one time"],
-              ].map(([name, detail, price, period]) => (
-                <div className="price-row" key={name}>
-                  <h2>{name}</h2>
-                  <p>{detail}</p>
-                  <div>
-                    <strong>${price}</strong>
-                    <span>{period}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <small>All prices in USD.</small>
+        <section className="aw-wrap shop-invite">
+          <img
+            loading="lazy"
+            src="/aislework/shop-floor.webp"
+            alt="A stylist with a bride in a bridal boutique"
+          />
+          <div>
+            <p className="fine-label">Interactive demo</p>
+            <h2>From shortlist to fitting.</h2>
+            <p>Pick gowns for Maya, preview her lookbook, and see her request arrive in your inbox.</p>
+            <a className="aw-btn dark" href="/demo">
+              Open sample shop <ArrowRight size={18} />
+            </a>
           </div>
         </section>
-        <section className="demo-banner">
+        <Pricing />
+        <section className="start-shop">
           <div className="aw-wrap">
-            <ArrowDownRight className="banner-arrow" aria-hidden="true" />
-            <div>
-              <p className="aw-kicker">Inside the product</p>
-              <h2>Run the shop demo.</h2>
-            </div>
-            <a className="aw-btn ink" href="/demo">
-              Open demo workspace <ArrowRight size={18} />
+            <h2>Bring virtual try-on to your shop.</h2>
+            <a href="/create-venue" className="aw-btn light">
+              {shopAction} <ArrowRight size={18} />
             </a>
           </div>
         </section>
       </main>
-      <footer className="sales-footer">
-        <div className="aw-wrap">
-          <AisleworkLogo />
-          <nav aria-label="Footer">
-            <a href="/login">Shop sign-in</a>
-            <a href="/bride-guide">Bride videos</a>
-              <a href="/couple">Venue galleries</a>
-          </nav>
-        </div>
+      <footer className="sales-footer aw-wrap">
+        <AisleworkLogo />
+        <nav aria-label="Footer">
+          {clerkConfigured && <a href="/login">Shop sign-in</a>}
+          <a href="/bride-guide">Bride guides</a>
+          <a href="/demo">Shop demo</a>
+          <a href="/create-venue">{shopAction}</a>
+        </nav>
       </footer>
-      {film && <Walkthrough onClose={() => setFilm(false)} />}
+      {chapter !== null && <Walkthrough start={chapter} onClose={() => setChapter(null)} />}
     </div>
   );
 }

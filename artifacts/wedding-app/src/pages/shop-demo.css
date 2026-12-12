@@ -1,5 +1,5 @@
 .sim {
-  background: #f6f5fa;
+  background: #f8f5ef;
   min-height: 100svh;
   color: var(--ink);
 }
@@ -14,6 +14,10 @@
 }
 .sim-top > a:last-child {
   margin-left: auto;
+  padding: 12px 17px;
+  background: var(--ink);
+  color: white;
+  border-radius: 4px;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -24,7 +28,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #59477f;
+  color: #704b38;
   font-size: 0.72rem;
   border-left: 1px solid var(--rule);
   padding-left: 24px;
@@ -32,7 +36,7 @@
 .sim-mode i {
   width: 7px;
   height: 7px;
-  background: #7650cb;
+  background: #9a6642;
 }
 .sim-shell {
   min-height: calc(100svh - 66px);
@@ -47,15 +51,13 @@
   padding: 28px 15px;
   gap: 32px;
 }
-.sim-shop,
-.sim-side-foot {
+.sim-shop {
   display: flex;
   align-items: center;
   gap: 11px;
   padding: 0 6px;
 }
-.shop-stamp,
-.shop-initials {
+.shop-stamp {
   background: var(--lime);
   width: 40px;
   height: 40px;
@@ -63,14 +65,12 @@
   place-items: center;
   color: var(--ink);
 }
-.sim-shop small,
-.sim-side-foot small {
+.sim-shop small {
   font-size: 0.65rem;
-  color: #c3bad7;
+  color: #dbc9b5;
   display: block;
 }
-.sim-shop b,
-.sim-side-foot b {
+.sim-shop b {
   display: block;
   font-size: 0.92rem;
   font-weight: 650;
@@ -89,29 +89,16 @@
   font-size: 0.84rem;
 }
 .sim-sidebar nav button:disabled {
-  color: #aaa2be;
+  color: #c1b09c;
   cursor: default;
 }
 .sim-sidebar nav button[aria-current] {
-  background: #514077;
-  color: #f4efff;
+  background: #614636;
+  color: #f7efe5;
   box-shadow: inset 3px 0 var(--lime);
 }
 .sim-sidebar nav svg:last-child:not(:first-child) {
   margin-left: auto;
-}
-.sim-side-foot {
-  margin-top: auto;
-  border-top: 1px solid #4d445c;
-  padding-top: 18px;
-}
-.shop-initials {
-  background: #544574;
-  color: white;
-  font-size: 0.72rem;
-  font-weight: 650;
-  width: 32px;
-  height: 32px;
 }
 .sim-main {
   width: 100%;
@@ -129,7 +116,7 @@
 .sim-crumb {
   justify-content: space-between;
   font-size: 0.74rem;
-  color: #615b6e;
+  color: #62574c;
 }
 .sim-crumb button,
 .sim-back {
@@ -146,12 +133,11 @@
   color: var(--violet);
 }
 .demo-eyebrow span {
-  color: #72697f;
+  color: #766657;
 }
 .sim-intro h1 {
-  font: 700 clamp(44px, 4.8vw, 76px) / 1 var(--font-display);
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
+  font: 400 clamp(40px, 4.2vw, 69px) / 1 var(--font-display);
+  letter-spacing: -0.045em;
   width: fit-content;
   margin: 7px 0;
 }
@@ -164,7 +150,7 @@
 .fit-choices > p:not(.demo-eyebrow) {
   font-size: 0.91rem;
   line-height: 1.5;
-  color: #645c70;
+  color: #6e5e51;
 }
 .catalog-layout,
 .book-layout,
@@ -196,7 +182,7 @@
 .rack-pic {
   position: relative;
   height: clamp(230px, 23vw, 350px);
-  background: #cecadc;
+  background: #e7ded2;
 }
 .rack-pic img {
   height: 100%;
@@ -212,7 +198,7 @@
   width: 21px;
   height: 21px;
   background: white;
-  border: 1px solid #746b83;
+  border: 1px solid #796c5a;
 }
 .selected .rack-check {
   background: var(--violet);
@@ -228,7 +214,7 @@
   font-size: 0.58rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #5f5773;
+  color: #6b5649;
 }
 .rack-info h2,
 .inbox-look h3,
@@ -239,7 +225,7 @@
 .rack-info p,
 .inbox-look p,
 .inbox-record p {
-  color: #675e73;
+  color: #695e53;
   font-size: 0.77rem;
   margin-top: 4px;
 }
@@ -282,7 +268,7 @@
 .edit-summary li span {
   margin-left: auto;
   font-size: 0.62rem;
-  color: #70677e;
+  color: #706457;
 }
 .sim-primary {
   background: var(--violet);
@@ -303,14 +289,14 @@
   width: 100%;
 }
 .sim-primary:hover {
-  background: #4821a0;
+  background: #472c1b;
 }
 .sim-primary:disabled {
   opacity: 0.44;
   cursor: default;
 }
 .book-edit {
-  background: #302054;
+  background: #453328;
   padding: clamp(20px, 2.5vw, 40px);
   color: #fff;
 }
@@ -327,13 +313,12 @@
   font-size: 0.7rem;
 }
 .book-edit h2 {
-  font: 700 clamp(36px, 3.5vw, 55px) / 1 var(--font-display);
-  text-transform: uppercase;
+  font: 400 clamp(36px, 3.5vw, 55px) / 1 var(--font-display);
   margin: 16px 0 4px;
 }
 .book-edit > p {
   font-size: 0.77rem;
-  color: #dbd4e7;
+  color: #ead9c8;
 }
 .book-rail {
   display: flex;
@@ -345,7 +330,7 @@
   max-width: 156px;
 }
 .book-rail img {
-  background: #cbc7d9;
+  background: #ded5cd;
   width: 100%;
   height: clamp(135px, 13vw, 200px);
   object-fit: contain;
@@ -364,7 +349,7 @@
 .book-controls select {
   display: block;
   padding: 8px;
-  border: 1px solid #c6c0d1;
+  border: 1px solid #cbbcae;
   width: 100%;
   margin-top: 4px;
   color: var(--ink);
@@ -376,7 +361,7 @@
   align-items: stretch;
 }
 .fit-image {
-  background: #c9c6d8;
+  background: #dad1c5;
   position: relative;
 }
 .fit-image img {
@@ -388,7 +373,7 @@
   position: absolute;
   left: 13px;
   bottom: 13px;
-  background: #242037;
+  background: #2c221c;
   color: white;
   padding: 5px 9px;
   font-size: 0.65rem;
@@ -411,7 +396,7 @@
 }
 .style-switch button[aria-pressed="true"] {
   border-color: var(--violet);
-  background: #f4efff;
+  background: #f7efe5;
 }
 .style-switch img {
   height: 45px;
@@ -425,7 +410,7 @@
 }
 .style-switch small {
   font-size: 0.66rem;
-  color: #635b70;
+  color: #635447;
 }
 .style-switch svg {
   margin-left: auto;
@@ -434,14 +419,14 @@
 }
 .compare-button {
   padding: 6px 0;
-  border-bottom: 1px solid #b4a2e1;
+  border-bottom: 1px solid #c09b7a;
   color: var(--violet);
   font-size: 0.76rem;
   font-weight: 600;
 }
 .fit-window {
   font-size: 0.67rem;
-  color: #675d73;
+  color: #69574c;
   margin: 20px 0 10px;
 }
 .fit-window i {
@@ -463,7 +448,7 @@
 }
 .inbox-title > span {
   margin-left: auto;
-  color: #625b71;
+  color: #635446;
   font-size: 0.75rem;
 }
 .inbox-record,
@@ -475,14 +460,14 @@
   padding: 18px clamp(16px, 2vw, 32px);
 }
 .inbox-record {
-  background: #f2eefb;
+  background: #f7f0e7;
 }
 .inbox-record small {
   color: var(--violet);
 }
 .person-icon {
-  background: #e4d8ff;
-  color: #462385;
+  background: #efe2d5;
+  color: #593923;
   display: grid;
   place-items: center;
   width: 45px;
@@ -493,13 +478,13 @@
 .inbox-record strong {
   margin-left: auto;
   font-size: 0.74rem;
-  color: #49346c;
+  color: #4d3826;
 }
 .inbox-look img {
   width: 60px;
   height: 85px;
   object-fit: contain;
-  background: #ccc7db;
+  background: #ddd6cc;
 }
 .inbox-footer {
   justify-content: space-between;
@@ -507,7 +492,7 @@
 }
 .inbox-footer > p {
   font-size: 0.77rem;
-  color: #635b70;
+  color: #635447;
 }
 .sim-back {
   margin-top: 18px;
@@ -548,8 +533,7 @@
     padding: 5px 4%;
     display: block;
   }
-  .sim-shop,
-  .sim-side-foot {
+  .sim-shop {
     display: none;
   }
   .sim-sidebar nav {
@@ -589,7 +573,7 @@
     padding: 16px 4% 32px;
   }
   .sim-intro h1 {
-    font-size: 46px;
+    font-size: clamp(32px, 9vw, 43px);
   }
   .sim-intro > p:last-child {
     font-size: 0.83rem;
@@ -659,4 +643,10 @@
   .sim-back {
     margin-top: 9px;
   }
+}
+
+@media (max-width: 530px) {
+  .sim-mode { display: none; }
+  .sim-top .aw-logo { font-size: 22px; gap: 5px; }
+  .sim-top > a:last-child { padding: 10px; }
 }

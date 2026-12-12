@@ -71,7 +71,7 @@ function BrideLookbook({ token }: { token: string }) {
   return (
     <main className="fitting-house min-h-screen bg-background text-foreground">
       <StudioMasthead section="Private fitting"/>
-      <div className="mx-auto max-w-4xl px-6 py-16">
+      <div className="mx-auto max-w-4xl px-5 py-7">
         {query.isLoading && <p className="text-muted-foreground">Loading your lookbook…</p>}
 
         {query.isError && (
@@ -92,10 +92,10 @@ function BrideLookbook({ token }: { token: string }) {
               <h1 className="mt-3 font-display text-5xl leading-tight">Your private fitting.</h1>
               {query.data.usable ? (
                 <p className="mt-2 text-muted-foreground">
-                  Choose a gown to see it on you. Come back to this lookbook to try another style.
+                  Choose a gown to see it on you.
                 </p>
               ) : (
-                <p className="mt-2 text-amber-800">
+                <p className="mt-2 text-amber-100">
                   {UNUSABLE_MESSAGE[query.data.reason ?? ""] ??
                     "This lookbook is no longer available."}
                 </p>
@@ -104,9 +104,9 @@ function BrideLookbook({ token }: { token: string }) {
               <div className="invitation-count"><strong>{query.data.dresses.length}</strong><span>{query.data.dresses.length === 1 ? "selected gown" : "selected gowns"}</span></div>
             </header>
 
-            <p className="bride-help"><a href="/bride-guide" target="_blank" rel="noreferrer">Watch the bride’s fitting guides ↗</a> <span>Photo tips, trying more gowns, and contacting your stylist.</span></p>
+            <p className="bride-help"><a href="/bride-guide" target="_blank" rel="noreferrer">Watch the guides ↗</a> <span>Photo tips and fitting requests.</span></p>
             {lastJob && <a className="mb-8 inline-block rounded-none border border-neutral-600 px-5 py-3 text-sm" href={`/look/${lastJob}`}>Open your latest fitting →</a>}
-            <section className="invitation-rail grid grid-cols-1 gap-8 sm:grid-cols-2">
+            <section className="invitation-rail grid grid-cols-2 gap-4 md:gap-6 lg:grid-cols-3">
               {query.data.dresses.map((dress) => (
                 <article key={dress.id} className="group">
                   <button
@@ -115,12 +115,12 @@ function BrideLookbook({ token }: { token: string }) {
                     onClick={() => setActiveDress(dress)}
                     className="block w-full overflow-hidden rounded-sm bg-card text-left ring-1 ring-border transition hover:ring-neutral-600 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    <div className="aspect-[3/4] w-full overflow-hidden bg-card">
+                    <div className="aspect-[2/3] w-full overflow-hidden bg-[#f1eae2]">
                       {dress.frontImageObjectKey ? (
                         <img
                           src={storageImageUrl(dress.frontImageObjectKey)}
                           alt={dress.styleName}
-                          className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]"
+                          className="h-full w-full object-contain transition duration-500 group-hover:scale-[1.02]"
                         />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center text-muted-foreground">
@@ -128,7 +128,7 @@ function BrideLookbook({ token }: { token: string }) {
                         </div>
                       )}
                     </div>
-                    <div className="p-4">
+                    <div className="p-3">
                       <h2 className="font-serif text-xl">{dress.styleName}</h2>
                       <p className="mt-1 font-mono text-xs uppercase tracking-wider text-muted-foreground">
                         {dressLine(dress) || " "}
@@ -302,14 +302,14 @@ function TryOnPanel({
       onClick={() => { if (step !== "generating" || jobToken) onClose(); }}
     >
       <motion.div
-        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-card p-6 ring-1 ring-border sm:rounded-sm"
+        className="max-h-[94dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-card p-6 ring-1 ring-border sm:rounded-sm"
         initial={{ y: 40, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 40, opacity: 0 }}
         transition={{ type: "spring", stiffness: 260, damping: 28 }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-5 flex items-start justify-between">
+        <div className="mb-3 flex items-start justify-between">
           <div>
             <h2 className="font-serif text-2xl">{dress.styleName}</h2>
             <p className="mt-1 font-mono text-xs uppercase tracking-wider text-muted-foreground">
@@ -407,12 +407,12 @@ function TryOnPanel({
         )}
 
         {step === "done" && result && !forgotten && (
-          <div className="space-y-4">
+          <div className="space-y-3">
             <div className="relative overflow-hidden rounded-sm bg-background">
               <img
                 src={storageImageUrl(result.objectKey, result.shareToken)}
                 alt={`${dress.styleName} on you`}
-                className="w-full"
+                className="w-full max-h-[45svh] object-contain"
               />
               {/* Drape reveal — a soft curtain lifting off the finished look. */}
               <motion.div
@@ -423,13 +423,11 @@ function TryOnPanel({
               />
             </div>
             <p className="text-xs text-muted-foreground">{result.disclaimer}</p>
-            <p className="text-sm">Choose <strong>Try another dress</strong> to keep exploring. Your photo and email stay filled in while this lookbook is open.</p>
-            <div className="rounded-sm border border-input p-4">
-              <h3 className="font-display text-xl">Try it in the boutique</h3>
-              <p className="mt-1 text-sm text-muted-foreground">Ask your stylist to email you about an in-person fitting. You’ll agree on a time together.</p>
+            <div className="text-center">
+              <p className="text-sm text-muted-foreground">Your stylist can email you about trying {dress.styleName} in store.</p>
               <button type="button" disabled={lead.isPending || lead.isSuccess}
-                onClick={() => lead.mutate({ data: { lookbookToken: token, email: email.trim() } })}
-                className="mt-3 underline underline-offset-4">
+                onClick={() => lead.mutate({ data: { lookbookToken: token, email: email.trim(), shareToken: result.shareToken } })}
+                className="mt-2 w-full rounded-sm bg-primary py-3 text-sm font-medium text-primary-foreground disabled:opacity-80">
                 {lead.isSuccess ? "Fitting request sent" : lead.isPending ? "Sending…" : "Request a fitting"}
               </button>
               {lead.isError && <p role="alert" className="text-sm">Your request could not be sent. Please try again.</p>}
@@ -437,9 +435,9 @@ function TryOnPanel({
             <button
               type="button"
               onClick={shareWithPeople}
-              className="w-full rounded-none bg-primary py-3 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
+              className="w-full border border-input py-2 text-sm font-medium"
             >
-              {shareCopied ? "Link copied — share it with your people" : "Share with your people"}
+              {shareCopied ? "Link copied" : "Share with your people"}
             </button>
             <button
               type="button"
