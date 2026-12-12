@@ -7,7 +7,7 @@ import { clerkDomainMismatch, clerkFrontendApiOrigin } from "../lib/clerkEnv.js"
 import { clerkEnabled } from "../lib/orgAuth.js";
 import { getAppBaseUrl } from "../lib/appUrl.js";
 import { isStripeConfigured } from "../lib/stripe.js";
-import { configuredImageModels } from "../lib/stillImageClient.js";
+import { configuredImageModels, supportsPrimary, supportsReferences } from "../lib/imageModels.js";
 import { checkFfmpegAvailable } from "../lib/motionReel.js";
 import { missingRequiredDatabaseSchema } from "../lib/databaseReadiness.js";
 
@@ -30,10 +30,7 @@ function storageConfigured(): boolean {
 
 function productionImageModelChainReady(): boolean {
   const models = configuredImageModels();
-  return (
-    models[0] === "gemini-3-pro-image" &&
-    models.every((model) => /^gemini-3(?:\.\d+)?-(?:pro|flash)-image$/i.test(model))
-  );
+  return supportsPrimary(models[0]) && models.every(supportsReferences);
 }
 
 router.get("/readyz", async (_req, res) => {

@@ -1,6 +1,6 @@
 .bride-guides {
   min-height: 100svh;
-  background: #f4f2f9;
+  background: #f7f5f0;
   color: var(--ink);
 }
 .bride-guides main {
@@ -13,14 +13,13 @@
   margin-bottom: clamp(22px, 3vw, 40px);
 }
 .bride-guide-intro h1 {
-  font: 700 clamp(46px, 5.9vw, 80px) / 0.95 var(--font-display);
+  font: 400 clamp(46px, 5.9vw, 80px) / 0.95 var(--font-display);
   letter-spacing: -0.03em;
-  text-transform: uppercase;
   margin: 10px 0 16px;
 }
 .bride-guide-intro > p:last-child,
 .bride-lessons section > p {
-  color: #62596e;
+  color: #6c5e54;
   line-height: 1.5;
 }
 .bride-lessons {
@@ -38,7 +37,7 @@
   scroll-margin-top: 15px;
 }
 .bride-lessons h2 {
-  font: 700 clamp(28px, 3vw, 43px) / 1 var(--font-display);
+  font: 400 clamp(28px, 3vw, 43px) / 1 var(--font-display);
   letter-spacing: -0.02em;
 }
 .bride-lessons section > p {
@@ -48,7 +47,7 @@
 .bride-lessons video {
   width: 100%;
   aspect-ratio: 16/10;
-  background: #241d35;
+  background: #2d231e;
 }
 .bride-lessons summary {
   font-weight: 650;

@@ -7,7 +7,7 @@ import "./bride-guides.css";
 const lessons = [
   {
     id: "first-try-on",
-    title: "Make your first try-on",
+    title: "Your first try-on",
     intro: "Start with the private lookbook your stylist sent you.",
     steps: [
       "Open your invitation and tap a gown.",
@@ -18,7 +18,7 @@ const lessons = [
   },
   {
     id: "next-dress",
-    title: "Try more gowns and request a fitting",
+    title: "Share and book a fitting",
     intro: "Start from a finished preview in your lookbook.",
     steps: [
       "Tap Try another dress and select a different gown. Your photo and email stay filled in while this lookbook is open.",
@@ -47,9 +47,7 @@ export default function BrideGuidePage() {
           <p className="studio-label">From your bridal boutique</p>
           <h1>Your virtual fitting guide</h1>
           <p>
-            Watch how to preview a gown on your photo, explore more styles, and
-            ask your stylist for an in-store fitting. Use the private link from
-            your boutique to try your own gowns.
+            Open the private link from your stylist to follow along.
           </p>
           <button
             className="bride-copy"
@@ -72,7 +70,7 @@ export default function BrideGuidePage() {
                 preload="none"
                 poster={`/aislework/${id}.webp`}
                 aria-label={title}
-                src={`/aislework/${id}.mp4?edition=gemini-voice-1`}
+                src={`/aislework/${id}.mp4?edition=shop-2`}
                 onPlay={(event) => {
                   for (const other of document.querySelectorAll<HTMLVideoElement>(
                     ".bride-lessons video",
@@ -84,7 +82,7 @@ export default function BrideGuidePage() {
                   kind="captions"
                   srcLang="en"
                   label="English"
-                  src={`/aislework/${id}.en.vtt?edition=gemini-voice-1`}
+                  src={`/aislework/${id}.en.vtt?edition=shop-2`}
                 />
               </video>
               <details>
@@ -95,7 +93,7 @@ export default function BrideGuidePage() {
                   ))}
                 </ol>
               </details>
-              <a href={`/aislework/${id}.mp4?edition=gemini-voice-1`}>
+              <a href={`/aislework/${id}.mp4?edition=shop-2`}>
                 <Play size={13} /> Open video on its own
               </a>
             </section>

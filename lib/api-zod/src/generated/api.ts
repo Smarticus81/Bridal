@@ -36,6 +36,19 @@ export const ReadinessCheckResponse = zod.object({
 });
 
 /**
+ * @summary Request Aislework access for a bridal shop
+ */
+export const requestShopAccessBodyShopNameMax = 120;
+
+export const requestShopAccessBodyEmailMax = 254;
+
+export const RequestShopAccessBody = zod.object({
+  shopName: zod.string().min(1).max(requestShopAccessBodyShopNameMax),
+  email: zod.string().email().max(requestShopAccessBodyEmailMax),
+  plan: zod.enum(["starter", "growth"]).optional(),
+});
+
+/**
  * @summary Create a new venue
  */
 
@@ -871,6 +884,7 @@ export const ListDressesResponse = zod.object({
       isConsignment: zod.boolean(),
       status: zod.enum(["in_stock", "special_order", "discontinued"]),
       shopIds: zod.array(zod.number()),
+      frontImageObjectKey: zod.string().nullish(),
       tryOnReady: zod
         .boolean()
         .describe("True when the dress has a validated front reference image."),
@@ -1171,6 +1185,8 @@ export const GetSessionReactionsResponse = zod.object({
 export const ListLeadsResponse = zod.object({
   leads: zod.array(
     zod.object({
+      gown: zod.string().nullish(),
+      sku: zod.string().nullish(),
       id: zod.number(),
       email: zod.string(),
       name: zod.string().nullish(),
@@ -1187,10 +1203,19 @@ export const ListLeadsResponse = zod.object({
  * Public. The organization and shop are derived from the lookbook token, so a caller cannot attribute a lead to an org they don't belong to.
  * @summary Capture a lead from the remote flow (public, after first look)
  */
+export const createLeadBodyShareTokenMin = 16;
+export const createLeadBodyShareTokenMax = 128;
+
 export const CreateLeadBody = zod.object({
   lookbookToken: zod
     .string()
     .describe("The \/try link token; the org and shop are derived from it."),
+  shareToken: zod
+    .string()
+    .min(createLeadBodyShareTokenMin)
+    .max(createLeadBodyShareTokenMax)
+    .optional()
+    .describe("The finished try-on requested for the appointment."),
   email: zod.string().email(),
   name: zod.string().optional(),
   phone: zod.string().optional(),

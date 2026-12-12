@@ -25,6 +25,7 @@ export function ClerkSetupNotice() {
     <p className="studio-label">Boutique access</p><h1>Your shop workspace</h1>
     <p>{registeredAddress ? "Sign in at your shop’s registered address to manage your catalog, lookbooks and fitting requests." : "Shop sign-in is currently unavailable. You can explore the sales workflow in the sample workspace."}</p>
     {registeredAddress && <a className="studio-action" href={registeredAddress}>Open shop sign-in ↗</a>}
+    {clerkStatus === "missing" && <a className="studio-action" href="/create-venue">Request shop access ↗</a>}
     <a className="workspace-demo-link" href="/demo">
       <img src="/aislework/workspace.webp" alt="Aislework catalog with two sample gowns and a private lookbook draft"/>
       <span>Enter the demo workspace <b aria-hidden="true">↗</b></span>
@@ -161,11 +162,10 @@ function SignedInOrgGate({ children }: { children: ReactNode }) {
     return (
       <div className="grain relative min-h-screen bg-background text-foreground flex flex-col items-center justify-center gap-8 px-6 py-16">
         <div className="text-center max-w-md">
-          <p className="mono-label mb-4 text-rose">One last step</p>
-          <h1 className="font-display text-3xl font-medium mb-3">Name your organization</h1>
+          <p className="mono-label mb-4 text-rose">Team setup</p>
+          <h1 className="font-display text-3xl font-medium mb-3">Name your business</h1>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            Your organization owns billing and credits for every venue you add.
-            Teammates you invite sign in with their own profiles under it.
+            Your team will share a catalog and billing account.
           </p>
         </div>
         <CreateOrganization

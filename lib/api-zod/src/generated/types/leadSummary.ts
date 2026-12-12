@@ -7,6 +7,8 @@
  */
 
 export interface LeadSummary {
+  gown?: string | null;
+  sku?: string | null;
   id: number;
   email: string;
   name?: string | null;

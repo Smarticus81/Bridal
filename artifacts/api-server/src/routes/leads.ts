@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
-import { desc, eq } from "drizzle-orm";
-import { db, leadsTable, lookbooksTable } from "@workspace/db";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { db, coupleSessionsTable, dressesTable, leadsTable, lookbooksTable } from "@workspace/db";
+import { consentRecordsTable } from "@workspace/db/schema";
 import { CreateLeadBody } from "@workspace/api-zod";
 import { requireOrg } from "../lib/orgAuth.js";
 import { isWellFormedLookbookToken } from "../lib/lookbookToken.js";
@@ -14,13 +15,29 @@ router.get("/leads", async (req, res): Promise<void> => {
   if (!ctx) return;
 
   const rows = await db
-    .select()
+    .select({ lead: leadsTable, gown: dressesTable.styleName, sku: dressesTable.sku })
     .from(leadsTable)
+    .leftJoin(
+      coupleSessionsTable,
+      and(
+        eq(leadsTable.sessionId, coupleSessionsTable.id),
+        eq(leadsTable.shopId, coupleSessionsTable.venueId),
+      ),
+    )
+    .leftJoin(
+      dressesTable,
+      and(
+        eq(dressesTable.organizationId, ctx.org.id),
+        eq(coupleSessionsTable.styleId, sql`'dress:' || ${dressesTable.id}::text`),
+      ),
+    )
     .where(eq(leadsTable.organizationId, ctx.org.id))
     .orderBy(desc(leadsTable.createdAt));
 
   res.json({
-    leads: rows.map((row) => ({
+    leads: rows.map(({ lead: row, gown, sku }) => ({
+      gown,
+      sku,
       id: row.id,
       email: row.email,
       name: row.name,
@@ -33,7 +50,7 @@ router.get("/leads", async (req, res): Promise<void> => {
   });
 });
 
-// POST /leads — public capture from the remote flow (fires after her first look).
+// POST /leads — public capture from the remote flow (on an explicit fitting request).
 // Org + shop are derived from the lookbook token, so a caller cannot attribute a
 // lead to an org they don't belong to.
 router.post("/leads", async (req, res): Promise<void> => {
@@ -47,7 +64,7 @@ router.post("/leads", async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const { lookbookToken, email, name, phone } = parsed.data;
+  const { lookbookToken, email, name, phone, shareToken } = parsed.data;
 
   if (!isWellFormedLookbookToken(lookbookToken)) {
     res.status(404).json({ error: "This link isn't valid." });
@@ -68,12 +85,41 @@ router.post("/leads", async (req, res): Promise<void> => {
     return;
   }
 
+  // Derive the requested style from the finished fitting. Never accept a shop,
+  // session ID or gown from the browser as proof of access.
+  let sessionId: number | null = null;
+  if (shareToken) {
+    const [session] = await db
+      .select({ id: coupleSessionsTable.id })
+      .from(coupleSessionsTable)
+      .innerJoin(consentRecordsTable, eq(consentRecordsTable.sessionId, coupleSessionsTable.id))
+      .where(
+        and(
+          eq(coupleSessionsTable.shareToken, shareToken),
+          eq(coupleSessionsTable.status, "ready"),
+          eq(coupleSessionsTable.venueId, lookbook.shopId),
+          eq(coupleSessionsTable.coupleEmail, email.trim().toLowerCase()),
+          eq(consentRecordsTable.lookbookId, lookbook.id),
+          eq(consentRecordsTable.affirmative, true),
+          isNull(consentRecordsTable.revokedAt),
+          isNull(consentRecordsTable.purgedAt),
+        ),
+      )
+      .limit(1);
+    if (!session) {
+      res.status(400).json({ error: "This fitting is unavailable." });
+      return;
+    }
+    sessionId = session.id;
+  }
+
   const [created] = await db
     .insert(leadsTable)
     .values({
       organizationId: lookbook.organizationId,
       shopId: lookbook.shopId,
       lookbookId: lookbook.id,
+      sessionId,
       email: email.trim().toLowerCase(),
       name: name?.trim() ?? null,
       phone: phone?.trim() ?? null,

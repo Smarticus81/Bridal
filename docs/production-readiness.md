@@ -118,8 +118,8 @@ readiness.
 
 Production startup refuses:
 
-- image model chains that do not start with `gemini-3-pro-image`
-- image model chains that include non-Gemini-3 image models, because every
+- image model chains that do not start with Nano Banana 3 or Gemini 3 Pro Image
+- image model chains that include unsupported image models, because every
   production frame must preserve all couple references and strong venue context
 - disabled gallery quality review
 - lowered likeness, per-partner likeness, venue, or composition thresholds
@@ -132,7 +132,7 @@ Production startup refuses:
 - generated image minimum edge below 1024px
 - generated image local contrast or sharpness floors below the production
   defaults
-- quality reviewers outside Gemini 3.8 Flash and the supported Gemini Pro family
+- quality reviewers outside Gemini 4 Carbon, Gemini 3.8 Flash and the supported Gemini Pro family
 - Gemini `v1` API base URLs (image generation config requires `v1beta`)
 
 Manual review is still required before launch: both partners must be instantly
@@ -140,11 +140,21 @@ recognizable as two distinct real identities in all four stills, the venue must
 remain the uploaded venue, and the motion reel must be suitable for venue sales
 follow-up.
 
-The default image model chain uses Gemini 3 Pro Image (Nano Banana Pro) first
-and Gemini 3.1 Flash Image (Nano Banana 2) as the fallback, matching the current
-Gemini native image generation guidance for professional asset production,
-high-resolution output, and multi-reference workflows. If Google reports a
+Nano Banana 3 renders by default, with Gemini 3 Pro Image and Nano Banana 2.1 as availability fallbacks. Gemini 4 Carbon checks the results. If Google reports a
 temporary resolution-specific quality incident, keep the AI quality gate enabled
 and use
 `GEMINI_IMAGE_SIZE=1K` only as a temporary operational mitigation after running
 the gallery QA harness with real references.
+
+## Shop access requests
+
+When Clerk is missing, the site offers a two-field request form at
+`/create-venue`. The server accepts `POST /api/shop-access` without a database
+connection. It requires Supabase service credentials and a private storage bucket.
+It rejects public or unavailable buckets.
+
+Review the `shop-access/` folder in the private `SUPABASE_STORAGE_BUCKET`
+(default `glimpse`) and follow up manually. Each JSON file contains the shop name,
+email, optional plan and request time. Identical submissions use the same key.
+A request does not charge a card, provision an account or send email. Once shop
+registration is configured, the primary action opens the regular Clerk signup.

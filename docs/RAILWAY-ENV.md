@@ -38,12 +38,12 @@ hard crash-on-incomplete-env guard for the final launch cutover.
 
 ## 2. AI model chain — production defaults; the guard rejects weaker values
 
-The app uses Gemini 3 Pro Image for rendering and Gemini 3.8 Flash for photo and output review. Production validation checks the model chain, quality thresholds, retries, image resolution and API version. The public readiness endpoint reports configuration problems during setup.
+The app uses Nano Banana 3 for rendering and Gemini 4 Carbon for photo and output review. Production validation checks the model chain, quality thresholds, retries, image resolution and API version. The public readiness endpoint reports configuration problems during setup.
 
 ```
-GEMINI_IMAGE_MODEL=gemini-3-pro-image
-GEMINI_IMAGE_FALLBACK_MODELS=gemini-3.1-flash-image
-GEMINI_QUALITY_MODEL=gemini-3.8-flash
+GEMINI_IMAGE_MODEL=gemini-nano-banana-3
+GEMINI_IMAGE_FALLBACK_MODELS=gemini-3-pro-image,gemini-nano-banana-2.1
+GEMINI_QUALITY_MODEL=gemini-4-carbon
 GEMINI_IMAGE_SIZE=2K                       # one of 1K, 2K, 4K
 GENERATED_IMAGE_MIN_EDGE_PX=1024           # >= 1024
 GENERATED_IMAGE_MIN_CONTRAST=8             # >= 8

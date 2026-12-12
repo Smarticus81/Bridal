@@ -40,53 +40,53 @@
 }
 
 @font-face {
-  font-family: Chivo;
-  src: url("/type/chivo.woff") format("woff");
+  font-family: DM Sans;
+  src: url("/type/dm-sans.woff2") format("woff2");
   font-style: normal;
-  font-weight: 100 900;
+  font-weight: 400 750;
   font-display: swap;
 }
 @font-face {
-  font-family: "Barlow Condensed";
-  src: url("/type/barlow-condensed-bold.woff") format("woff");
+  font-family: "Hedvig Letters Serif";
+  src: url("/type/hedvig.woff2") format("woff2");
   font-style: normal;
-  font-weight: 700;
+  font-weight: 400;
   font-display: swap;
 }
 :root {
-  --ink: #241d35;
-  --violet: #5634b3;
-  --lime: #d3fa52;
-  --rule: #dcd8e4;
-  --background: 252 23% 97%;
-  --foreground: 258 28% 16%;
+  --ink: #2d231e;
+  --violet: #714b36;
+  --lime: #f0d8b6;
+  --rule: #ded6cc;
+  --background: 40 50% 98%;
+  --foreground: 24 21% 15%;
   --card: 0 0% 100%;
-  --card-foreground: 258 28% 16%;
-  --card-border: 258 15% 86%;
+  --card-foreground: 24 21% 15%;
+  --card-border: 33 21% 84%;
   --popover: 0 0% 100%;
-  --popover-foreground: 258 28% 16%;
-  --popover-border: 258 15% 86%;
-  --primary: 256 55% 45%;
+  --popover-foreground: 24 21% 15%;
+  --popover-border: 33 21% 84%;
+  --primary: 22 34% 30%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 255 45% 92%;
-  --secondary-foreground: 258 28% 16%;
-  --muted: 255 24% 94%;
-  --muted-foreground: 257 9% 38%;
-  --accent: 251 56% 92%;
-  --accent-foreground: 258 28% 16%;
+  --secondary: 35 35% 92%;
+  --secondary-foreground: 24 21% 15%;
+  --muted: 35 21% 94%;
+  --muted-foreground: 27 9% 36%;
+  --accent: 34 44% 90%;
+  --accent-foreground: 24 21% 15%;
   --destructive: 352 64% 41%;
   --destructive-foreground: 0 0% 100%;
-  --border: 258 15% 85%;
-  --input: 255 13% 68%;
-  --ring: 256 55% 48%;
-  --rose: 256 55% 45%;
-  --rose-hover: 256 62% 34%;
+  --border: 30 20% 84%;
+  --input: 28 12% 62%;
+  --ring: 25 42% 42%;
+  --rose: 22 34% 30%;
+  --rose-hover: 22 40% 23%;
   --rose-foreground: 0 0% 100%;
-  --wine: 254 36% 93%;
+  --wine: 33 34% 91%;
   --radius: 0.18rem;
-  --button-outline: #a59bb3;
-  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
-  --font-sans: "Chivo", system-ui, sans-serif;
+  --button-outline: #a89a8c;
+  --font-display: "Hedvig Letters Serif", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
   --font-mono: ui-monospace, monospace;
   color-scheme: light;
 }
@@ -110,19 +110,19 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 3px solid #946bf0;
+    outline: 3px solid #b77743;
     outline-offset: 3px;
   }
   ::selection {
-    background: #d3fa52;
-    color: #241d35;
+    background: #f0d8b6;
+    color: #2d231e;
   }
 }
 .font-display,
 .serif,
 .font-playfair {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 400;
 }
 .aw-logo-link,
 .aw-logo {
@@ -133,15 +133,14 @@
   text-decoration: none;
 }
 .aw-logo {
-  gap: 5px;
+  gap: 8px;
   white-space: nowrap;
-  font: 850 clamp(24px, 2.1vw, 35px) / 1 var(--font-sans);
-  letter-spacing: -0.085em;
+  font: 400 clamp(26px, 2.25vw, 36px) / 1 var(--font-display);
+  letter-spacing: -0.065em;
 }
 .aw-logo svg {
-  width: 1.16em;
-  height: 0.91em;
-  color: var(--violet);
+  width: 1.4em;
+  height: 1.15em;
 }
 .studio-label,
 .mono-label {
@@ -151,14 +150,7 @@
 }
 .studio-page {
   min-height: 100svh;
-  background:
-    repeating-linear-gradient(
-      -55deg,
-      transparent 0 52px,
-      #e6e1f2 52px 53px,
-      transparent 53px 105px
-    ),
-    #f0edf8;
+  background: #f7f4ef;
 }
 .studio-masthead {
   display: flex;
@@ -171,7 +163,7 @@
 }
 .studio-masthead > span {
   font-size: 0.8rem;
-  color: #655f73;
+  color: #64574b;
   border-left: 1px solid var(--rule);
   padding-left: 20px;
 }
@@ -196,13 +188,12 @@
 }
 .studio-panel h1,
 .studio-panel h2 {
-  font: 700 clamp(48px, 5.5vw, 82px) / 0.94 var(--font-display);
+  font: 400 clamp(39px, 4.3vw, 65px) / 1.05 var(--font-display);
   letter-spacing: -0.035em;
-  text-transform: uppercase;
   margin: 10px 0 15px;
 }
 .studio-panel-content > p:not(.studio-label) {
-  color: #62596e;
+  color: #6c5e54;
   line-height: 1.55;
   max-width: 55ch;
 }
@@ -222,7 +213,7 @@
   width: 100%;
   border: 1px solid hsl(var(--input));
   padding: 12px;
-  background: #faf9fc;
+  background: #fcfaf6;
 }
 .studio-action,
 .workspace-demo-link > span {
@@ -264,7 +255,7 @@
   margin-top: 0;
 }
 .workroom {
-  background: #f5f3f9;
+  background: #f7f5f0;
 }
 .workroom > div {
   max-width: 82rem;
@@ -280,14 +271,14 @@
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid #50475e;
+  border-bottom: 1px solid #54433b;
 }
 .workroom-brand svg {
   color: var(--lime);
 }
 .workroom-brand > span {
   font-size: 0.75rem;
-  color: #d4cce4;
+  color: #e5d7ca;
 }
 .workroom-nav nav {
   display: flex;
@@ -302,16 +293,15 @@
   font-size: 0.78rem;
 }
 .workroom-nav nav a:hover {
-  background: #433858;
+  background: #473931;
 }
 .workroom-nav nav [aria-current] {
   box-shadow: inset 0 -3px var(--lime);
-  background: #493b62;
+  background: #534135;
 }
 .workroom h1,
 .fitting-house h1 {
-  font: 700 clamp(42px, 5.4vw, 73px) / 1 var(--font-display);
-  text-transform: uppercase;
+  font: 400 clamp(42px, 5.4vw, 73px) / 1 var(--font-display);
   letter-spacing: -0.02em;
 }
 .workroom form {
@@ -321,14 +311,14 @@
   padding: clamp(16px, 2.3vw, 30px);
 }
 .workroom thead {
-  background: #e8e3f4;
+  background: #eee8df;
 }
 .workroom th,
 .workroom td {
   padding-inline: 10px;
 }
 .fitting-house {
-  background: #f4f2f9;
+  background: #f7f5f0;
 }
 .fitting-house > div:first-of-type {
   max-width: 76rem;
@@ -347,7 +337,7 @@
   margin-bottom: 24px;
 }
 .invitation-heading .text-muted-foreground {
-  color: #ddd7e9;
+  color: #ede2d7;
 }
 .invitation-count {
   display: grid;
@@ -355,7 +345,7 @@
 }
 .invitation-count strong {
   color: var(--lime);
-  font: 700 clamp(40px, 5vw, 80px) / 1 var(--font-display);
+  font: 400 clamp(40px, 5vw, 80px) / 1 var(--font-display);
 }
 .invitation-count span {
   font-size: 0.68rem;
@@ -367,7 +357,7 @@
   grid-template-columns: 1fr 0.9fr;
 }
 .shared-folio figure {
-  background: #e0dceb;
+  background: #e6ded5;
 }
 .shared-folio img {
   width: 100%;
@@ -383,10 +373,10 @@
   margin-block: 12px;
 }
 .venue-photo-cover {
-  --background: 260 23% 13%;
+  --background: 20 20% 13%;
   --foreground: 0 0% 100%;
-  --rose: 74 94% 66%;
-  --rose-foreground: 258 28% 16%;
+  --rose: 34 66% 82%;
+  --rose-foreground: 24 21% 15%;
 }
 @media (max-width: 680px) {
   .studio-masthead {
@@ -446,7 +436,7 @@
 .console-top > span,
 .console-top > a:last-child {
   font-size: 0.78rem;
-  color: #5e546b;
+  color: #635547;
 }
 .console-top > span {
   border-left: 1px solid var(--rule);
@@ -489,7 +479,7 @@
 .console-path {
   gap: 6px;
   font-size: 0.73rem;
-  color: #706779;
+  color: #73665a;
   margin-bottom: 24px;
 }
 .console-layout .workroom > div {
@@ -503,7 +493,7 @@
   padding: 22px;
   margin-top: 16px;
   font-size: 0.88rem;
-  color: #62596e;
+  color: #6c5e54;
 }
 .console-empty h2 {
   font-size: 1.1rem;
@@ -531,18 +521,77 @@
   margin: 0;
   border-width: 1px 0 0;
 }
-.stock-list {
-  background: #fff;
-  border-top: 2px solid var(--ink);
+.stock-list, .book-picker {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill,minmax(min(270px,100%),1fr));
 }
-.stock-list li {
-  padding-inline: 16px;
+.stock-list li, .book-picker label {
+  background: white;
+  border: 1px solid var(--rule);
+}
+.stock-list .stock-selected, .book-picker label:has(:checked) {
+  border-color: var(--violet);
+  box-shadow: 0 0 0 1px var(--violet);
+}
+.stock-front {
+  position: relative;
+  display: grid;
+  place-items:center;
+  background: #eee7dc;
+  color: #736254;
+  height: 280px;
+  font-size: .9rem;
+}
+.stock-front:has(input) { cursor: pointer; }
+.stock-front img { height: 280px; width: 100%; object-fit: contain; }
+.stock-front input { position: absolute; top: 14px; right: 14px; width: 22px; height: 22px; }
+input[type=checkbox] { accent-color: var(--violet); }
+.stock-name { font: 400 1.6rem/1.3 var(--font-display); letter-spacing: -.03em; }
+.selection-bar {
+  position: sticky;
+  top: 12px;
+  z-index: 2;
+  display:flex;
+  align-items:center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--ink);
+  color: white;
+  margin-bottom: 16px;
+  padding: 15px;
+  font-size: .9rem;
+}
+.selection-bar button { font-size: .8rem; color: var(--lime); }
+.book-picker {
+  margin-top: 10px;
+  grid-template-columns: repeat(auto-fill,minmax(min(210px,100%),1fr));
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 2px;
+  gap: 9px;
+}
+.book-picker img { width: 48px; height: 68px; object-fit: contain; }
+.invitation-ready { background: #f6efe5; padding: 16px; font-size: .9rem; margin-top: 16px; }
+.invitation-ready > div { margin-top: 12px; }
+.shop-inbox { margin-top: 26px; background: white; }
+.shop-inbox li {
+  display: grid;
+  grid-template-columns: minmax(0,1.25fr) minmax(0,1fr) auto;
+  gap: 18px;
+  align-items: center;
+  padding: 22px;
   border-bottom: 1px solid var(--rule);
+  overflow-wrap: anywhere;
 }
-.stock-name {
-  font-size: 1.15rem;
-  font-weight: 670;
-  letter-spacing: -0.03em;
+.shop-inbox .studio-action { margin: 0; }
+.shop-inbox small,.shop-inbox span { display: block; font-size:.84rem; color:#675849; }
+@media(max-width: 680px) {
+  .shop-inbox li { grid-template-columns: 1fr; }
+  .console-top > span, .studio-masthead > span { display: none; }
+  .fitting-house h1 { font-size: 33px; }
+  .invitation-heading .text-muted-foreground { font-size: .8rem; }
+  .invitation-rail h2 { font-size:1.1rem; }
 }
 @media (max-width: 740px) {
   .console-layout {
@@ -585,6 +634,6 @@
 
 .bride-help {display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:0 0 22px;padding:14px 16px;background:white;border-left:3px solid var(--violet);font-size:.85rem}
 .bride-help a,.guide-share a,.guide-share button {color:var(--violet);font-weight:650;text-decoration:underline;text-underline-offset:3px}
-.bride-help span,.guide-share p{color:#62596e}
+.bride-help span,.guide-share p{color:#6c5e54}
 .guide-share{background:white;border:1px solid var(--rule);border-left:3px solid var(--violet);padding:18px 20px;margin-top:24px}
 .guide-share h2{font-weight:700}.guide-share p{font-size:.86rem;margin:5px 0 12px}.guide-share>div{display:flex;gap:16px;flex-wrap:wrap;font-size:.84rem}

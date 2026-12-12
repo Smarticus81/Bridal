@@ -4,8 +4,7 @@ import { OrgGate } from "@/components/auth/OrgGate";
 
 /**
  * Consultant console — leads (spec §6.5). A light data surface listing brides
- * captured from the remote flow (each fires after her first look renders), so
- * the shop can follow up. Read-only.
+ * who requested an appointment.
  */
 
 function LeadsContent() {
@@ -14,41 +13,56 @@ function LeadsContent() {
 
   return (
     <ShopWorkspace section="Fitting requests">
-        <h1 className="text-3xl font-semibold">Fitting requests</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Brides who shared their details from a try-on link.
+      <h1 className="text-3xl font-semibold">Fitting requests</h1>
+      <p className="mt-1 text-sm text-muted-foreground">Email a bride to arrange her appointment.</p>
+
+      {leadsQuery.isLoading && <p className="mt-6 text-muted-foreground">Loading…</p>}
+      {leadsQuery.isError && (
+        <p role="alert">
+          Fitting requests could not be loaded.{" "}
+          <button onClick={() => leadsQuery.refetch()} className="underline">
+            Retry
+          </button>
         </p>
+      )}
+      {leads.length === 0 && !leadsQuery.isLoading && !leadsQuery.isError && (
+        <div className="console-empty">
+          <h2>Your inbox is clear</h2>
+          <p>Requests appear here when brides share their details after a virtual try-on.</p>
+          <a href="/lookbooks">Open lookbooks →</a>
+        </div>
+      )}
 
-        {leadsQuery.isLoading && <p className="mt-6 text-muted-foreground">Loading…</p>}
-        {leadsQuery.isError && <p role="alert">Fitting requests could not be loaded. <button onClick={() => leadsQuery.refetch()} className="underline">Retry</button></p>}
-        {leads.length === 0 && !leadsQuery.isLoading && !leadsQuery.isError && (
-          <div className="console-empty"><h2>Your inbox is clear</h2><p>Requests appear here when brides share their details after a virtual try-on.</p><a href="/lookbooks">Open lookbooks →</a></div>
-        )}
-
-        {leads.length > 0 && (
-          <div className="mt-6 overflow-x-auto"><table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-border text-left text-muted-foreground">
-                <th className="py-2 font-medium">Email</th>
-                <th className="py-2 font-medium">Name</th>
-                <th className="py-2 font-medium">Phone</th>
-                <th className="py-2 font-medium">Captured</th>
-              </tr>
-            </thead>
-            <tbody>
-              {leads.map((lead) => (
-                <tr key={lead.id} className="border-b border-neutral-100">
-                  <td className="py-3 font-mono text-xs">{lead.email}</td>
-                  <td className="py-3">{lead.name ?? "—"}</td>
-                  <td className="py-3">{lead.phone ?? "—"}</td>
-                  <td className="py-3 text-muted-foreground">
-                    {new Date(lead.createdAt).toLocaleDateString()}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table></div>
-        )}
+      {leads.length > 0 && (
+        <ul className="shop-inbox">
+          {leads.map((lead) => (
+            <li key={lead.id}>
+              <div>
+                <small>{new Date(lead.createdAt).toLocaleDateString()}</small>
+                <strong>{lead.name || lead.email}</strong>
+                {lead.name && <span>{lead.email}</span>}
+                {lead.phone && <span>{lead.phone}</span>}
+              </div>
+              <div>
+                <small>Requested gown</small>
+                <strong>{lead.gown ?? "Unspecified"}</strong>
+                {lead.sku && <span>{lead.sku}</span>}
+              </div>
+              <a
+                className="studio-action"
+                href={
+                  "mailto:" +
+                  encodeURIComponent(lead.email).replace("%40", "@") +
+                  "?subject=" +
+                  encodeURIComponent("Your bridal fitting" + (lead.gown ? " · " + lead.gown : ""))
+                }
+              >
+                Email bride ↗
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
     </ShopWorkspace>
   );
 }

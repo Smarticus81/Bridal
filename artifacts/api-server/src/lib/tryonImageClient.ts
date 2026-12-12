@@ -1,16 +1,7 @@
 import { DRESS_MEDIA_COVERAGE_LABELS, type DressMediaCoverage } from "./dressCoverage.js";
-import { configuredImageModels } from "./stillImageClient.js";
+import { configuredImageModels, imageThinking } from "./imageModels.js";
 import { logger } from "./logger.js";
 import type { GeneratedLookImage } from "./lookGeneration.js";
-
-/**
- * The live try-on image generator (spec §5.1/§5.2) — the concrete `generate()`
- * the look-generation engine calls. Walks the configured Gemini image model
- * chain (gemini-3-pro-image → gemini-3.1-flash-image), sending the bride and
- * dress references plus the assembled prompt, and returns the raw generated
- * image. The production startup guard already refuses any chain not led by
- * gemini-3-pro-image, so this trusts `configuredImageModels()`.
- */
 
 export interface ReferenceImage {
   buffer: Buffer;
@@ -81,6 +72,7 @@ async function callImageModel(
     contents: [{ role: "user", parts }],
     generationConfig: {
       responseModalities: ["IMAGE"],
+      ...imageThinking(model),
       ...(imageSize ? { imageConfig: { imageSize, aspectRatio: "3:4" } } : {}),
     },
   };
@@ -88,7 +80,7 @@ async function callImageModel(
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-    signal: AbortSignal.timeout(120_000),
+    signal: AbortSignal.timeout(model.startsWith("gemini-nano-banana-") ? 300_000 : 120_000),
     body: JSON.stringify(body),
   });
   const text = await res.text();

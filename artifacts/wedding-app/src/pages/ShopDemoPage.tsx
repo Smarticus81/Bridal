@@ -10,14 +10,16 @@ import {
   Inbox,
   Layers3,
   LockKeyhole,
-  PanelTop,
   RotateCcw,
   ScanFace,
   Square,
   Store,
 } from "lucide-react";
 import { AisleworkLogo } from "@/components/brand/AisleworkLogo";
+import { clerkConfigured } from "@/lib/clerk";
 import "./shop-demo.css";
+
+const shopAction = clerkConfigured ? "Set up shop" : "Request access";
 
 const gowns = [
   {
@@ -41,29 +43,25 @@ const stations = [
     title: "Gown catalog",
     icon: Layers3,
     heading: "Gown catalog",
-    description:
-      "Choose the styles you would pull for Maya’s first appointment.",
+    description: "Select gowns for Maya’s lookbook.",
   },
   {
     title: "Lookbooks",
     icon: BookOpen,
     heading: "Maya’s lookbook",
-    description:
-      "Choose how long Maya’s private link stays open, then preview it as her.",
+    description: "Set an expiry, then open the link as Maya.",
   },
   {
     title: "Bride’s view",
     icon: ScanFace,
     heading: "Your private fitting",
-    description:
-      "This is what Maya sees when she opens her boutique’s lookbook.",
+    description: "Try a gown on Maya, then request a fitting.",
   },
   {
     title: "Fitting requests",
     icon: Inbox,
     heading: "Fitting requests",
-    description:
-      "Back at the shop, Maya’s inquiry is ready for a stylist to follow up.",
+    description: "Email Maya to arrange her appointment.",
   },
 ];
 const picture = (id: string) => "/aislework/" + id + ".webp";
@@ -81,6 +79,7 @@ export default function ShopDemoPage() {
   const edit = gowns.filter((g) => selected.includes(g.id));
   const sample = gowns.find((g) => g.id === fitting)!;
   function go(index: number) {
+    if (index === 2) setShowOriginal(false);
     setStep(index);
     setFurthest(Math.max(furthest, index));
   }
@@ -100,9 +99,7 @@ export default function ShopDemoPage() {
     setShowOriginal(false);
   }
   function changeSelection(id: GownId) {
-    const next = selected.includes(id)
-      ? selected.filter((g) => g !== id)
-      : [...selected, id];
+    const next = selected.includes(id) ? selected.filter((g) => g !== id) : [...selected, id];
     setSelected(next);
     if (!next.includes(fitting) && next.length) setFitting(next[0]);
     setFurthest(0);
@@ -114,8 +111,8 @@ export default function ShopDemoPage() {
         <span className="sim-mode">
           <i /> Interactive demo
         </span>
-        <a href="/">
-          Exit demo <ArrowUpRight size={15} />
+        <a href="/create-venue">
+          {shopAction} <ArrowUpRight size={15} />
         </a>
       </header>
       <div className="sim-shell">
@@ -125,7 +122,7 @@ export default function ShopDemoPage() {
               <Store size={22} />
             </div>
             <div>
-              <small>Shop workspace</small>
+              <small>Sample shop</small>
               <b>Juniper Bridal</b>
             </div>
           </div>
@@ -143,29 +140,17 @@ export default function ShopDemoPage() {
               </button>
             ))}
           </nav>
-          <div className="sim-side-foot">
-            <span className="shop-initials">JB</span>
-            <div>
-              <b>Juniper Bridal</b>
-              <small>Sample shop</small>
-            </div>
-          </div>
         </aside>
         <main className="sim-main">
           <div className="sim-crumb">
             <span>
-              <PanelTop size={14} /> Workspace <ChevronRight size={12} />{" "}
-              {stage.title}
+              Shop demo · Step {step + 1} of {stations.length}
             </span>
             <button onClick={reset}>
               <RotateCcw size={14} /> Reset demo
             </button>
           </div>
           <div className="sim-intro">
-            <p className="demo-eyebrow">
-              {step === 2 ? "Bride’s experience" : "Consultant console"}{" "}
-              <span>/ Sample data</span>
-            </p>
             <h1 ref={heading} tabIndex={-1}>
               {stage.heading}
             </h1>
@@ -185,13 +170,8 @@ export default function ShopDemoPage() {
                       onClick={() => changeSelection(g.id)}
                     >
                       <div className="rack-pic">
-                        <img
-                          src={picture(g.id)}
-                          alt={g.cut + " wedding gown on a dress form"}
-                        />
-                        <span className="rack-check">
-                          {active ? <Check size={15} /> : <span />}
-                        </span>
+                        <img src={picture(g.id)} alt={g.cut + " wedding gown on a dress form"} />
+                        <span className="rack-check">{active ? <Check size={15} /> : <span />}</span>
                       </div>
                       <div className="rack-info">
                         <small>{g.sku}</small>
@@ -204,9 +184,7 @@ export default function ShopDemoPage() {
               </section>
               <aside className="edit-summary">
                 <BookOpen size={23} />
-                <p className="demo-eyebrow">Lookbook draft</p>
                 <h2>Maya’s shortlist</h2>
-                <p>Select the gowns she’ll see in her private link.</p>
                 <ul>
                   {edit.map((g) => (
                     <li key={g.id}>
@@ -221,11 +199,7 @@ export default function ShopDemoPage() {
                     </li>
                   )}
                 </ul>
-                <button
-                  className="sim-primary"
-                  disabled={!edit.length}
-                  onClick={() => go(1)}
-                >
+                <button className="sim-primary" disabled={!edit.length} onClick={() => go(1)}>
                   Build lookbook <ArrowRight size={16} />
                 </button>
               </aside>
@@ -250,29 +224,17 @@ export default function ShopDemoPage() {
                 </div>
               </section>
               <section className="book-controls">
-                <p className="demo-eyebrow">Link settings</p>
-                <h2>Share her edit</h2>
-                <p>
-                  Maya can try every gown in her edit as often as she likes while the link is open.
-                </p>
+                <h2>Private link</h2>
+                <p>Maya can revisit these gowns until the link expires.</p>
                 <label>
                   Link expires after
-                  <select
-                    value={days}
-                    onChange={(e) => setDays(e.target.value)}
-                  >
+                  <select value={days} onChange={(e) => setDays(e.target.value)}>
                     <option value="7">7 days</option>
                     <option value="14">14 days</option>
                     <option value="30">30 days</option>
                   </select>
                 </label>
-                <button
-                  className="sim-primary"
-                  onClick={() => {
-                    setShowOriginal(false);
-                    go(2);
-                  }}
-                >
+                <button className="sim-primary" onClick={() => go(2)}>
                   Open bride’s view <ArrowUpRight size={16} />
                 </button>
               </section>
@@ -289,16 +251,13 @@ export default function ShopDemoPage() {
                       : `Illustrative preview of Maya in the ${sample.name} gown`
                   }
                 />
-                <span>
-                  {showOriginal ? "Reference photo" : "Example try-on"}
-                </span>
+                <span>{showOriginal ? "Reference photo" : "Example try-on"}</span>
               </div>
               <div className="fit-choices">
                 <p className="demo-eyebrow">
                   <LockKeyhole size={13} /> Private lookbook
                 </p>
-                <h2>Maya’s edit</h2>
-                <p>Choose a style to see a sample fitting.</p>
+                <h2>Maya’s styles</h2>
                 <div className="style-switch">
                   {edit.map((g) => (
                     <button
@@ -319,15 +278,10 @@ export default function ShopDemoPage() {
                     </button>
                   ))}
                 </div>
-                <button
-                  className="compare-button"
-                  onClick={() => setShowOriginal(!showOriginal)}
-                >
+                <button className="compare-button" onClick={() => setShowOriginal(!showOriginal)}>
                   {showOriginal ? "Show example try-on" : "See reference photo"}
                 </button>
-                <div className="fit-window">
-                  Private link · {days} days
-                </div>
+                <div className="fit-window">Private link · {days} days</div>
                 <button className="sim-primary" onClick={() => go(3)}>
                   Request a fitting <ArrowRight size={16} />
                 </button>
@@ -353,7 +307,7 @@ export default function ShopDemoPage() {
               <div className="inbox-look">
                 <img src={picture(sample.id)} alt={sample.cut} />
                 <div>
-                  <small>Selected in this demo</small>
+                  <small>Requested gown</small>
                   <h3>{sample.name}</h3>
                   <p>
                     {sample.sku} · {sample.fabric}
@@ -361,17 +315,16 @@ export default function ShopDemoPage() {
                 </div>
               </div>
               <div className="inbox-footer">
-                <p>This example request stays in the demo.</p>
+                <p>Ready to use your own gowns?</p>
                 <a className="sim-primary" href="/create-venue">
-                  Get workspace <ArrowUpRight size={16} />
+                  {shopAction} <ArrowUpRight size={16} />
                 </a>
               </div>
             </section>
           )}
           {step > 0 && (
             <button className="sim-back" onClick={() => go(step - 1)}>
-              <ArrowLeft size={14} /> Back to{" "}
-              {stations[step - 1].title.toLowerCase()}
+              <ArrowLeft size={14} /> Back to {stations[step - 1].title.toLowerCase()}
             </button>
           )}
         </main>

@@ -10,6 +10,9 @@ import {
   useGetOrganization,
   useGetVenueDashboard,
   useListVenueMedia,
+  useListDresses,
+  useListLookbooks,
+  useListLeads,
   useUpdateVenue,
   getGetOrganizationQueryKey,
   getGetVenueDashboardQueryKey,
@@ -35,7 +38,7 @@ const BILLING_PRODUCTS: Array<{
     id: "starter",
     kicker: "USD $149 / month",
     title: "Starter",
-    description: "For boutiques sending brides a curated shortlist before their fittings.",
+    description: "For occasional lookbooks.",
     credits: "25 credits / month",
     cta: "Subscribe to Starter",
   },
@@ -43,7 +46,7 @@ const BILLING_PRODUCTS: Array<{
     id: "growth",
     kicker: "USD $399 / month",
     title: "Growth",
-    description: "For a full fitting calendar or a team serving several boutiques.",
+    description: "For busy fitting calendars.",
     credits: "100 credits / month",
     cta: "Subscribe to Growth",
   },
@@ -51,7 +54,7 @@ const BILLING_PRODUCTS: Array<{
     id: "credit_pack",
     kicker: "USD $49 once",
     title: "Credit pack",
-    description: "One-off boost when a busy weekend outruns the monthly allowance.",
+    description: "Extra try-ons for a busy week.",
     credits: "+10 credits, one time",
     cta: "Buy credit pack",
   },
@@ -165,6 +168,9 @@ function DashboardInner() {
   const orgQuery = useGetOrganization({
     query: { queryKey: getGetOrganizationQueryKey() },
   });
+  const catalog = useListDresses();
+  const books = useListLookbooks();
+  const inbox = useListLeads();
   const organization = orgQuery.data?.organization;
   const hasSubscription = organization?.plan === "starter" || organization?.plan === "growth";
   const orgVenues = orgQuery.data?.venues ?? [];
@@ -316,7 +322,7 @@ function DashboardInner() {
       },
       {
         onSuccess: () => {
-          toast({ title: "Venue details saved" });
+          toast({ title: "Shop details saved" });
           void queryClient.invalidateQueries({
             queryKey: getGetVenueDashboardQueryKey(selectedSlug),
           });
@@ -613,8 +619,8 @@ function DashboardInner() {
               <select
                 value={selectedSlug}
                 onChange={(e) => setSelectedSlug(e.target.value)}
-                className="h-9 rounded-md border border-border bg-background px-4 text-sm font-medium outline-none focus:border-rose focus:ring-1 focus:ring-ring"
-                aria-label="Switch venue"
+                className="h-9 max-w-[25vw] rounded-md border border-border bg-background px-2 text-sm font-medium outline-none focus:border-rose focus:ring-1 focus:ring-ring"
+                aria-label="Switch shop"
               >
                 {orgVenues.map((ownedVenue) => (
                   <option key={ownedVenue.id} value={ownedVenue.slug}>
@@ -629,7 +635,7 @@ function DashboardInner() {
               onClick={() => setLocation("/create-venue")}
               className="hidden text-muted-foreground hover:text-foreground sm:inline-flex"
             >
-              Add venue
+              Add shop
             </Button>
             <Button
               variant="ghost"
@@ -653,28 +659,25 @@ function DashboardInner() {
             transition={{ duration: 0.45 }}
             className="flex flex-col justify-between border-t border-border pt-6"
           >
-            <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-              <div>
-                <p className="mono-label mb-4 text-rose">001 — Venue dashboard</p>
-                <h1 className="font-display text-3xl md:text-4xl font-medium tracking-tight text-foreground">
-                  {venue?.name ?? "Your venue"}
-                </h1>
-                <p className="mt-3 max-w-xl text-base font-light leading-relaxed text-muted-foreground">
-                  Manage branded, true-to-space preview galleries that help prospects
-                  visualize their event and move toward an inquiry.
-                </p>
+            <div>
+              <p className="mono-label mb-4 text-rose">Shop account</p>
+              <h1 className="font-display text-4xl tracking-tight text-foreground md:text-6xl">
+                {venue?.name ?? "Your shop"}
+              </h1>
+              <div className="mt-6 flex flex-wrap gap-5 text-sm text-rose underline underline-offset-4">
+                <a href="#billing">Manage plan</a>
+                <a href="/create-venue">Add shop</a>
+                <a href="/bride-guide">Bride guides</a>
               </div>
-              <p className={venueReady ? "mono-label shrink-0 inline-flex items-center gap-2 text-emerald-400" : "mono-label shrink-0 inline-flex items-center gap-2 text-rose"}>
-                <span className="h-1.5 w-1.5 rounded-none bg-current" />
-                {venueReady ? "Ready for tours" : "Needs photos"}
-              </p>
             </div>
-
-            <div className="mt-10 grid gap-6 sm:grid-cols-4">
-              <Metric label="Org credits" value={organization?.creditsBalance ?? 0} hero />
-              <Metric label="Approved" value={readySessions} />
-              <Metric label="In production" value={processingSessions} />
-              <Metric label="Venue refs" value={media.length} />
+            <div className="mt-10">
+              <p className="mb-4 text-sm text-muted-foreground">Across all shops</p>
+              <div className="grid grid-cols-2 gap-6">
+                <a href="/catalog"><Metric label="Ready gowns ↗" value={catalog.data?.dresses.filter(g => g.tryOnReady).length ?? "—"} hero /></a>
+                <a href="/lookbooks"><Metric label="Active links ↗" value={books.data?.lookbooks.filter(b => b.usable).length ?? "—"} hero /></a>
+                <a href="/leads"><Metric label="Fitting requests ↗" value={inbox.data?.leads.length ?? "—"} hero /></a>
+                <a href="#billing"><Metric label="Available credits ↓" value={organization?.creditsBalance ?? "—"} hero /></a>
+              </div>
             </div>
           </motion.div>
 
@@ -687,11 +690,11 @@ function DashboardInner() {
           >
             <div className="mb-6">
               <p className="mono-label mb-3 text-rose">Settings</p>
-              <h2 className="font-display text-2xl font-medium text-foreground">Inquiry details</h2>
+              <h2 className="font-display text-2xl font-medium text-foreground">Shop details</h2>
             </div>
             <div className="space-y-5">
               <div className="space-y-2">
-                <Label htmlFor="venue-name" className="mono-label text-muted-foreground">Venue name</Label>
+                <Label htmlFor="venue-name" className="mono-label text-muted-foreground">Shop name</Label>
                 <Input
                   id="venue-name"
                   value={profile.name}
@@ -710,13 +713,13 @@ function DashboardInner() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="booking-url" className="mono-label text-muted-foreground">Tour booking link</Label>
+                <Label htmlFor="booking-url" className="mono-label text-muted-foreground">Fitting booking link</Label>
                 <Input
                   id="booking-url"
                   value={profile.bookingUrl}
                   onChange={(e) => setProfile((prev) => ({ ...prev, bookingUrl: e.target.value }))}
                   className="bg-background border-border h-11 px-4"
-                  placeholder="https://yourvenue.com/tours"
+                  placeholder="https://yourshop.com/fittings"
                 />
               </div>
               <Button type="submit" variant="outline" disabled={saving} className="w-full h-11 font-medium">
@@ -727,6 +730,96 @@ function DashboardInner() {
           </motion.form>
         </section>
 
+        <section id="billing" className="scroll-mt-24 border-t border-border pt-6">
+          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="mono-label mb-4 text-rose">Billing</p>
+              <h2 className="font-display text-2xl md:text-3xl font-medium text-foreground">
+                {organization?.name ?? "Your organization"}
+              </h2>
+            </div>
+            <div className="flex items-end gap-10">
+              <div>
+                <p className="mono-label text-muted-foreground">Plan</p>
+                <p className="mt-2 font-mono text-2xl uppercase tracking-tight text-foreground">
+                  {organization?.plan ?? "trial"}
+                </p>
+              </div>
+              <div>
+                <p className="mono-label text-muted-foreground">Credits</p>
+                <p className="mt-2 font-display text-4xl font-medium tracking-tight text-rose">
+                  {organization?.creditsBalance ?? 0}
+                </p>
+              </div>
+              {organization?.billingPeriodEnd ? (
+                <div>
+                  <p className="mono-label text-muted-foreground">Renews</p>
+                  <p className="mt-2 font-mono text-sm text-foreground">
+                    {new Date(organization.billingPeriodEnd).toLocaleDateString()}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="mt-10 grid gap-px overflow-hidden border border-border bg-border md:grid-cols-3">
+            {BILLING_PRODUCTS.map((product) => (
+              <div key={product.id} className="flex flex-col bg-background p-6 md:p-8">
+                <p className="mono-label text-rose">{product.kicker}</p>
+                <h3 className="mt-3 font-display text-2xl font-medium text-foreground">
+                  {product.title}
+                </h3>
+                <p className="mt-2 flex-1 text-sm font-light leading-relaxed text-muted-foreground">
+                  {product.description}
+                </p>
+                <p className="mt-6 font-mono text-sm text-muted-foreground">
+                  {product.credits}
+                </p>
+                <Button
+                  variant={organization?.plan === product.id ? "outline" : "rose"}
+                  disabled={
+                    !organization?.billingConfigured || startCheckout.isPending || openPortal.isPending || organization.plan === product.id
+                  }
+                  onClick={() => hasSubscription && product.id !== "credit_pack" ? handleOpenPortal() : handleCheckout(product.id)}
+                  className="mt-4 w-full rounded-none"
+                  data-testid={`billing-${product.id}`}
+                >
+                  {startCheckout.isPending && checkoutProduct === product.id ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : null}
+                  {organization?.plan === product.id ? "Current plan" : hasSubscription && product.id !== "credit_pack" ? "Manage subscription" : product.cta}
+                </Button>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="mono-label normal-case tracking-[0.08em] text-muted-foreground/70">
+              {organization?.billingConfigured
+                ? "Each monthly renewal resets the shared balance to your plan allowance. Plan changes affect your next renewal."
+                : "Billing is currently unavailable."}
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={!organization?.billingConfigured || openPortal.isPending}
+              onClick={handleOpenPortal}
+              className="text-muted-foreground hover:text-foreground"
+              data-testid="billing-portal"
+            >
+              {openPortal.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Manage billing in Stripe
+            </Button>
+          </div>
+        </section>
+
+        <details className="space-y-10 border-t border-border pt-6">
+          <summary className="font-display text-2xl">Venue galleries</summary>
+          <div className="grid grid-cols-3 gap-6">
+            <Metric label="Approved" value={readySessions} />
+            <Metric label="In production" value={processingSessions} />
+            <Metric label="Venue photos" value={media.length} />
+          </div>
         <section className="border-t border-border pt-6">
           <div className="mb-8 flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
             <div className="max-w-2xl">
@@ -932,7 +1025,7 @@ function DashboardInner() {
                 ) : (
                   <Upload className="mr-2 h-4 w-4" />
                 )}
-                {isUploadingVenue ? `Uploading ${venueUploadProgress}%` : "Add venue photo"}
+                {isUploadingVenue ? `Uploading ${venueUploadProgress}%` : "Add shop photo"}
               </Button>
             </div>
           </div>
@@ -1091,91 +1184,7 @@ function DashboardInner() {
           </div>
         </section>
 
-        <section className="border-t border-border pt-6">
-          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-            <div>
-              <p className="mono-label mb-4 text-rose">006 — Organization billing</p>
-              <h2 className="font-display text-2xl md:text-3xl font-medium text-foreground">
-                {organization?.name ?? "Your organization"}
-              </h2>
-              <p className="mt-3 max-w-xl text-base font-light leading-relaxed text-muted-foreground">
-                Your boutiques share a balance. A delivered bridal fitting or couple gallery uses one credit.
-              </p>
-            </div>
-            <div className="flex items-end gap-10">
-              <div>
-                <p className="mono-label text-muted-foreground">Plan</p>
-                <p className="mt-2 font-mono text-2xl uppercase tracking-tight text-foreground">
-                  {organization?.plan ?? "trial"}
-                </p>
-              </div>
-              <div>
-                <p className="mono-label text-muted-foreground">Credits</p>
-                <p className="mt-2 font-display text-4xl font-medium tracking-tight text-rose">
-                  {organization?.creditsBalance ?? 0}
-                </p>
-              </div>
-              {organization?.billingPeriodEnd ? (
-                <div>
-                  <p className="mono-label text-muted-foreground">Renews</p>
-                  <p className="mt-2 font-mono text-sm text-foreground">
-                    {new Date(organization.billingPeriodEnd).toLocaleDateString()}
-                  </p>
-                </div>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="mt-10 grid gap-px overflow-hidden border border-border bg-border md:grid-cols-3">
-            {BILLING_PRODUCTS.map((product) => (
-              <div key={product.id} className="flex flex-col bg-background p-6 md:p-8">
-                <p className="mono-label text-rose">{product.kicker}</p>
-                <h3 className="mt-3 font-display text-2xl font-medium text-foreground">
-                  {product.title}
-                </h3>
-                <p className="mt-2 flex-1 text-sm font-light leading-relaxed text-muted-foreground">
-                  {product.description}
-                </p>
-                <p className="mt-6 font-mono text-sm text-muted-foreground">
-                  {product.credits}
-                </p>
-                <Button
-                  variant={organization?.plan === product.id ? "outline" : "rose"}
-                  disabled={
-                    !organization?.billingConfigured || startCheckout.isPending || openPortal.isPending || organization.plan === product.id
-                  }
-                  onClick={() => hasSubscription && product.id !== "credit_pack" ? handleOpenPortal() : handleCheckout(product.id)}
-                  className="mt-4 w-full rounded-none"
-                  data-testid={`billing-${product.id}`}
-                >
-                  {startCheckout.isPending && checkoutProduct === product.id ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : null}
-                  {organization?.plan === product.id ? "Current plan" : hasSubscription && product.id !== "credit_pack" ? "Manage subscription" : product.cta}
-                </Button>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="mono-label normal-case tracking-[0.08em] text-muted-foreground/70">
-              {organization?.billingConfigured
-                ? "Each monthly renewal resets the shared balance to your plan allowance. Plan changes affect your next renewal."
-                : "Billing is currently unavailable."}
-            </p>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={!organization?.billingConfigured || openPortal.isPending}
-              onClick={handleOpenPortal}
-              className="text-muted-foreground hover:text-foreground"
-              data-testid="billing-portal"
-            >
-              {openPortal.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              Manage billing in Stripe
-            </Button>
-          </div>
-        </section>
+        </details>
       </main>
     </div>
   );

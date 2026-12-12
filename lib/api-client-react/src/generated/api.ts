@@ -54,6 +54,7 @@ import type {
   ReadinessStatus,
   RecoverSessionsBody,
   RecoverSessionsResponse,
+  RequestShopAccessBody,
   SendSessionEmailBody,
   SendSessionEmailByTokenBody,
   SendSessionEmailResponse,
@@ -233,6 +234,92 @@ export function useReadinessCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Request Aislework access for a bridal shop
+ */
+export const getRequestShopAccessUrl = () => {
+  return `/api/shop-access`;
+};
+
+export const requestShopAccess = async (
+  requestShopAccessBody: RequestShopAccessBody,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getRequestShopAccessUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(requestShopAccessBody),
+  });
+};
+
+export const getRequestShopAccessMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof requestShopAccess>>,
+    TError,
+    { data: BodyType<RequestShopAccessBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof requestShopAccess>>,
+  TError,
+  { data: BodyType<RequestShopAccessBody> },
+  TContext
+> => {
+  const mutationKey = ["requestShopAccess"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof requestShopAccess>>,
+    { data: BodyType<RequestShopAccessBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return requestShopAccess(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RequestShopAccessMutationResult = NonNullable<
+  Awaited<ReturnType<typeof requestShopAccess>>
+>;
+export type RequestShopAccessMutationBody = BodyType<RequestShopAccessBody>;
+export type RequestShopAccessMutationError = ErrorType<void>;
+
+/**
+ * @summary Request Aislework access for a bridal shop
+ */
+export const useRequestShopAccess = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof requestShopAccess>>,
+    TError,
+    { data: BodyType<RequestShopAccessBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof requestShopAccess>>,
+  TError,
+  { data: BodyType<RequestShopAccessBody> },
+  TContext
+> => {
+  return useMutation(getRequestShopAccessMutationOptions(options));
+};
 
 /**
  * @deprecated

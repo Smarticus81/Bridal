@@ -36,26 +36,25 @@ export class AppErrorBoundary extends Component<Props, State> {
           alignItems: "center",
           justifyContent: "center",
           padding: "1.5rem",
-          background: "#f5f3fa",
-          color: "#211b30",
-          fontFamily: "'Chivo', system-ui, sans-serif",
+          background: "#fcfaf6",
+          color: "#2d231e",
+          fontFamily: "var(--font-sans)",
           textAlign: "center",
         }}
       >
         <div style={{ maxWidth: "26rem" }}>
-          <h1 style={{ fontSize: "2.8rem", fontFamily: "Barlow Condensed, sans-serif", fontWeight: 700, marginBottom: "0.75rem" }}>
+          <h1 style={{ fontSize: "2.8rem", fontFamily: "var(--font-display)", fontWeight: 400, marginBottom: "0.75rem" }}>
             Something went wrong
           </h1>
-          <p style={{ fontSize: "0.875rem", lineHeight: 1.6, color: "#625c6e", marginBottom: "1.5rem" }}>
-            The page failed to load. This is usually temporary — reloading picks
-            up the latest version of the site.
+          <p style={{ fontSize: "0.875rem", lineHeight: 1.6, color: "#675c53", marginBottom: "1.5rem" }}>
+            Reload to get the latest version of this page.
           </p>
           <button
             type="button"
             onClick={() => window.location.reload()}
             style={{
               padding: "0.75rem 1.5rem",
-              background: "#5839ba",
+              background: "#714b36",
               color: "#ffffff",
               border: "none",
               borderRadius: "0",

@@ -69,6 +69,8 @@ export * from "./readinessStatusStatus";
 export * from "./recoverOwnerBody";
 export * from "./recoverSessionsBody";
 export * from "./recoverSessionsResponse";
+export * from "./requestShopAccessBody";
+export * from "./requestShopAccessBodyPlan";
 export * from "./sendSessionEmailBody";
 export * from "./sendSessionEmailByTokenBody";
 export * from "./sendSessionEmailResponse";

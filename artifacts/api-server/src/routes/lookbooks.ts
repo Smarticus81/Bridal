@@ -169,6 +169,7 @@ router.get("/try/:lookbookToken", async (req, res): Promise<void> => {
         .select({ dressId: dressMediaTable.dressId, objectKey: dressMediaTable.objectKey })
         .from(dressMediaTable)
         .where(and(inArray(dressMediaTable.dressId, dressIds), eq(dressMediaTable.coverage, "front")))
+        .orderBy(dressMediaTable.id)
     : [];
   const frontByDress = new Map<number, string>();
   for (const front of fronts) {

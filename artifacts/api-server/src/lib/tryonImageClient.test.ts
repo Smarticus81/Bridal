@@ -4,6 +4,7 @@ import {
   MAX_BRIDE_TRYON_REFERENCES,
   MAX_DRESS_TRYON_REFERENCES,
   buildTryonImageParts,
+  createTryonGenerator,
   type ReferenceImage,
 } from "./tryonImageClient.js";
 
@@ -31,4 +32,45 @@ test("inline data is base64 with the ref's mime type", () => {
   const img = parts.find((p) => p.inlineData);
   assert.equal(img?.inlineData?.mimeType, "image/png");
   assert.equal(img?.inlineData?.data, Buffer.from([1, 2, 3]).toString("base64"));
+});
+
+test("try-ons use high-thinking Nano Banana 3 and preserve 2K references on availability fallback", async (t) => {
+  const env = process.env;
+  process.env = { ...env };
+  t.after(() => {
+    process.env = env;
+  });
+  for (const key of [
+    "GEMINI_IMAGE_MODELS",
+    "GEMINI_IMAGE_MODEL",
+    "GEMINI_IMAGE_FALLBACK_MODELS",
+    "NANO_BANANA_MODEL",
+    "GEMINI_IMAGE_SIZE",
+  ]) {
+    delete process.env[key];
+  }
+
+  const calls: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
+    calls.push(url.split("/models/")[1]!.split(":")[0]!);
+    const body = JSON.parse(String(options.body));
+    assert.deepEqual(body.generationConfig.imageConfig, { imageSize: "2K", aspectRatio: "3:4" });
+    assert.deepEqual(body.contents[0].parts, buildTryonImageParts("try", [ref("bride")], [ref("dress")]));
+    if (calls.length === 1) {
+      assert.equal(body.generationConfig.thinkingConfig.thinkingLevel, "HIGH");
+      return new Response("Busy", { status: 503 });
+    }
+    assert.equal(body.generationConfig.thinkingConfig, undefined);
+    const inlineData = { mimeType: "image/jpeg", data: Buffer.from("result").toString("base64") };
+    return Response.json({ candidates: [{ content: { parts: [{ inlineData }] } }] });
+  });
+  const generate = createTryonGenerator({
+    apiKey: "fixture",
+    brideReferences: [ref("bride")],
+    dressReferences: [ref("dress")],
+  });
+  const result = await generate("try", 1);
+  assert.deepEqual(calls, ["gemini-nano-banana-3", "gemini-3-pro-image"]);
+  assert.equal(result.model, "gemini-3-pro-image");
+  assert.equal(result.buffer.toString(), "result");
 });

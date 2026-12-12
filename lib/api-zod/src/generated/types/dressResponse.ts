@@ -23,6 +23,7 @@ export interface DressResponse {
   isConsignment: boolean;
   status: DressStatus;
   shopIds: number[];
+  frontImageObjectKey?: string | null;
   /** True when the dress has a validated front reference image. */
   tryOnReady: boolean;
   createdAt: Date;

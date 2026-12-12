@@ -563,7 +563,7 @@ async function main(): Promise<void> {
     generatedAt: new Date().toISOString(),
     style: { id: style.id, name: style.name },
     models: {
-      image: configuredImageModels()[0] ?? "gemini-3-pro-image",
+      image: configuredImageModels()[0] ?? "unconfigured",
       imageFallbacks: configuredImageModels().slice(1),
       imageSize: process.env.GEMINI_IMAGE_SIZE ?? "2K",
       quality: process.env.GEMINI_QUALITY_MODEL ?? DEFAULT_REVIEW_MODEL,
