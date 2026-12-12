@@ -192,8 +192,6 @@ export function validateProductionEnvironment(env: EnvLike = process.env): strin
     "DATABASE_URL",
     "UPLOAD_TOKEN_SECRET",
     "SESSION_SECRET",
-    // Clerk is optional at boot: owner/organization routes return 503 and the
-    // web app shows a setup notice until CLERK_SECRET_KEY is configured.
     "STRIPE_SECRET_KEY",
     "STRIPE_WEBHOOK_SECRET",
     "STRIPE_PRICE_STARTER_MONTHLY",
@@ -207,6 +205,17 @@ export function validateProductionEnvironment(env: EnvLike = process.env): strin
     if (!hasRealValue(env, key)) errors.push(`${key} must be set`);
   }
 
+  if (env.SHOP_AUTH_PROVIDER === "email") {
+    if (env.DATABASE_SCHEMA !== "aislework") errors.push("Email signup requires the private aislework schema");
+    if ((env.SESSION_SECRET?.trim().length ?? 0) < 32) errors.push("SESSION_SECRET must contain at least 32 characters");
+  } else if (env.SHOP_AUTH_PROVIDER && env.SHOP_AUTH_PROVIDER !== "clerk") {
+    errors.push("Unsupported SHOP_AUTH_PROVIDER");
+  } else {
+    const key = env.CLERK_PUBLISHABLE_KEY?.trim() || env.VITE_CLERK_PUBLISHABLE_KEY?.trim();
+    if (!key?.startsWith("pk_live_") || !env.CLERK_SECRET_KEY?.trim().startsWith("sk_live_")) {
+      errors.push("Configure live Clerk keys or private shop email sign-in");
+    }
+  }
   if (!hasRealValue(env, "GOOGLE_AI_API_KEY") && !hasRealValue(env, "GEMINI_API_KEY")) {
     errors.push("GOOGLE_AI_API_KEY or GEMINI_API_KEY must be set");
   }

@@ -515,22 +515,25 @@ try {
     CLERK_PUBLISHABLE_KEY: "",
     CLERK_WEBHOOK_SIGNING_SECRET: "",
   };
-  assert.deepEqual(
-    validateProductionEnvironment(clerklessProductionEnv),
-    [],
-    "Clerk is optional at boot; owner/org routes degrade to 503 until configured",
-  );
+  assert.ok(validateProductionEnvironment(clerklessProductionEnv).some(error => error.includes("live Clerk")),
+    "Setup mode must never pass the launch check without working shop authentication");
+  const privateShopEnv = {
+    ...clerklessProductionEnv, DATABASE_SCHEMA: "aislework", SHOP_AUTH_PROVIDER: "email",
+    SESSION_SECRET: "long-synthetic-session-secret-for-tests",
+  };
+  assert.deepEqual(validateProductionEnvironment(privateShopEnv), []);
+  assert.ok(validateProductionEnvironment({ ...privateShopEnv, DATABASE_SCHEMA: "public" })
+    .some(error => error.includes("private aislework")));
+  assert.ok(validateProductionEnvironment({ ...privateShopEnv, SESSION_SECRET: "short" })
+    .some(error => error.includes("SESSION_SECRET")));
 
   const testKeyClerkEnv = {
     ...productionEnv,
     CLERK_SECRET_KEY: "sk_test_1234567890abcdef",
     CLERK_PUBLISHABLE_KEY: "pk_test_1234567890abcdef",
   };
-  assert.deepEqual(
-    validateProductionEnvironment(testKeyClerkEnv),
-    [],
-    "Clerk development-instance keys are accepted so staging deploys can boot",
-  );
+  assert.ok(validateProductionEnvironment(testKeyClerkEnv).some(error => error.includes("live Clerk")),
+    "Clerk development instances must never pass the production launch check");
 
   const brokenProductionEnv = {
     ...productionEnv,
@@ -1233,7 +1236,7 @@ try {
   assert.match(
     orgAuthSource,
     /requireOrgVenue\(req: Request, res: Response, slug: string\)[\s\S]*requireOwnerMutationOrigin\(req, res\)[\s\S]*requireOrg\(req, res\)[\s\S]*eq\(venuesTable\.organizationId, ctx\.org\.id\)/s,
-    "venue authorization checks request origin, then requires a Clerk session with an active organization that owns the venue",
+    "venue authorization checks request origin, then requires an authenticated session with an active organization that owns the venue",
   );
   assert.match(
     venueRoutesSource,
@@ -1242,7 +1245,7 @@ try {
   );
   assert.ok(
     !/owners\/(login|logout|password-login|login-link|recover)|OWNER_SESSION_COOKIE/.test(venueRoutesSource),
-    "legacy owner cookie/password/magic-link endpoints are fully removed (Clerk owns auth)",
+    "legacy owner cookie/password/magic-link endpoints are fully removed from venue routes",
   );
   assert.match(
     serverIndex,
@@ -1385,7 +1388,7 @@ try {
   );
   assert.ok(
     !/createOwnerLoginLink|sendOwnerRecoveryEmail|sendOwnerLoginEmail/.test(venuesRoute),
-    "venue routes contain no legacy magic-link or owner recovery email flows (Clerk owns auth)",
+    "venue routes contain no legacy magic-link or owner recovery email flows",
   );
   assert.match(
     openApiSpec,

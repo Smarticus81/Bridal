@@ -1,19 +1,20 @@
-# glimpse Production Readiness
+# Aislework production readiness
 
-Use this checklist before calling a glimpse deployment production-ready.
+Use this checklist before onboarding bridal shops.
 
 ## Build Gate
 
 ```bash
 pnpm install
 pnpm run smoke:security
+pnpm run test:shop-onboarding
 pnpm run typecheck
 pnpm run build
 ```
 
 ## Runtime Gate
 
-For an existing database, first run `supabase/production-v1-preflight.sql` in
+For the legacy public schema, first run `supabase/production-v1-preflight.sql` in
 the Supabase SQL editor. Every `row_count` should be `0` before applying the V1
 schema contract because production now requires venue owner emails, couple
 emails, share tokens, venue media coverage metadata, and unique generated
@@ -69,12 +70,12 @@ test. It degrades if launch-critical schema items are missing or nullable,
 including owner magic-link/session columns, generated-asset quality metadata
 columns, venue media coverage metadata, venue slug and share-token uniqueness,
 upload intent uniqueness, owner auth token/session uniqueness, and the partial
-unique `stripe_event_id` index that prevents billing webhook replay (Clerk svix message ids) from
-duplicating credits.
+unique `stripe_event_id` index that prevents duplicate grants on Stripe retries.
 
-Railway is configured to use `/api/readyz` as the deploy health check, so a
-deployment with missing DB/storage/Gemini/Stripe/Clerk/email/ffmpeg readiness should
-not be treated as healthy.
+Railway uses `/api/healthz` to check that the process is serving traffic during
+setup. Gate customer launch on `/api/readyz` returning 200 and passing the live
+checks below. The readiness endpoint checks configuration and database structure.
+It cannot establish successful delivery by an external provider.
 
 ## Gallery Quality Gate
 
@@ -146,15 +147,46 @@ and use
 `GEMINI_IMAGE_SIZE=1K` only as a temporary operational mitigation after running
 the gallery QA harness with real references.
 
-## Shop access requests
+## Direct shop signup
 
-When Clerk is missing, the site offers a two-field request form at
-`/create-venue`. The server accepts `POST /api/shop-access` without a database
-connection. It requires Supabase service credentials and a private storage bucket.
-It rejects public or unavailable buckets.
+Use one provider for each deployment. Clerk is the default for existing teams.
+It requires the live key pair, the registered domain and Organizations enabled.
+Keep existing Clerk deployments on that provider to preserve their memberships.
 
-Review the `shop-access/` folder in the private `SUPABASE_STORAGE_BUCKET`
-(default `glimpse`) and follow up manually. Each JSON file contains the shop name,
-email, optional plan and request time. Identical submissions use the same key.
-A request does not charge a card, provision an account or send email. Once shop
-registration is configured, the primary action opens the regular Clerk signup.
+For a fresh shop installation on an existing Supabase project, the email provider
+uses the existing token and session design with a dedicated Postgres schema.
+The owner enters a shop name and work email. Verification creates the profile,
+first location and trial balance in a single transaction. Each verified email
+owns one business and can add locations. A contact email cannot claim ownership.
+This mode does not import accounts or data from other schemas.
+
+1. Generate the migration with `node scripts/shop-schema.cjs > shop-install.sql`.
+   Review it and apply it once in a single database transaction on an authorized
+   project. The migration creates the `aislework` schema and the `aislework_api`
+   role. The deployment never runs this migration automatically. Keep the schema
+   outside the Supabase Data API. Existing public tables and grants are untouched.
+2. Provision the new role with a random SCRAM password and LOGIN via the database
+   administrator. Use its session pooler URI on port 5432 as `DATABASE_URL`.
+   Set `DATABASE_SCHEMA=aislework` and `SHOP_AUTH_PROVIDER=email`. TLS peer
+   verification is required. Set `DATABASE_CA_CERT` to the trusted CA bundle
+   when the certificate chain requires a custom root.
+3. Set `SESSION_SECRET` to a high-entropy secret of at least 32 characters.
+   Configure the HTTPS origin, `RESEND_API_KEY` and a verified `EMAIL_FROM`.
+   Disable email click tracking on authentication links. Each link expires after
+   15 minutes. Sessions last seven days and are revoked on sign-out.
+4. Use a controlled mailbox to confirm delivery and sign in from a second device.
+   Confirm repeat registration opens the same catalog. Add a gown with a front
+   photo, share a lookbook, generate a synthetic fitting and verify the inquiry
+   reaches only the correct shop. Verify Checkout and portal access in a separate
+   Stripe test environment before enabling live purchases. A signed duplicate
+   webhook must grant credits once.
+
+The isolated test uses local Postgres, a simulated email outbox and signed
+synthetic Stripe events. It never contacts the payment or email provider.
+
+## Setup mode
+
+When neither provider is configured, the site accepts inquiries at
+`/create-venue`. The server stores them under `shop-access/` in the private
+Supabase bucket. They require manual follow-up and do not provision accounts,
+send email or start a subscription. A working demo is available at `/demo`.

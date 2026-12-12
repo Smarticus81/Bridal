@@ -303,7 +303,7 @@ async function checkDatabaseSchema(): Promise<CheckResult> {
     if (missing.length > 0) {
       return fail(
         "database schema",
-        `Missing required schema items: ${missing.join(", ")}. Run pnpm --filter @workspace/db run push or apply supabase/bootstrap.sql.`,
+        `Missing required schema items: ${missing.join(", ")}. Check the migration for the configured schema in docs/production-readiness.md.`,
       );
     }
     return ok("database schema", "All required production tables, columns, and indexes exist.");

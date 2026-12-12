@@ -8,7 +8,8 @@ import { fileURLToPath } from "url";
 import { db, coupleSessionsTable, venuesTable, generatedAssetsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { clerkMiddleware } from "@clerk/express";
-import { clerkDomainMismatch } from "./lib/clerkEnv.js";
+import { shopAuthEnabled } from "./lib/shopAuth.js";
+import { clerkDomainMismatch, clerkFrontendApiOrigin } from "./lib/clerkEnv.js";
 import router from "./routes";
 import { handleClerkWebhook, handleStripeWebhook } from "./routes/billing.js";
 import { logger } from "./lib/logger";
@@ -55,6 +56,9 @@ app.use(securityHeaders);
 app.use(cors(corsOptions()));
 app.use(cookieParser());
 app.use("/api", (req, res, next) => {
+  if (req.path.startsWith("/shop/") || req.cookies?.["__Host-aislework"] || req.cookies?.aislework) {
+    res.set("Cache-Control", "private, no-store");
+  }
   if (process.env.DATABASE_URL || ["/healthz", "/readyz", "/billing/webhook", "/shop-access"].includes(req.path)) return next();
   res.status(503).json({ error: "Boutique services are temporarily unavailable." });
 });
@@ -84,16 +88,8 @@ if (clerkEnabled()) {
         `is served from ${expectedDomain} (or a subdomain), or a pk_test_ development key is used`,
     );
   }
-} else {
-  const missing = [
-    !process.env.CLERK_SECRET_KEY?.trim() && "CLERK_SECRET_KEY",
-    !clerkPublishableKey() && "CLERK_PUBLISHABLE_KEY (or VITE_CLERK_PUBLISHABLE_KEY)",
-  ]
-    .filter(Boolean)
-    .join(" and ");
-  logger.warn(
-    `${missing} not set — owner/organization routes will refuse requests until Clerk is configured`,
-  );
+} else if (!shopAuthEnabled()) {
+  logger.warn("Shop authentication unavailable. Configure Clerk or private shop email sign-in.");
 }
 
 // Stripe billing webhooks (org subscriptions + credit packs). Raw body for
@@ -151,8 +147,10 @@ function serveIndexHtml(res: Response, extraHeadHtml = ""): void {
     res.status(404).send("Frontend build not found");
     return;
   }
-  const key = clerkPublishableKey();
+  const key = clerkEnabled() && process.env.DATABASE_URL && clerkFrontendApiOrigin()
+    ? clerkPublishableKey() : null;
   const headHtml =
+    `<meta name="shop-auth-provider" content="${shopAuthEnabled() ? "email" : key ? "clerk" : "unavailable"}" />` +
     (key ? `<meta name="clerk-publishable-key" content="${escapeHtml(key)}" />` : "") +
     extraHeadHtml;
   // The shell references hashed chunk filenames that change every deploy, so
@@ -231,6 +229,8 @@ app.get("/v/:shareToken", async (req, res): Promise<void> => {
     serveIndexHtml(res);
   }
 });
+
+app.get("/index.html", (_req, res) => serveIndexHtml(res));
 
 // index: false so `/` falls through to the handler below and gets the
 // runtime-injected HTML instead of the raw file. Hashed assets are immutable

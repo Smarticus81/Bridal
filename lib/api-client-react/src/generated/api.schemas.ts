@@ -823,6 +823,44 @@ export interface ForgetLookResponse {
   deleted: boolean;
 }
 
+export type SendShopLinkBody = {
+  /**
+   * @minLength 1
+   * @maxLength 254
+   */
+  email: string;
+  /**
+   * @minLength 1
+   * @maxLength 120
+   */
+  shopName?: string;
+};
+
+export type VerifyShopLinkBody = {
+  /** @maxLength 254 */
+  email?: string;
+  /**
+   * @minLength 43
+   * @maxLength 43
+   */
+  token: string;
+  /**
+   * @minLength 1
+   * @maxLength 120
+   */
+  shopName?: string;
+};
+
+export type VerifyShopLink200 = {
+  email: string;
+  shopName: string;
+};
+
+export type GetShopSession200 = {
+  email: string;
+  shopName: string;
+};
+
 export type RequestShopAccessBodyPlan =
   (typeof RequestShopAccessBodyPlan)[keyof typeof RequestShopAccessBodyPlan];
 

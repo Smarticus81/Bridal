@@ -34,6 +34,7 @@ import type {
   ErrorEnvelope,
   ForgetLookResponse,
   GenerateTryonLookBody,
+  GetShopSession200,
   GetStorageObjectParams,
   HealthStatus,
   ImportDressesBody,
@@ -58,6 +59,7 @@ import type {
   SendSessionEmailBody,
   SendSessionEmailByTokenBody,
   SendSessionEmailResponse,
+  SendShopLinkBody,
   SessionDetailResponse,
   SessionReactionsResponse,
   SessionResponse,
@@ -72,6 +74,8 @@ import type {
   VenuePublicResponse,
   VenueResponse,
   VenueStatsResponse,
+  VerifyShopLink200,
+  VerifyShopLinkBody,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -227,6 +231,332 @@ export function useReadinessCheck<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getReadinessCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Email a one-time shop sign-in or registration link
+ */
+export const getSendShopLinkUrl = () => {
+  return `/api/shop/link`;
+};
+
+export const sendShopLink = async (
+  sendShopLinkBody: SendShopLinkBody,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getSendShopLinkUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(sendShopLinkBody),
+  });
+};
+
+export const getSendShopLinkMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendShopLink>>,
+    TError,
+    { data: BodyType<SendShopLinkBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof sendShopLink>>,
+  TError,
+  { data: BodyType<SendShopLinkBody> },
+  TContext
+> => {
+  const mutationKey = ["sendShopLink"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof sendShopLink>>,
+    { data: BodyType<SendShopLinkBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return sendShopLink(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SendShopLinkMutationResult = NonNullable<
+  Awaited<ReturnType<typeof sendShopLink>>
+>;
+export type SendShopLinkMutationBody = BodyType<SendShopLinkBody>;
+export type SendShopLinkMutationError = ErrorType<ErrorEnvelope>;
+
+/**
+ * @summary Email a one-time shop sign-in or registration link
+ */
+export const useSendShopLink = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendShopLink>>,
+    TError,
+    { data: BodyType<SendShopLinkBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof sendShopLink>>,
+  TError,
+  { data: BodyType<SendShopLinkBody> },
+  TContext
+> => {
+  return useMutation(getSendShopLinkMutationOptions(options));
+};
+
+/**
+ * @summary Verify the email and open or create the shop
+ */
+export const getVerifyShopLinkUrl = () => {
+  return `/api/shop/verify`;
+};
+
+export const verifyShopLink = async (
+  verifyShopLinkBody: VerifyShopLinkBody,
+  options?: RequestInit,
+): Promise<VerifyShopLink200> => {
+  return customFetch<VerifyShopLink200>(getVerifyShopLinkUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(verifyShopLinkBody),
+  });
+};
+
+export const getVerifyShopLinkMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof verifyShopLink>>,
+    TError,
+    { data: BodyType<VerifyShopLinkBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof verifyShopLink>>,
+  TError,
+  { data: BodyType<VerifyShopLinkBody> },
+  TContext
+> => {
+  const mutationKey = ["verifyShopLink"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof verifyShopLink>>,
+    { data: BodyType<VerifyShopLinkBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return verifyShopLink(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type VerifyShopLinkMutationResult = NonNullable<
+  Awaited<ReturnType<typeof verifyShopLink>>
+>;
+export type VerifyShopLinkMutationBody = BodyType<VerifyShopLinkBody>;
+export type VerifyShopLinkMutationError = ErrorType<ErrorEnvelope>;
+
+/**
+ * @summary Verify the email and open or create the shop
+ */
+export const useVerifyShopLink = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof verifyShopLink>>,
+    TError,
+    { data: BodyType<VerifyShopLinkBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof verifyShopLink>>,
+  TError,
+  { data: BodyType<VerifyShopLinkBody> },
+  TContext
+> => {
+  return useMutation(getVerifyShopLinkMutationOptions(options));
+};
+
+/**
+ * @summary Revoke the shop session
+ */
+export const getSignOutShopUrl = () => {
+  return `/api/shop/logout`;
+};
+
+export const signOutShop = async (options?: RequestInit): Promise<void> => {
+  return customFetch<void>(getSignOutShopUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getSignOutShopMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof signOutShop>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof signOutShop>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["signOutShop"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof signOutShop>>,
+    void
+  > = () => {
+    return signOutShop(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SignOutShopMutationResult = NonNullable<
+  Awaited<ReturnType<typeof signOutShop>>
+>;
+
+export type SignOutShopMutationError = ErrorType<ErrorEnvelope>;
+
+/**
+ * @summary Revoke the shop session
+ */
+export const useSignOutShop = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof signOutShop>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof signOutShop>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getSignOutShopMutationOptions(options));
+};
+
+/**
+ * @summary Get the active shop session
+ */
+export const getGetShopSessionUrl = () => {
+  return `/api/shop/session`;
+};
+
+export const getShopSession = async (
+  options?: RequestInit,
+): Promise<GetShopSession200> => {
+  return customFetch<GetShopSession200>(getGetShopSessionUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetShopSessionQueryKey = () => {
+  return [`/api/shop/session`] as const;
+};
+
+export const getGetShopSessionQueryOptions = <
+  TData = Awaited<ReturnType<typeof getShopSession>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getShopSession>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetShopSessionQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getShopSession>>> = ({
+    signal,
+  }) => getShopSession({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getShopSession>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetShopSessionQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getShopSession>>
+>;
+export type GetShopSessionQueryError = ErrorType<ErrorEnvelope>;
+
+/**
+ * @summary Get the active shop session
+ */
+
+export function useGetShopSession<
+  TData = Awaited<ReturnType<typeof getShopSession>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getShopSession>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetShopSessionQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

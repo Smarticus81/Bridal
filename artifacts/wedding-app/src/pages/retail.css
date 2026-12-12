@@ -812,3 +812,16 @@
 .access-body [role="status"] {
   overflow-wrap: anywhere;
 }
+
+.shop-onboard {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.shop-switch {
+  display: inline-block;
+  margin-top: 24px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: 0.96rem;
+  cursor: pointer;
+}

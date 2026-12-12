@@ -4,7 +4,8 @@ import { sql } from "drizzle-orm";
 import { db } from "@workspace/db";
 import { validateProductionEnvironment } from "../lib/envValidation.js";
 import { clerkDomainMismatch, clerkFrontendApiOrigin } from "../lib/clerkEnv.js";
-import { clerkEnabled } from "../lib/orgAuth.js";
+import { shopAuthEnabled } from "../lib/shopAuth.js";
+import { clerkEnabled, clerkPublishableKey } from "../lib/orgAuth.js";
 import { getAppBaseUrl } from "../lib/appUrl.js";
 import { isStripeConfigured } from "../lib/stripe.js";
 import { configuredImageModels, supportsPrimary, supportsReferences } from "../lib/imageModels.js";
@@ -36,7 +37,7 @@ function productionImageModelChainReady(): boolean {
 router.get("/readyz", async (_req, res) => {
   const checks: Record<string, "ok" | "degraded"> = {
     env: validateProductionEnvironment().length === 0 ? "ok" : "degraded",
-    auth: clerkEnabled() && clerkFrontendApiOrigin() && !clerkDomainMismatch({ APP_BASE_URL: getAppBaseUrl() }) ? "ok" : "degraded",
+    auth: "degraded",
     database: "degraded",
     storage: storageConfigured() ? "ok" : "degraded",
     ai: hasValue("GOOGLE_AI_API_KEY") || hasValue("GEMINI_API_KEY") ? "ok" : "degraded",
@@ -56,6 +57,11 @@ router.get("/readyz", async (_req, res) => {
     checks.database = "degraded";
   }
 
+  const clerkReady = clerkEnabled() && clerkFrontendApiOrigin() &&
+    !clerkDomainMismatch({ APP_BASE_URL: getAppBaseUrl() }) &&
+    (process.env.NODE_ENV !== "production" ||
+      (process.env.CLERK_SECRET_KEY?.startsWith("sk_live_") && clerkPublishableKey().startsWith("pk_live_")));
+  if (checks.database === "ok" && (clerkReady || shopAuthEnabled())) checks.auth = "ok";
   checks.ffmpeg = await checkFfmpegAvailable() ? "ok" : "degraded";
 
   const status = Object.values(checks).every((check) => check === "ok") ? "ok" : "degraded";

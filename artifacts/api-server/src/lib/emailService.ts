@@ -189,3 +189,22 @@ export async function sendRecoveryEmail(
   );
 }
 
+
+export async function sendShopSignInLink(email: string, token: string): Promise<boolean> {
+  // A URL fragment keeps the credential out of HTTP requests and access logs.
+  const link = getAppBaseUrl() + "/login#verify=" + token;
+  const subject = "Your Aislework sign-in link";
+  const html = emailLayout("Open your bridal shop", `
+    <p>Confirm your email to open your shop workspace. This link works once and expires in 15 minutes.</p>
+    ${ctaButton(link, "Continue to Aislework")}
+    <p>If you didn’t request this link, ignore this email. Keep the link private.</p>
+  `);
+  if (!resend) return false;
+  try {
+    const { data, error } = await resend.emails.send({ from: fromEmail, to: email, subject, html });
+    return Boolean(data?.id && !error);
+  } catch {
+    // Provider errors can contain the raw message and sign-in link.
+    return false;
+  }
+}

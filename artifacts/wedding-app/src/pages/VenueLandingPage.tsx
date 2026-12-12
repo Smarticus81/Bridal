@@ -13,10 +13,10 @@ import {
   X,
 } from "lucide-react";
 import { AisleworkLogo } from "@/components/brand/AisleworkLogo";
-import { clerkConfigured } from "@/lib/clerk";
+import { shopSignupAvailable } from "@/lib/clerk";
 import "./retail.css";
 
-const shopAction = clerkConfigured ? "Get started" : "Request access";
+const shopAction = shopSignupAvailable ? "Create shop" : "Request access";
 
 function SalesHeader() {
   const [open, setOpen] = useState(false);
@@ -43,14 +43,14 @@ function SalesHeader() {
           <a href="/demo">Shop demo</a>
           <a href="#pricing">Pricing</a>
           <a href="/bride-guide">Bride guides</a>
-          {clerkConfigured && (
+          {shopSignupAvailable && (
             <a href="/login" className="mobile-signin">
               Sign in
             </a>
           )}
         </nav>
         <div className="header-actions">
-          {clerkConfigured && (
+          {shopSignupAvailable && (
             <a className="signin" href="/login">
               Sign in
             </a>
@@ -369,7 +369,7 @@ export default function VenueLandingPage() {
       <footer className="sales-footer aw-wrap">
         <AisleworkLogo />
         <nav aria-label="Footer">
-          {clerkConfigured && <a href="/login">Shop sign-in</a>}
+          {shopSignupAvailable && <a href="/login">Shop sign-in</a>}
           <a href="/bride-guide">Bride guides</a>
           <a href="/demo">Shop demo</a>
           <a href="/create-venue">{shopAction}</a>

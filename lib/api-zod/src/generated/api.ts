@@ -36,6 +36,50 @@ export const ReadinessCheckResponse = zod.object({
 });
 
 /**
+ * @summary Email a one-time shop sign-in or registration link
+ */
+export const sendShopLinkBodyEmailMax = 254;
+
+export const sendShopLinkBodyShopNameMax = 120;
+
+export const SendShopLinkBody = zod.object({
+  email: zod.string().email().min(1).max(sendShopLinkBodyEmailMax),
+  shopName: zod.string().min(1).max(sendShopLinkBodyShopNameMax).optional(),
+});
+
+/**
+ * @summary Verify the email and open or create the shop
+ */
+export const verifyShopLinkBodyEmailMax = 254;
+
+export const verifyShopLinkBodyTokenMin = 43;
+export const verifyShopLinkBodyTokenMax = 43;
+
+export const verifyShopLinkBodyShopNameMax = 120;
+
+export const VerifyShopLinkBody = zod.object({
+  email: zod.string().email().max(verifyShopLinkBodyEmailMax).optional(),
+  token: zod
+    .string()
+    .min(verifyShopLinkBodyTokenMin)
+    .max(verifyShopLinkBodyTokenMax),
+  shopName: zod.string().min(1).max(verifyShopLinkBodyShopNameMax).optional(),
+});
+
+export const VerifyShopLinkResponse = zod.object({
+  email: zod.string(),
+  shopName: zod.string(),
+});
+
+/**
+ * @summary Get the active shop session
+ */
+export const GetShopSessionResponse = zod.object({
+  email: zod.string(),
+  shopName: zod.string(),
+});
+
+/**
  * @summary Request Aislework access for a bridal shop
  */
 export const requestShopAccessBodyShopNameMax = 120;
