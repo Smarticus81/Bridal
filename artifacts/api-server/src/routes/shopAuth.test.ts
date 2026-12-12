@@ -1,0 +1,183 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { execFileSync } from "node:child_process";
+import { once } from "node:events";
+import { fileURLToPath } from "node:url";
+import Stripe from "stripe";
+import { PGlite } from "@electric-sql/pglite";
+
+test("verified onboarding, private catalog, fitting inbox and logout", async (t) => {
+  const origin = "https://shop.example.invalid";
+  Object.assign(process.env, {
+    NODE_ENV: "production",
+    LOG_LEVEL: "silent",
+    APP_BASE_URL: origin,
+    SHOP_AUTH_PROVIDER: "email",
+    DATABASE_URL: "postgresql://localhost:5432/fixture",
+    DATABASE_SCHEMA: "aislework",
+    SESSION_SECRET: "synthetic-secret-only-for-local-integration-testing",
+    UPLOAD_TOKEN_SECRET: "another-synthetic-secret-for-local-integration-testing",
+    STRIPE_SECRET_KEY: "",
+    STRIPE_WEBHOOK_SECRET: "whsec_syntheticshop",
+    STRIPE_PRICE_CREDIT_PACK_10: "price_syntheticpack",
+    RESEND_API_KEY: "re_fixture",
+    EMAIL_FROM: "studio@example.invalid",
+  });
+  const mem = new PGlite();
+  t.after(() => mem.close());
+  const script = fileURLToPath(new URL("../../../../scripts/shop-schema.cjs", import.meta.url));
+  const migration = execFileSync(process.execPath, [script], { encoding: "utf8" });
+  await mem.exec(
+    "CREATE ROLE anon; CREATE ROLE authenticated; CREATE TABLE public.organizations (id int);",
+  );
+  await mem.exec("BEGIN;" + migration + "COMMIT;");
+  for (const role of ["anon", "authenticated"]) {
+    await mem.exec("SET ROLE " + role);
+    await assert.rejects(mem.query("SELECT * FROM aislework.organizations"), /permission denied/);
+    await mem.exec("RESET ROLE");
+  }
+  await mem.exec("SET ROLE aislework_api; SET search_path TO aislework;");
+  const { pool } = await import("@workspace/db");
+  t.after(() => pool.end());
+  // Exercise the real Drizzle queries, including BEGIN / COMMIT, in isolated Postgres.
+  const query = (q: string | { text: string; rowMode?: "array" }, args?: unknown[]) =>
+    mem.query(typeof q === "string" ? q : q.text, args, {
+      rowMode: typeof q === "string" ? "object" : (q.rowMode ?? "object"),
+    });
+  Object.assign(pool, { query, connect: async () => ({ query, release() {} }) });
+  const realFetch = globalThis.fetch;
+  let link = "";
+  let rejectDelivery = false;
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    assert.equal(String(url), "https://api.resend.com/emails");
+    const html = JSON.parse(String(init.body)).html;
+    assert.ok(html.includes(origin + "/login#verify="));
+    link = html.match(/#verify=([\w-]{43})/)[1];
+    return rejectDelivery
+      ? Response.json({ message: "Delivery failed" }, { status: 422 })
+      : Response.json({ id: "fixture" });
+  });
+  const { default: app } = await import("../app.js");
+  const server = app.listen(0, "127.0.0.1");
+  t.after(() => {
+    server.close();
+  });
+  await once(server, "listening");
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const base = "http://127.0.0.1:" + address.port + "/api";
+  async function request(path: string, status: number, cookie = "", body?: object, source = origin) {
+    const response = await realFetch(base + path, {
+      method: body ? "POST" : "GET",
+      headers: { cookie, origin: source, "content-type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await response.text();
+    assert.equal(response.status, status, path + " " + data.slice(0, 300));
+    const cookies = response.headers.getSetCookie();
+    return { data: data ? JSON.parse(data) : {}, cookies, cookie: cookies.at(-1)?.split(";")[0] ?? "" };
+  }
+  const { missingRequiredDatabaseSchema } = await import("../lib/databaseReadiness.js");
+  assert.deepEqual(await missingRequiredDatabaseSchema(), []);
+  const ready = (await request("/readyz", 503)).data.checks;
+  assert.equal(ready.database, "ok");
+  assert.equal(ready.auth, "ok");
+  assert.equal(ready.billing, "degraded");
+  await request("/org", 401);
+  const first = { email: "Stylist@example.invalid", shopName: "Willow Bridal" };
+  await request("/shop/link", 403, "", first, "https://untrusted.invalid");
+  await request("/shop/link", 400, "", { ...first, shopName: "  " });
+  rejectDelivery = true;
+  await request("/shop/link", 503, "", first);
+  await request("/shop/verify", 410, "", { token: link, email: first.email });
+  rejectDelivery = false;
+  const intent = await request("/shop/link", 204, "", first);
+  assert.equal((await mem.query("SELECT * FROM organizations")).rows.length, 0);
+  const verify = { token: link };
+  await request("/shop/verify", 403, "", verify);
+  await request("/shop/verify", 403, "", { ...verify, email: "someone@example.invalid" });
+  const owner = await request("/shop/verify", 200, intent.cookie, verify);
+  assert.match(owner.cookies.at(-1)!, /^__Host-aislework=.*HttpOnly; Secure; SameSite=Lax/);
+  await request("/shop/verify", 410, intent.cookie, verify);
+  const { data: org } = await request("/org", 200, owner.cookie);
+  assert.equal(org.venues.length, 1);
+  assert.equal(org.organization.creditsBalance, 5);
+  assert.equal(org.venues[0].name, first.shopName);
+  const workEmail = first.email.toLowerCase();
+  await request("/shop/link", 204, "", { email: workEmail, shopName: "Do not overwrite" });
+  const repeat = await request("/shop/verify", 200, "", { token: link, email: workEmail });
+  assert.equal(repeat.data.shopName, first.shopName);
+  assert.equal((await mem.query("SELECT * FROM organizations")).rows.length, 1);
+  assert.equal((await mem.query("SELECT * FROM venues")).rows.length, 1);
+  const dress = await request("/dresses", 201, owner.cookie, { sku: "W-10", styleName: "Celine" });
+  const look = {
+    shopId: org.venues[0].id,
+    dressIds: [dress.data.id],
+    expiresInDays: 7,
+    purpose: "pre_appointment",
+  };
+  const book = await request("/lookbooks", 201, owner.cookie, look);
+  await request("/try/" + book.data.token, 200);
+  await request("/leads", 201, "", { lookbookToken: book.data.token, email: "bride@example.invalid" });
+  assert.equal((await request("/leads", 200, owner.cookie)).data.leads.length, 1);
+
+  const otherIntent = await request("/shop/link", 204, "", { email: "second@example.invalid" });
+  await request("/shop/verify", 409, otherIntent.cookie, { token: link });
+  const other = await request("/shop/verify", 200, otherIntent.cookie, {
+    token: link,
+    shopName: "Second Shop",
+  });
+  for (const table of ["dresses", "lookbooks", "leads"]) {
+    assert.deepEqual((await request("/" + table, 200, other.cookie)).data[table], []);
+  }
+  await request("/lookbooks", 400, other.cookie, look);
+  // Signed webhook delivery is independent of the Checkout API key. Test the
+  // raw-body verification and the actual unique ledger index with a retry.
+  await request("/org/billing/checkout", 503, owner.cookie, { product: "credit_pack" });
+  await mem.query("UPDATE organizations SET stripe_customer_id = 'cus_simulated' WHERE id=$1", [
+    org.organization.id,
+  ]);
+  const payload = JSON.stringify({
+    type: "checkout.session.completed",
+    data: {
+      object: {
+        id: "cs_example",
+        customer: "cus_simulated",
+        mode: "payment",
+        payment_status: "paid",
+        metadata: {
+          application: "glimpse-bridal",
+          bridalOrg: String(org.organization.id),
+          bridalProduct: "credit_pack",
+        },
+      },
+    },
+  });
+  const signature = Stripe.webhooks.generateTestHeaderString({
+    payload,
+    secret: process.env.STRIPE_WEBHOOK_SECRET!,
+  });
+  const deliver = (sig: string) =>
+    realFetch(base + "/billing/webhook", {
+      headers: { "content-type": "application/json", "stripe-signature": sig },
+      method: "POST",
+      body: payload,
+    });
+  assert.equal((await deliver("invalid")).status, 400);
+  assert.equal((await deliver(signature)).status, 200);
+  assert.equal((await deliver(signature)).status, 200);
+  assert.equal((await request("/org", 200, owner.cookie)).data.organization.creditsBalance, 15);
+  assert.equal((await request("/org", 200, other.cookie)).data.organization.creditsBalance, 5);
+  assert.equal((await request("/org/credit-history", 200, owner.cookie)).data.transactions.length, 1);
+  await request("/shop/logout", 204, owner.cookie, {});
+  await request("/shop/session", 401, owner.cookie);
+  await request("/org", 401, owner.cookie);
+  const expiring = await request("/shop/link", 204, "", first);
+  await mem.exec(
+    "UPDATE owner_login_tokens SET expires_at=now()-interval '1 hour'; UPDATE owner_sessions SET expires_at=now()-interval '1 hour'",
+  );
+  await request("/shop/verify", 410, expiring.cookie, { token: link });
+  await request("/dresses", 401, other.cookie);
+  await mem.exec("RESET ROLE");
+  assert.equal((await mem.query("SELECT * FROM public.organizations")).rows.length, 0);
+});

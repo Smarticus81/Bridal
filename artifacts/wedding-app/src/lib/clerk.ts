@@ -12,7 +12,12 @@ const runtimeKey =
         ?.trim()
     : undefined;
 
-const rawKey =
+const provider = typeof document !== "undefined"
+  ? document.querySelector('meta[name="shop-auth-provider"]')?.getAttribute("content")
+  : null;
+export const emailSignIn = provider === "email";
+
+const rawKey = emailSignIn || provider === "unavailable" ? null :
   runtimeKey ||
   (import.meta.env.VITE_CLERK_PUBLISHABLE_KEY as string | undefined)?.trim() ||
   null;
@@ -72,6 +77,8 @@ export const clerkStatus: ClerkStatus = !rawKey
 export const CLERK_PUBLISHABLE_KEY = clerkStatus === "ready" ? rawKey : null;
 
 export const clerkConfigured = clerkStatus === "ready";
+
+export const shopSignupAvailable = emailSignIn || clerkConfigured;
 
 export const studioAppearance: Appearance = {
   variables: {

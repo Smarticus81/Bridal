@@ -11,7 +11,9 @@ import { toVenueSlug } from "@/lib/venueSlug";
 import { StudioPage } from "@/components/layout/StudioPage";
 import { ClerkSetupNotice, ClerkWidgetFrame, OrgGate } from "@/components/auth/OrgGate";
 import { ShopAccessPage } from "./ShopAccessPage";
-import { clerkConfigured, clerkStatus, studioAppearance } from "@/lib/clerk";
+import { ShopAccountPage } from "./ShopAccountPage";
+import { EmailGate, useShopAccount } from "@/components/auth/OrgGate";
+import { emailSignIn, clerkConfigured, clerkStatus, studioAppearance } from "@/lib/clerk";
 
 /**
  * Onboarding: sign up (Clerk profile) → name the organization (billing
@@ -19,6 +21,11 @@ import { clerkConfigured, clerkStatus, studioAppearance } from "@/lib/clerk";
  * straight on the venue form and can add more venues to the same org.
  */
 export default function CreateVenuePage() {
+  if (emailSignIn) return (
+    <EmailGate signedOut={<ShopAccountPage register />}>
+      <StudioPage section="Add another location"><AddLocation /></StudioPage>
+    </EmailGate>
+  );
   if (clerkStatus === "missing") return <ShopAccessPage />;
   if (!clerkConfigured) return <ClerkSetupNotice />;
 
@@ -45,7 +52,7 @@ export default function CreateVenuePage() {
 
         <SignedIn>
           <OrgGate>
-            <VenueForm />
+            <ClerkVenueForm />
           </OrgGate>
         </SignedIn>
       </ClerkWidgetFrame>
@@ -53,17 +60,25 @@ export default function CreateVenuePage() {
   );
 }
 
-function VenueForm() {
+function AddLocation() {
+  const { data } = useShopAccount();
+  return <VenueForm ownerEmail={data?.email ?? ""} />;
+}
+
+function ClerkVenueForm() {
+  const { user } = useUser();
+  return <VenueForm ownerEmail={user?.primaryEmailAddress?.emailAddress?.trim().toLowerCase() ?? ""} />;
+}
+
+function VenueForm({ ownerEmail }: { ownerEmail: string }) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const { user } = useUser();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     bookingUrl: "",
   });
 
-  const ownerEmail = user?.primaryEmailAddress?.emailAddress?.trim().toLowerCase() ?? "";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

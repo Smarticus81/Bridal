@@ -9,12 +9,14 @@ import dressesRouter from "./dresses";
 import lookbooksRouter from "./lookbooks";
 import reactionsRouter from "./reactions";
 import leadsRouter from "./leads";
+import shopAuthRouter from "./shopAuth";
 import shopAccessRouter from "./shopAccess";
 import tryonLooksRouter from "./tryonLooks";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use("/shop", shopAuthRouter);
 router.use(storageRouter);
 router.use(venuesRouter);
 router.use(sessionsRouter);

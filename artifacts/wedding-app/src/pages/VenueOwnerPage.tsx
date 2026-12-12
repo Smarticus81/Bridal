@@ -21,8 +21,9 @@ import {
   type ErrorType,
 } from "@workspace/api-client-react";
 import { useClerk, useUser } from "@clerk/clerk-react";
-import { ClerkSetupNotice, OrgGate } from "@/components/auth/OrgGate";
-import { clerkConfigured } from "@/lib/clerk";
+import { signOutShop } from "@workspace/api-client-react";
+import { useShopAccount, OrgGate } from "@/components/auth/OrgGate";
+import { emailSignIn } from "@/lib/clerk";
 
 type BillingProductId = "starter" | "growth" | "credit_pack";
 
@@ -132,20 +133,29 @@ function ownerAssetUrl(objectKey: string): string {
 }
 
 export default function VenueOwnerPage() {
-  if (!clerkConfigured) return <ClerkSetupNotice />;
   return (
     <OrgGate>
-      <DashboardInner />
+      {emailSignIn ? <EmailDashboard /> : <ClerkDashboard />}
     </OrgGate>
   );
 }
 
-function DashboardInner() {
+function ClerkDashboard() {
+  const { user } = useUser();
+  const { signOut } = useClerk();
+  return <DashboardInner email={user?.primaryEmailAddress?.emailAddress} signOut={() => signOut()} />;
+}
+
+function EmailDashboard() {
+  const { data } = useShopAccount();
+  return <DashboardInner email={data?.email} signOut={() => signOutShop()} />;
+}
+
+function DashboardInner({ email, signOut }: { email?: string; signOut: () => Promise<unknown> }) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { user } = useUser();
-  const { signOut } = useClerk();
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const coupleFileInputRef = useRef<HTMLInputElement>(null);
   const [selectedSlug, setSelectedSlug] = useState<string>("");
@@ -536,8 +546,13 @@ function DashboardInner() {
   };
 
   const handleLogout = async () => {
-    await signOut();
-    setLocation("/login");
+    try {
+      await signOut();
+      queryClient.clear();
+      window.location.replace("/login");
+    } catch {
+      toast({ title: "Couldn’t sign out. Please try again.", variant: "destructive" });
+    }
   };
 
   const startCheckout = useCreateOrgBillingCheckout();
@@ -611,7 +626,7 @@ function DashboardInner() {
             <div className="hidden h-4 w-px bg-border sm:block"></div>
             <p className="mono-label hidden normal-case tracking-normal text-muted-foreground sm:block">
               {organization?.name ?? ""}
-              {user?.primaryEmailAddress ? ` · ${user.primaryEmailAddress.emailAddress}` : ""}
+              {email ? ` · ${email}` : ""}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -778,7 +793,7 @@ function DashboardInner() {
                 <Button
                   variant={organization?.plan === product.id ? "outline" : "rose"}
                   disabled={
-                    !organization?.billingConfigured || startCheckout.isPending || openPortal.isPending || organization.plan === product.id
+                    organization?.role !== "org:admin" || !organization?.billingConfigured || startCheckout.isPending || openPortal.isPending || organization.plan === product.id
                   }
                   onClick={() => hasSubscription && product.id !== "credit_pack" ? handleOpenPortal() : handleCheckout(product.id)}
                   className="mt-4 w-full rounded-none"
@@ -795,14 +810,16 @@ function DashboardInner() {
 
           <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="mono-label normal-case tracking-[0.08em] text-muted-foreground/70">
-              {organization?.billingConfigured
+              {organization && organization.role !== "org:admin"
+                ? "Your shop administrator manages billing."
+                : organization?.billingConfigured
                 ? "Each monthly renewal resets the shared balance to your plan allowance. Plan changes affect your next renewal."
                 : "Billing is currently unavailable."}
             </p>
             <Button
               variant="ghost"
               size="sm"
-              disabled={!organization?.billingConfigured || openPortal.isPending}
+              disabled={organization?.role !== "org:admin" || !organization?.billingConfigured || openPortal.isPending}
               onClick={handleOpenPortal}
               className="text-muted-foreground hover:text-foreground"
               data-testid="billing-portal"

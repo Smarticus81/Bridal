@@ -56,6 +56,123 @@ paths:
               schema:
                 $ref: "#/components/schemas/ReadinessStatus"
 
+  /shop/link:
+    post:
+      operationId: sendShopLink
+      tags: [organization]
+      summary: Email a one-time shop sign-in or registration link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  minLength: 1
+                  maxLength: 254
+                  format: email
+                shopName:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+      responses:
+        "204":
+          description: Success
+        default:
+          description: Account unavailable or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /shop/verify:
+    post:
+      operationId: verifyShopLink
+      tags: [organization]
+      summary: Verify the email and open or create the shop
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                token:
+                  type: string
+                  minLength: 43
+                  maxLength: 43
+                shopName:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [email, shopName]
+                properties:
+                  email:
+                    type: string
+                  shopName:
+                    type: string
+        default:
+          description: Account unavailable or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /shop/logout:
+    post:
+      operationId: signOutShop
+      tags: [organization]
+      summary: Revoke the shop session
+      responses:
+        "204":
+          description: Success
+        default:
+          description: Account unavailable or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /shop/session:
+    get:
+      operationId: getShopSession
+      tags: [organization]
+      summary: Get the active shop session
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [email, shopName]
+                properties:
+                  email:
+                    type: string
+                  shopName:
+                    type: string
+        default:
+          description: Account unavailable or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
   /shop-access:
     post:
       operationId: requestShopAccess

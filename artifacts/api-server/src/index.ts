@@ -208,6 +208,7 @@ app.listen(port, (err) => {
   setInterval(() => void cleanupOrphanedSessions(), 10 * 60_000).unref();
   void cleanupExpiredUploadIntents();
   void cleanupExpiredOwnerAuth();
+  setInterval(() => void cleanupExpiredOwnerAuth(), 15 * 60_000).unref();
   startSessionWorker();
   startRetentionPurgeSweeper();
 });

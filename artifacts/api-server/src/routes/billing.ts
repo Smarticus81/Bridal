@@ -88,12 +88,12 @@ router.get("/org/credit-history", async (req, res): Promise<void> => {
 
 /* ————— Stripe billing (organization-scoped) ————— */
 
-async function ensureStripeCustomer(org: Organization, clerkUserId: string): Promise<string> {
+async function ensureStripeCustomer(org: Organization, clerkUserId: string | null, verifiedEmail?: string): Promise<string> {
   const stripe = requireStripe();
   if (org.stripeCustomerId) return org.stripeCustomerId;
 
   // Only hit Clerk for the billing email on first-time customer creation.
-  const billingEmail = await fetchClerkUserEmail(clerkUserId);
+  const billingEmail = clerkUserId ? await fetchClerkUserEmail(clerkUserId) : verifiedEmail;
   const customer = await stripe.customers.create({
     email: billingEmail ?? undefined,
     name: org.name,
@@ -111,13 +111,16 @@ async function ensureStripeCustomer(org: Organization, clerkUserId: string): Pro
 // POST /org/billing/checkout — start Stripe Checkout for the caller's org.
 router.post("/org/billing/checkout", async (req, res): Promise<void> => {
   if (!requireOwnerMutationOrigin(req, res)) return;
+  const ctx = await requireOrg(req, res);
+  if (!ctx) return;
+  if (ctx.orgRole !== "org:admin") {
+    res.status(403).json({ error: "Only a shop administrator can manage billing." });
+    return;
+  }
   if (!isStripeConfigured()) {
     res.status(503).json({ error: "Billing is not configured on this server." });
     return;
   }
-
-  const ctx = await requireOrg(req, res);
-  if (!ctx) return;
 
   const product = req.body?.product as BillingProduct;
   if (!product || !Object.hasOwn(STRIPE_PRICES, product)) {
@@ -137,7 +140,7 @@ router.post("/org/billing/checkout", async (req, res): Promise<void> => {
 
   try {
     const stripe = requireStripe();
-    const customerId = await ensureStripeCustomer(ctx.org, ctx.clerkUserId);
+    const customerId = await ensureStripeCustomer(ctx.org, ctx.clerkUserId, ctx.verifiedEmail);
     const base = getAppBaseUrl();
 
     const isSubscription = product === "starter" || product === "growth";
@@ -168,18 +171,21 @@ router.post("/org/billing/checkout", async (req, res): Promise<void> => {
 // POST /org/billing/portal — open the Stripe customer portal for the org.
 router.post("/org/billing/portal", async (req, res): Promise<void> => {
   if (!requireOwnerMutationOrigin(req, res)) return;
+  const ctx = await requireOrg(req, res);
+  if (!ctx) return;
+  if (ctx.orgRole !== "org:admin") {
+    res.status(403).json({ error: "Only a shop administrator can manage billing." });
+    return;
+  }
   if (!isStripeConfigured()) {
     res.status(503).json({ error: "Billing is not configured on this server." });
     return;
   }
 
-  const ctx = await requireOrg(req, res);
-  if (!ctx) return;
-
 
   try {
     const stripe = requireStripe();
-    const customerId = await ensureStripeCustomer(ctx.org, ctx.clerkUserId);
+    const customerId = await ensureStripeCustomer(ctx.org, ctx.clerkUserId, ctx.verifiedEmail);
     const portal = await stripe.billingPortal.sessions.create({
       configuration: process.env.STRIPE_BILLING_PORTAL_CONFIGURATION || undefined,
       customer: customerId,

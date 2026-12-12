@@ -10,6 +10,7 @@ import {
 } from "@workspace/db";
 import { isCorsOriginAllowed } from "./httpSecurity.js";
 import { logger } from "./logger.js";
+import { shopAuthEnabled, shopSession } from "./shopAuth.js";
 import { clerkPublishableKey } from "./clerkEnv.js";
 
 export { clerkPublishableKey };
@@ -18,7 +19,7 @@ export function clerkEnabled(): boolean {
   // clerkMiddleware() needs the secret AND publishable key. A partial config
   // must degrade to 503s on owner/org routes, not throw on every request
   // passing through the middleware.
-  return Boolean(process.env.CLERK_SECRET_KEY?.trim() && clerkPublishableKey());
+  return (!process.env.SHOP_AUTH_PROVIDER || process.env.SHOP_AUTH_PROVIDER === "clerk") && Boolean(process.env.CLERK_SECRET_KEY?.trim() && clerkPublishableKey());
 }
 
 /* ————— Mutation-origin checks (unchanged policy, moved from ownerAuth) ————— */
@@ -189,7 +190,8 @@ async function adoptLegacyVenues(org: Organization, userEmail: string): Promise<
 
 type OrgContext = {
   org: Organization;
-  clerkUserId: string;
+  clerkUserId: string | null;
+  verifiedEmail?: string;
   clerkOrgId: string;
   orgRole: string | null;
 };
@@ -200,10 +202,20 @@ type OrgContext = {
  * legacy venues owned by the user's email.
  */
 export async function requireOrg(req: Request, res: Response): Promise<OrgContext | null> {
+  if (shopAuthEnabled()) {
+    if (!requireOwnerMutationOrigin(req, res)) return null;
+    const session = await shopSession(req);
+    if (!session) {
+      res.status(401).json({ error: "Sign in required" });
+      return null;
+    }
+    return { org: session.org, clerkUserId: null, verifiedEmail: session.email,
+      clerkOrgId: session.org.clerkOrgId, orgRole: "org:admin" };
+  }
   if (!clerkEnabled()) {
     res.status(503).json({
       error:
-        "Authentication is not configured on this server (CLERK_SECRET_KEY and CLERK_PUBLISHABLE_KEY are both required).",
+        "Shop sign-in is unavailable.",
     });
     return null;
   }
@@ -247,6 +259,7 @@ export async function requireOrg(req: Request, res: Response): Promise<OrgContex
  * is unauthenticated / has no active org. Never writes an HTTP response.
  */
 export async function getCallerOrgDbId(req: Request): Promise<number | null> {
+  if (shopAuthEnabled()) return (await shopSession(req))?.org.id ?? null;
   if (!clerkEnabled()) return null;
   const auth = getAuth(req);
   if (!auth.userId || !auth.orgId) return null;

@@ -9,10 +9,14 @@ import {
   useOrganizationList,
   useUser,
 } from "@clerk/clerk-react";
+import { getShopSession } from "@workspace/api-client-react";
+import { useQuery } from "@tanstack/react-query";
+import { Redirect } from "wouter";
 import { useLocation } from "wouter";
 import { Loader2 } from "lucide-react";
 import {
   clerkConfigured,
+  emailSignIn,
   clerkExpectedDomain,
   clerkStatus,
   studioAppearance,
@@ -108,8 +112,32 @@ function CenteredSpinner() {
  * users to name their organization once (Clerk Billing attaches to it).
  */
 export function OrgGate({ children }: { children: ReactNode }) {
+  if (emailSignIn) return <EmailGate>{children}</EmailGate>;
   if (!clerkConfigured) return <ClerkSetupNotice />;
   return <SignedInOrgGate>{children}</SignedInOrgGate>;
+}
+
+export function useShopAccount() {
+  return useQuery({
+    queryKey: ["shop-session"],
+    queryFn: async () => {
+      try { return await getShopSession(); }
+      catch (error) {
+        if (error instanceof Error && "status" in error && error.status === 401) return null;
+        throw error;
+      }
+    },
+    retry: false,
+    staleTime: 30000,
+  });
+}
+
+export function EmailGate({ children, signedOut }: { children: ReactNode; signedOut?: ReactNode }) {
+  const session = useShopAccount();
+  if (session.isPending) return <CenteredSpinner />;
+  if (session.isError) return <ClerkConnectionFailed />;
+  if (!session.data) return signedOut ?? <Redirect to="/login" />;
+  return <>{children}</>;
 }
 
 function SignedInOrgGate({ children }: { children: ReactNode }) {

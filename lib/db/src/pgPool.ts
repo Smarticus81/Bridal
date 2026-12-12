@@ -40,6 +40,33 @@ export function createDatabasePool(): pg.Pool {
 
   const { url, needsSsl } = normalizeDatabaseUrl(connectionString);
 
+  if (process.env.DATABASE_SCHEMA || process.env.SHOP_AUTH_PROVIDER === "email") {
+    if (process.env.DATABASE_SCHEMA !== "aislework") throw new Error("Invalid shop database schema");
+    // Session pooler only. pg-pool waits for onConnect before lending out
+    // each connection, so a failed check can never fall back to public.
+    const config = {
+      connectionString: url,
+      ssl: {
+        rejectUnauthorized: true,
+        ca: process.env.DATABASE_CA_CERT?.replace(/\\n/g, "\n"),
+      },
+      connectionTimeoutMillis: 10000,
+      max: 10,
+      async onConnect(client: pg.Client) {
+        await client.query("SET search_path TO aislework");
+        const result = await client.query(`
+          SELECT current_schema() = 'aislework' AND current_user = 'aislework_api'
+            AND NOT has_schema_privilege('anon','aislework','USAGE')
+            AND NOT has_schema_privilege('authenticated','aislework','USAGE')
+            AND NOT EXISTS (
+              SELECT FROM pg_tables WHERE schemaname = 'aislework' AND NOT rowsecurity
+            ) AS isolated
+        `);
+        if (!result.rows[0]?.isolated) throw new Error("Private shop database is unavailable");
+      },
+    };
+    return new Pool(config);
+  }
   return new Pool({
     connectionString: url,
     ssl: needsSsl ? { rejectUnauthorized: false } : undefined,

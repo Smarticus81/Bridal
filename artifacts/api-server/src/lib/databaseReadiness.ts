@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@workspace/db";
 
 export const REQUIRED_DATABASE_TABLES = [
+  "organizations",
   "venues",
   "venue_media",
   "upload_intents",
@@ -22,7 +23,10 @@ export const REQUIRED_DATABASE_TABLES = [
 ] as const;
 
 export const REQUIRED_DATABASE_COLUMNS = {
+  organizations: ["id", "clerk_org_id", "name", "plan", "credits_balance", "stripe_customer_id",
+    "stripe_subscription_id", "billing_period_end", "created_at"],
   venues: [
+    "organization_id",
     "id",
     "name",
     "slug",
@@ -80,6 +84,7 @@ export const REQUIRED_DATABASE_COLUMNS = {
     "created_at",
   ],
   credit_transactions: [
+    "organization_id",
     "id",
     "venue_id",
     "delta",
@@ -185,6 +190,7 @@ export const REQUIRED_DATABASE_COLUMNS = {
 } as const satisfies Record<(typeof REQUIRED_DATABASE_TABLES)[number], readonly string[]>;
 
 export const REQUIRED_DATABASE_NOT_NULL_COLUMNS = {
+  organizations: ["id", "clerk_org_id", "name", "plan", "credits_balance", "created_at"],
   venues: ["id", "name", "slug", "owner_email", "plan", "credits_balance", "created_at"],
   venue_media: ["id", "venue_id", "object_key", "coverage", "display_order", "created_at"],
   upload_intents: [
@@ -245,6 +251,7 @@ export const REQUIRED_DATABASE_NOT_NULL_COLUMNS = {
 } as const satisfies Partial<Record<(typeof REQUIRED_DATABASE_TABLES)[number], readonly string[]>>;
 
 export const REQUIRED_DATABASE_INDEXES = [
+  { table: "organizations", label: "organizations.clerk_org_id.unique", requiredFragments: ["unique", "clerk_org_id"] },
   {
     table: "venues",
     label: "venues.slug.unique",
@@ -347,7 +354,7 @@ export async function missingRequiredDatabaseTables(): Promise<string[]> {
     sql`, `,
   );
   const result = await db.execute<TableRow>(
-    sql`select table_name from information_schema.tables where table_schema = 'public' and table_name in (${tableNames})`,
+    sql`select table_name from information_schema.tables where table_schema = current_schema() and table_name in (${tableNames})`,
   );
   const found = new Set(rowsFromExecuteResult<TableRow>(result).map((row) => row.table_name));
   return REQUIRED_DATABASE_TABLES.filter((table) => !found.has(table));
@@ -359,16 +366,19 @@ export async function missingRequiredDatabaseColumns(): Promise<string[]> {
     sql`, `,
   );
   const result = await db.execute<ColumnRow>(
-    sql`select table_name, column_name, is_nullable from information_schema.columns where table_schema = 'public' and table_name in (${tableNames})`,
+    sql`select table_name, column_name, is_nullable from information_schema.columns where table_schema = current_schema() and table_name in (${tableNames})`,
   );
   const found = new Set(
     rowsFromExecuteResult<ColumnRow>(result).map((row) => `${row.table_name}.${row.column_name}`),
   );
-  return Object.entries(REQUIRED_DATABASE_COLUMNS).flatMap(([table, columns]) =>
+  const authColumns = process.env.SHOP_AUTH_PROVIDER === "email"
+    ? ["organizations.verified_owner_email", "owner_login_tokens.shop_name"] : [];
+  const missing = Object.entries(REQUIRED_DATABASE_COLUMNS).flatMap(([table, columns]) =>
     columns
       .filter((column) => !found.has(`${table}.${column}`))
       .map((column) => `${table}.${column}`),
   );
+  return [...missing, ...authColumns.filter((column) => !found.has(column))];
 }
 
 export async function nullableRequiredDatabaseColumns(): Promise<string[]> {
@@ -377,7 +387,7 @@ export async function nullableRequiredDatabaseColumns(): Promise<string[]> {
     sql`, `,
   );
   const result = await db.execute<ColumnRow>(
-    sql`select table_name, column_name, is_nullable from information_schema.columns where table_schema = 'public' and table_name in (${tableNames})`,
+    sql`select table_name, column_name, is_nullable from information_schema.columns where table_schema = current_schema() and table_name in (${tableNames})`,
   );
   const columns = new Map(
     rowsFromExecuteResult<ColumnRow>(result).map((row) => [
@@ -395,11 +405,15 @@ export async function nullableRequiredDatabaseColumns(): Promise<string[]> {
 
 export async function missingRequiredDatabaseIndexes(): Promise<string[]> {
   const result = await db.execute<IndexRow>(
-    sql`select tablename, indexname, indexdef from pg_indexes where schemaname = 'public'`,
+    sql`select tablename, indexname, indexdef from pg_indexes where schemaname = current_schema()`,
   );
   const indexes = rowsFromExecuteResult<IndexRow>(result);
 
-  return REQUIRED_DATABASE_INDEXES.flatMap((required) => {
+  const requiredIndexes = process.env.SHOP_AUTH_PROVIDER === "email" ? [
+    ...REQUIRED_DATABASE_INDEXES,
+    { table: "organizations", label: "organizations.verified_owner_email.unique", requiredFragments: ["unique", "verified_owner_email"] },
+  ] : REQUIRED_DATABASE_INDEXES;
+  return requiredIndexes.flatMap((required) => {
     const candidateIndexes = indexes.filter((index) => index.tablename === required.table);
     const actual =
       "name" in required

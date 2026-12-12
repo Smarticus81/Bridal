@@ -16,10 +16,10 @@ import {
   Store,
 } from "lucide-react";
 import { AisleworkLogo } from "@/components/brand/AisleworkLogo";
-import { clerkConfigured } from "@/lib/clerk";
+import { shopSignupAvailable } from "@/lib/clerk";
 import "./shop-demo.css";
 
-const shopAction = clerkConfigured ? "Set up shop" : "Request access";
+const shopAction = shopSignupAvailable ? "Create shop" : "Request access";
 
 const gowns = [
   {
