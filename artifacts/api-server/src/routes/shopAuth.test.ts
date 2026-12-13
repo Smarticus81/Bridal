@@ -126,6 +126,44 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
   await request("/leads", 201, "", { lookbookToken: book.data.token, email: "bride@example.invalid" });
   assert.equal((await request("/leads", 200, owner.cookie)).data.leads.length, 1);
 
+  await t.test("only settled, consented previews can request the gown once per session", async () => {
+    const fitting = {
+      lookbookToken: book.data.token,
+      email: "in-store@example.invalid",
+      shareToken: "synthetic-private-fitting",
+    };
+    const session = await mem.query<{id: number}>(
+      "INSERT INTO couple_sessions (venue_id,status,style_id,couple_email,share_token) VALUES ($1,'processing',$2,$3,$4) RETURNING id",
+      [look.shopId, "dress:" + dress.data.id, fitting.email, fitting.shareToken],
+    );
+    const id = session.rows[0]!.id;
+    await mem.query(
+      "INSERT INTO consent_records (session_id, lookbook_id, subject_email, affirmative) VALUES ($1, $2, $3, true)",
+      [id, book.data.id, fitting.email],
+    );
+    await request("/leads", 400, "", fitting);
+    await mem.query("UPDATE couple_sessions SET status='failed' WHERE id=$1", [id]);
+    await request("/leads", 400, "", { ...fitting, email: "unrelated@example.invalid" });
+    const second = await request("/lookbooks", 201, owner.cookie, look);
+    await request("/leads", 400, "", { ...fitting, lookbookToken: second.data.token });
+    const captured = await request("/leads", 201, "", fitting);
+    assert.equal((await request("/leads", 201, "", fitting)).data.id, captured.data.id);
+    const inbox = (await request("/leads", 200, owner.cookie)).data.leads;
+    assert.equal(inbox.length, 2);
+    assert.equal(inbox[0].gown, "Celine");
+    assert.equal(inbox[0].sku, "W-10");
+    assert.equal(inbox[0].email, fitting.email);
+    assert.ok(!JSON.stringify(inbox).includes(fitting.shareToken));
+    await mem.query("UPDATE couple_sessions SET status='ready' WHERE id=$1", [id]);
+    await request("/leads", 201, "", fitting);
+    await mem.query("UPDATE consent_records SET revoked_at=now() WHERE session_id=$1", [id]);
+    await request("/leads", 400, "", fitting);
+    await mem.query("UPDATE lookbooks SET status='revoked' WHERE id=$1", [second.data.id]);
+    await request("/leads", 404, "", { lookbookToken: second.data.token, email: fitting.email });
+    await mem.query("UPDATE lookbooks SET status='active', expires_at=now()-interval '1 day' WHERE id=$1", [second.data.id]);
+    await request("/leads", 404, "", { lookbookToken: second.data.token, email: fitting.email });
+  });
+
   const otherIntent = await request("/shop/link", 204, "", { email: "second@example.invalid" });
   await request("/shop/verify", 409, otherIntent.cookie, { token: link });
   const other = await request("/shop/verify", 200, otherIntent.cookie, {

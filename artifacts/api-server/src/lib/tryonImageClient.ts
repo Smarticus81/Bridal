@@ -106,9 +106,9 @@ async function callImageModel(
 
 /**
  * Build the engine's `generate(prompt)` function bound to this look's bride and
- * dress references. Walks the model chain, falling through to the next model
- * only on availability failures (404/429/5xx/model-not-found); other errors
- * abort immediately.
+ * dress references. Give the primary model a correction pass before trying
+ * another configured renderer on quality failures. Within a single attempt,
+ * only availability errors may fall through to another model.
  */
 export function createTryonGenerator(params: {
   brideReferences: ReferenceImage[];
@@ -122,7 +122,10 @@ export function createTryonGenerator(params: {
     if (!apiKey) throw new Error("Gemini API key is required for try-on generation.");
     const parts = buildTryonImageParts(prompt, params.brideReferences, params.dressReferences);
     let lastError: Error | null = null;
-    for (const model of models) {
+    // Attempts 1 and 2 use the primary. Each subsequent quality retry
+    // prefers the next configured model. Never increase the attempt budget.
+    const start = models.length > 1 ? Math.max(0, attempt - 2) % models.length : 0;
+    for (const model of [...models.slice(start), ...models.slice(0, start)]) {
       try {
         return await callImageModel(model, apiKey, parts);
       } catch (err) {

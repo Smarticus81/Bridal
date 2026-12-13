@@ -1307,7 +1307,7 @@ export const ListLeadsResponse = zod.object({
 
 /**
  * Public. The organization and shop are derived from the lookbook token, so a caller cannot attribute a lead to an org they don't belong to.
- * @summary Capture a lead from the remote flow (public, after first look)
+ * @summary Request an in-store fitting through an active shop invitation
  */
 export const createLeadBodyShareTokenMin = 16;
 export const createLeadBodyShareTokenMax = 128;
@@ -1321,7 +1321,9 @@ export const CreateLeadBody = zod.object({
     .min(createLeadBodyShareTokenMin)
     .max(createLeadBodyShareTokenMax)
     .optional()
-    .describe("The finished try-on requested for the appointment."),
+    .describe(
+      "The ready or failed try-on identifying the gown. Requesting a fitting never shares a rejected image.",
+    ),
   email: zod.string().email(),
   name: zod.string().optional(),
   phone: zod.string().optional(),
