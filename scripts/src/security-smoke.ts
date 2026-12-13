@@ -1249,8 +1249,13 @@ try {
   );
   assert.match(
     serverIndex,
-    /cleanupExpiredUploadIntents[\s\S]*uploadIntentCleanupBatchSize\(\)[\s\S]*isNull\(uploadIntentsTable\.consumedAt\)[\s\S]*lt\(uploadIntentsTable\.expiresAt, new Date\(\)\)[\s\S]*deleteObjectEntity\(intent\.objectKey\)[\s\S]*delete\(uploadIntentsTable\)[\s\S]*cleanupExpiredUploadIntents\(\)/s,
-    "server startup deletes expired unconsumed upload intents and their orphaned storage objects",
+    /cleanupExpiredUploadIntents[\s\S]*uploadIntentCleanupBatchSize\(\)[\s\S]*isNull\(uploadIntentsTable\.consumedAt\)[\s\S]*lt\(uploadIntentsTable\.expiresAt, new Date\(\)\)[\s\S]*deleteExpiredUpload\(intent\.id, key => objectStorageService\.deleteObjectEntity\(key\)\)[\s\S]*void cleanupExpiredUploadIntents\(\);[\s\S]*setInterval\(\(\) => void cleanupExpiredUploadIntents\(\)/s,
+    "server cleans up expired uploads at startup and periodically",
+  );
+  assert.match(
+    fs.readFileSync(new URL("../../artifacts/api-server/src/lib/expireUpload.ts", import.meta.url), "utf8"),
+    /isNull\(uploadIntentsTable\.consumedAt\)[\s\S]*lt\(uploadIntentsTable\.expiresAt, new Date\(\)\)[\s\S]*skipLocked: true[\s\S]*await deleteObject\(intent\.objectKey\)[\s\S]*delete\(uploadIntentsTable\)/s,
+    "recheck and lock before deletion, and remove the row only after storage succeeds",
   );
   assert.match(
     serverIndex,

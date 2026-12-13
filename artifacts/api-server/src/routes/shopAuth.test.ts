@@ -164,6 +164,30 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
     await request("/leads", 404, "", { lookbookToken: second.data.token, email: fitting.email });
   });
 
+  await t.test("expired photo cleanup preserves claimed and fresh uploads and retries storage failures", async () => {
+    const { deleteExpiredUpload } = await import("../lib/expireUpload.js");
+    const create = async (key: string, expires: Date, consumed: Date | null) => {
+      const inserted = await mem.query<{ id: number }>(
+        "INSERT INTO upload_intents (object_key, venue_id, purpose, original_name, content_type, size_bytes, expires_at, consumed_at) VALUES ($1,$2,'couple','photo.jpg','image/jpeg',1024,$3,$4) RETURNING id",
+        [key, look.shopId, expires, consumed],
+      );
+      return inserted.rows[0]!.id;
+    };
+    const past = new Date(Date.now() - 300000);
+    const expired = await create("expired", past, null);
+    const claimed = await create("claimed", past, new Date());
+    const fresh = await create("fresh", new Date(Date.now() + 300000), null);
+    const removed: string[] = [];
+    const remove = async (key: string) => { removed.push(key); };
+    assert.equal(await deleteExpiredUpload(claimed, remove), false);
+    assert.equal(await deleteExpiredUpload(fresh, remove), false);
+    await assert.rejects(deleteExpiredUpload(expired, async () => { throw new Error("offline"); }), /offline/);
+    assert.equal(await deleteExpiredUpload(expired, remove), true);
+    assert.equal(await deleteExpiredUpload(expired, remove), false);
+    assert.deepEqual(removed, ["expired"]);
+    assert.equal((await mem.query("SELECT id FROM upload_intents")).rows.length, 2);
+  });
+
   const otherIntent = await request("/shop/link", 204, "", { email: "second@example.invalid" });
   await request("/shop/verify", 409, otherIntent.cookie, { token: link });
   const other = await request("/shop/verify", 200, otherIntent.cookie, {

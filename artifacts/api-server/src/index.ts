@@ -20,6 +20,7 @@ import {
   staleProcessingSessionMinutes,
   uploadIntentCleanupBatchSize,
 } from "./lib/sessionCleanupConfig.js";
+import { deleteExpiredUpload } from "./lib/expireUpload.js";
 import { ObjectStorageService } from "./lib/objectStorage.js";
 
 const objectStorageService = new ObjectStorageService();
@@ -77,13 +78,15 @@ async function cleanupOrphanedSessions(): Promise<void> {
   }
 }
 
+let cleaningUploads = false;
 async function cleanupExpiredUploadIntents(): Promise<void> {
+  if (cleaningUploads) return;
+  cleaningUploads = true;
   const batchSize = uploadIntentCleanupBatchSize();
   try {
     const expired = await db
       .select({
         id: uploadIntentsTable.id,
-        objectKey: uploadIntentsTable.objectKey,
       })
       .from(uploadIntentsTable)
       .where(and(isNull(uploadIntentsTable.consumedAt), lt(uploadIntentsTable.expiresAt, new Date())))
@@ -93,16 +96,9 @@ async function cleanupExpiredUploadIntents(): Promise<void> {
     let deleted = 0;
     for (const intent of expired) {
       try {
-        await objectStorageService.deleteObjectEntity(intent.objectKey);
-        await db
-          .delete(uploadIntentsTable)
-          .where(and(eq(uploadIntentsTable.id, intent.id), isNull(uploadIntentsTable.consumedAt)));
-        deleted += 1;
-      } catch (deleteErr) {
-        logger.warn(
-          { err: deleteErr, intentId: intent.id, objectKey: intent.objectKey },
-          "Failed to cleanup expired upload intent",
-        );
+        if (await deleteExpiredUpload(intent.id, key => objectStorageService.deleteObjectEntity(key))) deleted++;
+      } catch {
+        logger.warn({ intentId: intent.id }, "Expired upload deletion will retry");
       }
     }
 
@@ -110,7 +106,9 @@ async function cleanupExpiredUploadIntents(): Promise<void> {
       logger.info({ count: deleted, batchSize }, "Cleaned up expired unconsumed upload intents");
     }
   } catch (err) {
-    logger.error({ err }, "Failed to cleanup expired upload intents on startup");
+    logger.error({ err }, "Failed to clean up expired uploads");
+  } finally {
+    cleaningUploads = false;
   }
 }
 
@@ -207,6 +205,7 @@ app.listen(port, (err) => {
   void cleanupOrphanedSessions();
   setInterval(() => void cleanupOrphanedSessions(), 10 * 60_000).unref();
   void cleanupExpiredUploadIntents();
+  setInterval(() => void cleanupExpiredUploadIntents(), 15 * 60_000).unref();
   void cleanupExpiredOwnerAuth();
   setInterval(() => void cleanupExpiredOwnerAuth(), 15 * 60_000).unref();
   startSessionWorker();
