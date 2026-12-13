@@ -23,7 +23,7 @@ import { lookbookUsability, retentionExpiryFor } from "../lib/lookbookPolicy.js"
 import { decideLookDebit } from "../lib/lookDebit.js";
 import { orderDressMediaForGeneration, type DressMediaCoverage } from "../lib/dressCoverage.js";
 import { runTryonLook, type DressReference } from "../lib/runTryonLook.js";
-import { VISUALIZATION_DISCLAIMER } from "../lib/tryonQuality.js";
+import { TryonQualityError, VISUALIZATION_DISCLAIMER } from "../lib/tryonQuality.js";
 import { ObjectStorageService, mimeTypeFromObjectPath } from "../lib/objectStorage.js";
 import { refundCreditsForSession } from "../lib/credits.js";
 import { reviewBridePhoto } from "../lib/bridePhotoReview.js";
@@ -51,7 +51,7 @@ async function fetchBuffer(objectKey: string): Promise<Buffer | null> {
     const [content] = await file.download();
     return content as Buffer;
   } catch (err) {
-    logger.warn({ err, objectKey }, "try-on: failed to fetch object");
+    logger.warn("Try-on reference unavailable");
     return null;
   }
 }
@@ -326,8 +326,11 @@ async function createLook(req: Request, res: Response): Promise<void> {
       bodyProportionScore: look.report.bodyProportionScore,
     });
   } catch (err) {
-    logger.error({ err, sessionId: charge.session.id }, "try-on look generation failed");
-    if (storedKey) await storage.deleteObjectEntity(storedKey).catch(err => logger.error({ err }, "Could not remove unpublished image"));
+    logger.error({
+      failure: err instanceof TryonQualityError ? "quality" : "processing",
+      sessionId: charge.session.id,
+    }, "try-on look generation failed");
+    if (storedKey) await storage.deleteObjectEntity(storedKey).catch(() => logger.error({sessionId: charge.session.id}, "Could not remove unpublished image"));
     try {
       await refundCreditsForSession(charge.session.id, "This look did not pass review. Try another reference photo.");
     } catch (refundError) {

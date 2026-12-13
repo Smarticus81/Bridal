@@ -41,7 +41,8 @@ app.use(
         return {
           id: req.id,
           method: req.method,
-          url: req.url?.split("?")[0],
+          // Keep capability links, object paths and query strings out of access logs.
+          route: req.raw?.route?.path ?? "unmatched",
         };
       },
       res(res) {

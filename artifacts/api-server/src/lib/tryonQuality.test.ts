@@ -9,6 +9,7 @@ import {
   garmentRetryGuidanceForError,
   lookQualityScore,
   normalizeTryonReport,
+  parseLiveTryonReport,
   tryonAcceptanceFloorFailures,
   tryonThresholdFailures,
   type TryonQualityReport,
@@ -118,4 +119,21 @@ test("missing integrity findings cannot pass the judge", () => {
   const report = normalizeTryonReport({ pass: true });
   assert.ok(tryonThresholdFailures(report).includes("extra people detected"));
   assert.ok(tryonThresholdFailures(report).includes("text/logo artifacts detected"));
+});
+
+test("the live reviewer rejects out-of-scale values and incomplete checks before scoring", () => {
+  assert.deepEqual(parseLiveTryonReport(JSON.stringify(passing)), passing);
+  for (const changed of [{garmentFidelityScore: 75}, {brideLikenessScore: "0.93"}, {faceVisible: undefined}]) {
+    assert.throws(() => parseLiveTryonReport(JSON.stringify({...passing, ...changed})));
+  }
+  const inconsistent = parseLiveTryonReport(JSON.stringify({...passing, pass: true, bodyProportionScore: 0.72}));
+  assert.ok(tryonThresholdFailures(inconsistent).length > 0);
+});
+
+test("rejected candidates remain available for ranking but never serialize image bytes", () => {
+  const image = {buffer: Buffer.from("synthetic image"), mimeType:"image/jpeg"};
+  const failure = new TryonQualityError("failed", passing, image, "fixture");
+  assert.equal(failure.generated, image);
+  assert.equal(Object.keys(failure).includes("generated"), false);
+  assert.equal(JSON.stringify(failure).includes("Buffer"), false);
 });
