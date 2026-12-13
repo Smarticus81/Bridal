@@ -372,7 +372,10 @@ export async function missingRequiredDatabaseColumns(): Promise<string[]> {
     rowsFromExecuteResult<ColumnRow>(result).map((row) => `${row.table_name}.${row.column_name}`),
   );
   const authColumns = process.env.SHOP_AUTH_PROVIDER === "email"
-    ? ["organizations.verified_owner_email", "owner_login_tokens.shop_name"] : [];
+    ? ["organizations.verified_owner_email", "owner_login_tokens.shop_name"]
+    : process.env.SHOP_AUTH_PROVIDER === "password"
+      ? ["owner_credentials.organization_id", "owner_credentials.recovery_hash", "owner_sessions.credential_id"]
+      : [];
   const missing = Object.entries(REQUIRED_DATABASE_COLUMNS).flatMap(([table, columns]) =>
     columns
       .filter((column) => !found.has(`${table}.${column}`))
@@ -412,6 +415,10 @@ export async function missingRequiredDatabaseIndexes(): Promise<string[]> {
   const requiredIndexes = process.env.SHOP_AUTH_PROVIDER === "email" ? [
     ...REQUIRED_DATABASE_INDEXES,
     { table: "organizations", label: "organizations.verified_owner_email.unique", requiredFragments: ["unique", "verified_owner_email"] },
+  ] : process.env.SHOP_AUTH_PROVIDER === "password" ? [
+    ...REQUIRED_DATABASE_INDEXES,
+    { table: "owner_credentials", label: "owner_credentials.organization_id.unique", requiredFragments: ["unique", "organization_id"] },
+    { table: "owner_credentials", label: "owner_credentials.recovery_hash.unique", requiredFragments: ["unique", "recovery_hash"] },
   ] : REQUIRED_DATABASE_INDEXES;
   return requiredIndexes.flatMap((required) => {
     const candidateIndexes = indexes.filter((index) => index.tablename === required.table);

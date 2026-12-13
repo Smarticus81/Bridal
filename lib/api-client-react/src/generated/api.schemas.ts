@@ -823,6 +823,63 @@ export interface ForgetLookResponse {
   deleted: boolean;
 }
 
+export type RegisterShopBody = {
+  /**
+   * @minLength 1
+   * @maxLength 120
+   */
+  shopName: string;
+  /**
+   * @minLength 1
+   * @maxLength 254
+   */
+  email: string;
+  /**
+   * @minLength 15
+   * @maxLength 256
+   */
+  password: string;
+};
+
+export type RegisterShop200 = {
+  recoveryKey: string;
+};
+
+export type SignInShopBody = {
+  /**
+   * @minLength 1
+   * @maxLength 254
+   */
+  email: string;
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  password: string;
+};
+
+export type RecoverShopBody = {
+  /**
+   * @minLength 1
+   * @maxLength 254
+   */
+  email: string;
+  /**
+   * @minLength 15
+   * @maxLength 256
+   */
+  password: string;
+  /**
+   * @minLength 32
+   * @maxLength 32
+   */
+  recoveryKey: string;
+};
+
+export type RecoverShop200 = {
+  recoveryKey: string;
+};
+
 export type SendShopLinkBody = {
   /**
    * @minLength 1

@@ -16,7 +16,7 @@ import { useLocation } from "wouter";
 import { Loader2 } from "lucide-react";
 import {
   clerkConfigured,
-  emailSignIn,
+  shopSignIn,
   clerkExpectedDomain,
   clerkStatus,
   studioAppearance,
@@ -112,7 +112,7 @@ function CenteredSpinner() {
  * users to name their organization once (Clerk Billing attaches to it).
  */
 export function OrgGate({ children }: { children: ReactNode }) {
-  if (emailSignIn) return <EmailGate>{children}</EmailGate>;
+  if (shopSignIn) return <ShopGate>{children}</ShopGate>;
   if (!clerkConfigured) return <ClerkSetupNotice />;
   return <SignedInOrgGate>{children}</SignedInOrgGate>;
 }
@@ -132,7 +132,7 @@ export function useShopAccount() {
   });
 }
 
-export function EmailGate({ children, signedOut }: { children: ReactNode; signedOut?: ReactNode }) {
+export function ShopGate({ children, signedOut }: { children: ReactNode; signedOut?: ReactNode }) {
   const session = useShopAccount();
   if (session.isPending) return <CenteredSpinner />;
   if (session.isError) return <ClerkConnectionFailed />;

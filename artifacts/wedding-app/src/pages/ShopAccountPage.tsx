@@ -1,3 +1,5 @@
+import { passwordSignIn } from "@/lib/clerk";
+import { ShopPasswordPage } from "./ShopPasswordPage";
 import { useState, type FormEvent } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { sendShopLink, verifyShopLink } from "@workspace/api-client-react";
@@ -5,6 +7,11 @@ import { AisleworkLogo } from "@/components/brand/AisleworkLogo";
 import "./retail.css";
 
 export function ShopAccountPage({ register = false, token }: { register?: boolean; token?: string }) {
+  if (passwordSignIn) return <ShopPasswordPage register={register} />;
+  return <ShopLinkPage register={register} token={token} />;
+}
+
+function ShopLinkPage({ register, token }: { register: boolean; token?: string }) {
   const [email, setEmail] = useState("");
   const [shopName, setShopName] = useState("");
   const [sent, setSent] = useState(false);

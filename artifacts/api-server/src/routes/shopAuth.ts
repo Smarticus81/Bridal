@@ -2,7 +2,19 @@ import { randomBytes } from "node:crypto";
 import { Router, type IRouter, type ErrorRequestHandler } from "express";
 import { eq, sql } from "drizzle-orm";
 import { db, ownerLoginTokensTable, ownerSessionsTable } from "@workspace/db";
-import { SendShopLinkBody, VerifyShopLinkBody } from "@workspace/api-zod";
+import {
+  createAccount,
+  resetAccount,
+  signInAccount,
+  PasswordServiceBusy,
+} from "../lib/shopPasswords.js";
+import {
+  SendShopLinkBody,
+  VerifyShopLinkBody,
+  RegisterShopBody,
+  SignInShopBody,
+  RecoverShopBody,
+} from "@workspace/api-zod";
 import { requireOwnerMutationOrigin } from "../lib/orgAuth.js";
 import { rateLimit, clientKey } from "../lib/rateLimit.js";
 import { sendShopSignInLink } from "../lib/emailService.js";
@@ -40,7 +52,74 @@ router.use((req, res, next) => {
   return next();
 });
 
+router.post(["/register", "/login", "/recover"], async (req, res) => {
+  if (process.env.SHOP_AUTH_PROVIDER !== "password") return res.status(404).json({ error: "Not found" });
+  const action = req.path.replace(/\/$/, "").toLowerCase();
+  const registration = action === "/register";
+  const recovery = action === "/recover";
+  const schema = registration ? RegisterShopBody : recovery ? RecoverShopBody : SignInShopBody;
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Check your account details." });
+  const { password } = parsed.data;
+  const email = parsed.data.email.toLowerCase();
+  const shopName =
+    "shopName" in parsed.data && typeof parsed.data.shopName === "string"
+      ? parsed.data.shopName.trim()
+      : "";
+  if (
+    (registration && !shopName) ||
+    ((registration || recovery) &&
+      (Array.from(password.normalize("NFC").trim()).length < 15 ||
+        password.trim().toLowerCase() === email))
+  ) {
+    return res
+      .status(400)
+      .json({ error: "Use a password of at least 15 characters that differs from your email." });
+  }
+  const address = clientKey(req);
+  if (
+    !rateLimit("shop-password:" + address, 20, 15 * 60_000) ||
+    (registration && !rateLimit("shop-create:" + address, 4, 60 * 60_000)) ||
+    !rateLimit("shop-attempt:" + action + ":" + digest("limit", email), 10, 15 * 60_000)
+  ) {
+    return res.status(429).json({ error: "Too many attempts. Try again later." });
+  }
+
+  try {
+    const options = { ...cookieOptions(), maxAge: sessionLifetime };
+    if (registration || recovery) {
+      const result = registration
+        ? await createAccount(shopName, email, password)
+        : "recoveryKey" in parsed.data && typeof parsed.data.recoveryKey === "string"
+          ? await resetAccount(email, password, parsed.data.recoveryKey)
+          : null;
+      if (!result) return res.status(401).json({ error: "Check your email and recovery key." });
+      res.cookie(shopCookie(), result.session, options);
+      return res.json({ recoveryKey: result.recoveryKey });
+    }
+    const session = await signInAccount(email, password);
+    if (!session) return res.status(401).json({ error: "Check your email and password." });
+    res.cookie(shopCookie(), session, options);
+    return res.status(204).end();
+  } catch (err) {
+    if (err instanceof PasswordServiceBusy)
+      return res.status(429).json({ error: "Please try again shortly." });
+    if (
+      registration &&
+      err instanceof Error &&
+      err.cause &&
+      typeof err.cause === "object" &&
+      "code" in err.cause &&
+      err.cause.code === "23505"
+    ) {
+      return res.status(409).json({ error: "Can’t create this account. Try signing in." });
+    }
+    throw err;
+  }
+});
+
 router.post("/link", async (req, res) => {
+  if (process.env.SHOP_AUTH_PROVIDER !== "email") return res.status(404).json({ error: "Not found" });
   const input = SendShopLinkBody.safeParse(req.body);
   if (!input.success || (input.data.shopName !== undefined && !input.data.shopName.trim())) {
     return res.status(400).json({ error: "Check your shop name and email address." });
@@ -71,6 +150,7 @@ router.post("/link", async (req, res) => {
 });
 
 router.post("/verify", async (req, res) => {
+  if (process.env.SHOP_AUTH_PROVIDER !== "email") return res.status(404).json({ error: "Not found" });
   const input = VerifyShopLinkBody.safeParse(req.body);
   if (!input.success) return res.status(400).json({ error: "Invalid link." });
   const { token, shopName, email } = input.data;

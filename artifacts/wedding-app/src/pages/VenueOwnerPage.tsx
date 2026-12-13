@@ -23,7 +23,7 @@ import {
 import { useClerk, useUser } from "@clerk/clerk-react";
 import { signOutShop } from "@workspace/api-client-react";
 import { useShopAccount, OrgGate } from "@/components/auth/OrgGate";
-import { emailSignIn } from "@/lib/clerk";
+import { shopSignIn, passwordSignIn } from "@/lib/clerk";
 
 type BillingProductId = "starter" | "growth" | "credit_pack";
 
@@ -135,7 +135,7 @@ function ownerAssetUrl(objectKey: string): string {
 export default function VenueOwnerPage() {
   return (
     <OrgGate>
-      {emailSignIn ? <EmailDashboard /> : <ClerkDashboard />}
+      {shopSignIn ? <ShopDashboard /> : <ClerkDashboard />}
     </OrgGate>
   );
 }
@@ -146,7 +146,7 @@ function ClerkDashboard() {
   return <DashboardInner email={user?.primaryEmailAddress?.emailAddress} signOut={() => signOut()} />;
 }
 
-function EmailDashboard() {
+function ShopDashboard() {
   const { data } = useShopAccount();
   return <DashboardInner email={data?.email} signOut={() => signOutShop()} />;
 }
@@ -256,7 +256,7 @@ function DashboardInner({ email, signOut }: { email?: string; signOut: () => Pro
     if (!venue) return;
     setProfile({
       name: venue.name ?? "",
-      contactEmail: venue.contactEmail ?? venue.ownerEmail ?? "",
+      contactEmail: venue.contactEmail ?? (passwordSignIn ? "" : venue.ownerEmail ?? ""),
       bookingUrl: venue.bookingUrl ?? "",
     });
   }, [venue?.id]);

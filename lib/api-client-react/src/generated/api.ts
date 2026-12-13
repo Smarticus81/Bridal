@@ -55,6 +55,10 @@ import type {
   ReadinessStatus,
   RecoverSessionsBody,
   RecoverSessionsResponse,
+  RecoverShop200,
+  RecoverShopBody,
+  RegisterShop200,
+  RegisterShopBody,
   RequestShopAccessBody,
   SendSessionEmailBody,
   SendSessionEmailByTokenBody,
@@ -63,6 +67,7 @@ import type {
   SessionDetailResponse,
   SessionReactionsResponse,
   SessionResponse,
+  SignInShopBody,
   StartTryonJob202,
   TryLookbookResponse,
   TryonLookResponse,
@@ -238,6 +243,264 @@ export function useReadinessCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Create a new shop and return a one-time recovery key
+ */
+export const getRegisterShopUrl = () => {
+  return `/api/shop/register`;
+};
+
+export const registerShop = async (
+  registerShopBody: RegisterShopBody,
+  options?: RequestInit,
+): Promise<RegisterShop200> => {
+  return customFetch<RegisterShop200>(getRegisterShopUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(registerShopBody),
+  });
+};
+
+export const getRegisterShopMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof registerShop>>,
+    TError,
+    { data: BodyType<RegisterShopBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof registerShop>>,
+  TError,
+  { data: BodyType<RegisterShopBody> },
+  TContext
+> => {
+  const mutationKey = ["registerShop"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof registerShop>>,
+    { data: BodyType<RegisterShopBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return registerShop(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RegisterShopMutationResult = NonNullable<
+  Awaited<ReturnType<typeof registerShop>>
+>;
+export type RegisterShopMutationBody = BodyType<RegisterShopBody>;
+export type RegisterShopMutationError = ErrorType<ErrorEnvelope>;
+
+/**
+ * @summary Create a new shop and return a one-time recovery key
+ */
+export const useRegisterShop = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof registerShop>>,
+    TError,
+    { data: BodyType<RegisterShopBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof registerShop>>,
+  TError,
+  { data: BodyType<RegisterShopBody> },
+  TContext
+> => {
+  return useMutation(getRegisterShopMutationOptions(options));
+};
+
+/**
+ * @summary Start a shop session
+ */
+export const getSignInShopUrl = () => {
+  return `/api/shop/login`;
+};
+
+export const signInShop = async (
+  signInShopBody: SignInShopBody,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getSignInShopUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(signInShopBody),
+  });
+};
+
+export const getSignInShopMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof signInShop>>,
+    TError,
+    { data: BodyType<SignInShopBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof signInShop>>,
+  TError,
+  { data: BodyType<SignInShopBody> },
+  TContext
+> => {
+  const mutationKey = ["signInShop"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof signInShop>>,
+    { data: BodyType<SignInShopBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return signInShop(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SignInShopMutationResult = NonNullable<
+  Awaited<ReturnType<typeof signInShop>>
+>;
+export type SignInShopMutationBody = BodyType<SignInShopBody>;
+export type SignInShopMutationError = ErrorType<ErrorEnvelope>;
+
+/**
+ * @summary Start a shop session
+ */
+export const useSignInShop = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof signInShop>>,
+    TError,
+    { data: BodyType<SignInShopBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof signInShop>>,
+  TError,
+  { data: BodyType<SignInShopBody> },
+  TContext
+> => {
+  return useMutation(getSignInShopMutationOptions(options));
+};
+
+/**
+ * @summary Reset the shop password and replace the recovery key
+ */
+export const getRecoverShopUrl = () => {
+  return `/api/shop/recover`;
+};
+
+export const recoverShop = async (
+  recoverShopBody: RecoverShopBody,
+  options?: RequestInit,
+): Promise<RecoverShop200> => {
+  return customFetch<RecoverShop200>(getRecoverShopUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(recoverShopBody),
+  });
+};
+
+export const getRecoverShopMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recoverShop>>,
+    TError,
+    { data: BodyType<RecoverShopBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof recoverShop>>,
+  TError,
+  { data: BodyType<RecoverShopBody> },
+  TContext
+> => {
+  const mutationKey = ["recoverShop"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof recoverShop>>,
+    { data: BodyType<RecoverShopBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return recoverShop(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecoverShopMutationResult = NonNullable<
+  Awaited<ReturnType<typeof recoverShop>>
+>;
+export type RecoverShopMutationBody = BodyType<RecoverShopBody>;
+export type RecoverShopMutationError = ErrorType<ErrorEnvelope>;
+
+/**
+ * @summary Reset the shop password and replace the recovery key
+ */
+export const useRecoverShop = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recoverShop>>,
+    TError,
+    { data: BodyType<RecoverShopBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof recoverShop>>,
+  TError,
+  { data: BodyType<RecoverShopBody> },
+  TContext
+> => {
+  return useMutation(getRecoverShopMutationOptions(options));
+};
 
 /**
  * @summary Email a one-time shop sign-in or registration link

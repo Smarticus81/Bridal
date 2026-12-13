@@ -225,7 +225,7 @@ router.post("/venues", async (req, res): Promise<void> => {
     bookingUrl,
   } = parsed.data;
 
-  const normalizedOwnerEmail = ctx.verifiedEmail ?? ownerEmail?.trim().toLowerCase() ?? "";
+  const normalizedOwnerEmail = ctx.ownerLogin ?? ownerEmail?.trim().toLowerCase() ?? "";
   if (!normalizedOwnerEmail || !EMAIL_REGEX.test(normalizedOwnerEmail)) {
     res.status(400).json({ error: "Owner email is required" });
     return;
@@ -389,7 +389,7 @@ router.patch("/venues/:slug", async (req, res): Promise<void> => {
     res.status(400).json({ error: err instanceof Error ? err.message : "Invalid contact details" });
     return;
   }
-  if (body.data.ownerEmail !== undefined && process.env.SHOP_AUTH_PROVIDER === "email" &&
+  if (body.data.ownerEmail !== undefined && ["password", "email"].includes(process.env.SHOP_AUTH_PROVIDER ?? "") &&
       body.data.ownerEmail.trim().toLowerCase() !== venue.ownerEmail) {
     res.status(400).json({ error: "Use the contact email field for inquiries." });
     return;

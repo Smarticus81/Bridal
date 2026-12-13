@@ -40,7 +40,7 @@ export function createDatabasePool(): pg.Pool {
 
   const { url, needsSsl } = normalizeDatabaseUrl(connectionString);
 
-  if (process.env.DATABASE_SCHEMA || process.env.SHOP_AUTH_PROVIDER === "email") {
+  if (process.env.DATABASE_SCHEMA || ["email", "password"].includes(process.env.SHOP_AUTH_PROVIDER ?? "")) {
     if (process.env.DATABASE_SCHEMA !== "aislework") throw new Error("Invalid shop database schema");
     // Session pooler only. pg-pool waits for onConnect before lending out
     // each connection, so a failed check can never fall back to public.

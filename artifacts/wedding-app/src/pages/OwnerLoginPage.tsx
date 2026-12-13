@@ -5,8 +5,8 @@ import { StudioPage } from "@/components/layout/StudioPage";
 import { ClerkSetupNotice, ClerkWidgetFrame } from "@/components/auth/OrgGate";
 import { ShopAccessPage } from "./ShopAccessPage";
 import { ShopAccountPage } from "./ShopAccountPage";
-import { EmailGate } from "@/components/auth/OrgGate";
-import { emailSignIn, clerkConfigured, clerkStatus, studioAppearance } from "@/lib/clerk";
+import { ShopGate } from "@/components/auth/OrgGate";
+import { shopSignIn, passwordSignIn, clerkConfigured, clerkStatus, studioAppearance } from "@/lib/clerk";
 
 function EmailLogin() {
   const readToken = () => new URLSearchParams(window.location.hash.slice(1)).get("verify");
@@ -25,14 +25,20 @@ function EmailLogin() {
   }, []);
   if (token) return <ShopAccountPage key={token} token={token} />;
   return (
-    <EmailGate signedOut={<ShopAccountPage />}>
+    <ShopGate signedOut={<ShopAccountPage />}>
       <Redirect to="/catalog" />
-    </EmailGate>
+    </ShopGate>
   );
 }
 
 export default function OwnerLoginPage() {
-  if (emailSignIn) return <EmailLogin />;
+  if (passwordSignIn)
+    return (
+      <ShopGate signedOut={<ShopAccountPage />}>
+        <Redirect to="/catalog" />
+      </ShopGate>
+    );
+  if (shopSignIn) return <EmailLogin />;
   if (clerkStatus === "missing") return <ShopAccessPage fromSignIn />;
   if (!clerkConfigured) return <ClerkSetupNotice />;
   return (

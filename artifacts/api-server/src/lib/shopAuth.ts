@@ -10,18 +10,24 @@ export const sessionLifetime = 7 * 24 * 60 * 60 * 1000;
 export function shopAuthEnabled(): boolean {
   const env = process.env;
   return (
-    env.SHOP_AUTH_PROVIDER === "email" &&
+    (env.SHOP_AUTH_PROVIDER === "password" ||
+      (env.SHOP_AUTH_PROVIDER === "email" &&
+        Boolean(env.RESEND_API_KEY?.trim() && env.EMAIL_FROM?.trim()) &&
+        (env.NODE_ENV !== "production" || !env.EMAIL_FROM?.includes("onboarding@resend.dev")))) &&
     env.DATABASE_SCHEMA === "aislework" &&
-    Boolean(env.DATABASE_URL?.trim() && env.RESEND_API_KEY?.trim() && env.EMAIL_FROM?.trim()) &&
+    Boolean(env.DATABASE_URL?.trim()) &&
     (env.SESSION_SECRET?.trim().length ?? 0) >= 32 &&
-    (env.NODE_ENV !== "production" ||
-      (getAppBaseUrl().startsWith("https://") && !env.EMAIL_FROM?.includes("onboarding@resend.dev")))
+    (env.NODE_ENV !== "production" || getAppBaseUrl().startsWith("https://"))
   );
 }
 
 export function digest(purpose: "session" | "link" | "browser" | "limit", token: string) {
+  const scope =
+    purpose === "session" && process.env.SHOP_AUTH_PROVIDER === "password"
+      ? "password-session"
+      : purpose;
   return createHmac("sha256", process.env.SESSION_SECRET!)
-    .update(purpose + ":" + token)
+    .update(scope + ":" + token)
     .digest("hex");
 }
 
@@ -47,7 +53,12 @@ export async function shopSession(req: Request) {
     .from(ownerSessionsTable)
     .innerJoin(
       organizationsTable,
-      sql`organizations.verified_owner_email = ${ownerSessionsTable.ownerEmail}`,
+      process.env.SHOP_AUTH_PROVIDER === "password"
+        ? sql`${organizationsTable.id} = (
+          SELECT c.organization_id FROM owner_credentials c
+          WHERE c.id = owner_sessions.credential_id AND c.owner_email = ${ownerSessionsTable.ownerEmail}
+        )`
+        : sql`organizations.verified_owner_email = ${ownerSessionsTable.ownerEmail}`,
     )
     .where(
       and(
@@ -90,21 +101,7 @@ export async function redeemShopLink(
       ON CONFLICT (verified_owner_email) DO NOTHING RETURNING id, name
     `)
       ).rows[0];
-    if (created) {
-      const slug = created.name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .slice(0, 50)
-        .replace(/^-|-$/g, "");
-      await tx.insert(venuesTable).values({
-        organizationId: created.id,
-        name: created.name,
-        ownerEmail: owner,
-        contactEmail: owner,
-        slug: (slug || "shop") + "-" + randomBytes(6).toString("hex"),
-        creditsBalance: 0,
-      });
-    }
+    if (created) await firstLocation(tx, created, owner, true);
     const org =
       created ||
       (
@@ -121,5 +118,26 @@ export async function redeemShopLink(
       expiresAt: new Date(Date.now() + sessionLifetime),
     });
     return { status: 200, email: owner, shopName: org.name, session } as const;
+  });
+}
+
+export async function firstLocation(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  created: { id: number; name: string },
+  owner: string,
+  verified: boolean,
+) {
+  const slug = created.name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, 50)
+    .replace(/^-|-$/g, "");
+  await tx.insert(venuesTable).values({
+    organizationId: created.id,
+    name: created.name,
+    ownerEmail: owner,
+    contactEmail: verified ? owner : null,
+    slug: (slug || "shop") + "-" + randomBytes(6).toString("hex"),
+    creditsBalance: 0,
   });
 }
