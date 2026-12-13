@@ -5,8 +5,10 @@ Grounded in the production startup guard (`artifacts/api-server/src/lib/envValid
 **Railway → your service → Variables**. The deploy runs the `Dockerfile`
 (`railway.toml`), which sets `NODE_ENV=production` and installs `ffmpeg`.
 
-> Generate the two secrets with `pnpm run generate:secrets`. Use a **new**
-> Supabase / Clerk / Stripe project — never reuse another app's.
+Generate separate upload and session secrets with `pnpm run generate:secrets`.
+Use the Bridal service's private database role. On the shared glimpse Stripe
+account, use the Bridal endpoint signing secret. Keep other products' webhooks
+in place. Store credentials only in the service's secret settings.
 
 ## 1. Required for full production readiness
 
@@ -18,7 +20,10 @@ hard crash-on-incomplete-env guard for the final launch cutover.
 | Variable | Notes |
 |---|---|
 | `PORT` | Railway injects it; Dockerfile defaults `5000`. Must be a positive integer. |
-| `DATABASE_URL` | Supabase Postgres URI (session pooler), `...?sslmode=require`. |
+| `DATABASE_URL` | Use the `aislework_api` login on the Supabase session pooler over verified TLS. |
+| `DATABASE_SCHEMA` | Use `aislework` for private shop accounts. |
+| `DATABASE_CA_CERT` | Supply the trusted CA bundle when the pooler requires it. |
+| `SHOP_AUTH_PROVIDER` | Use `password` for direct signup with recovery keys. See below for other installations. |
 | `UPLOAD_TOKEN_SECRET` | Long random string. |
 | `SESSION_SECRET` | Long random string (different from the above). |
 | `SUPABASE_URL` | `https://<project>.supabase.co` (not the placeholder). |
@@ -38,7 +43,7 @@ hard crash-on-incomplete-env guard for the final launch cutover.
 
 ## 2. AI model chain — production defaults; the guard rejects weaker values
 
-The app uses Nano Banana 3 for rendering and Gemini 4 Carbon for photo and output review. Production validation checks the model chain, quality thresholds, retries, image resolution and API version. The public readiness endpoint reports configuration problems during setup.
+The defaults are Nano Banana 3 for rendering and Gemini 4 Carbon for photo and output review. The service also supports `gemini-3.8-flash` for review. The first quality retry lets the primary renderer apply corrections. Further quality retries rotate through the configured alternatives, with identical checks for every renderer. Production validation checks the model chain, quality thresholds, retries, image resolution and API version. The public readiness endpoint reports configuration problems during setup.
 
 ```
 GEMINI_IMAGE_MODEL=gemini-nano-banana-3
@@ -73,19 +78,19 @@ SUPABASE_STORAGE_BUCKET=<your private bucket>   # create it; `pnpm run setup:sto
 SUPABASE_PUBLIC_BUCKET=<your public bucket>
 ```
 
-## 4. Clerk — optional at boot, required for owner / org / billing to work
+## 4. Shop sign-in
 
-Without these the app still deploys, but owner/organization routes return 503
-and the console shows a setup notice. Use `pk_test_`/`sk_test_` on the
-`*.up.railway.app` host; `pk_live_`/`sk_live_` only work from the Clerk
-instance's own domain.
+The Bridal service uses `SHOP_AUTH_PROVIDER=password`. A shop owner registers
+at `/create-venue`, saves the single-use recovery key and enters the workspace.
+The login email is unverified and cannot be used to claim another shop.
+Registration works without outbound email. Email delivery and billing are
+separate readiness checks.
 
-```
-CLERK_SECRET_KEY=sk_test_...
-CLERK_PUBLISHABLE_KEY=pk_test_...
-VITE_CLERK_PUBLISHABLE_KEY=pk_test_...     # also declare as a Dockerfile build arg to bake into the SPA
-CLERK_WEBHOOK_SIGNING_SECRET=whsec_...     # for POST /api/webhooks/clerk (org name sync)
-```
+For a fresh installation, follow [the private shop migration steps](production-readiness.md#install-private-shop-accounts)
+before the first signup. Keep the provider stable once accounts exist.
+The `email` provider requires a working Resend sender. Existing Clerk installations
+require their registered domain, Organizations, a live key pair and the signing
+secret for `/api/webhooks/clerk`. Never use Clerk test credentials in production.
 
 ## 5. Optional tuning (safe defaults; leave unset unless needed)
 
@@ -106,11 +111,15 @@ the app falls back to them for `APP_BASE_URL` when it's unset.
 
 ## First deploy
 
-1. Set the §1 variables (+ §2/§3, and §4 to enable the console).
-2. Deploy — the Dockerfile builds and starts `node dist/index.mjs`.
-3. Railway checks liveness at `/api/healthz`. Check `/api/readyz` separately for paid workflows. First run only: apply the schema (`pnpm run setup:db`) and provision buckets (`pnpm run setup:storage`).
-4. Point the Stripe webhook at `https://<host>/api/billing/webhook` and the Clerk webhook at `https://<host>/api/webhooks/clerk`.
+1. Confirm the schema, login role and storage buckets are provisioned. Keep private shop tables outside the Supabase Data API. Skip migrations already applied.
+2. Configure the variables above. Deploy with the repository Dockerfile.
+3. Point the Bridal Stripe endpoint at `https://<host>/api/billing/webhook`.
+4. Check both `/api/healthz` and `/api/readyz`. Liveness alone does not verify checkout, email or fitting quality. Verify signup, private uploads, fitting requests, billing and sender delivery separately.
 
+The service checks for unclaimed uploads at startup and every 15 minutes.
+Unused upload intents expire after 24 hours. The cleanup worker locks and
+rechecks each intent, skips claimed photos, and retries failed deletions.
+A submitted photo follows its consent record's retention policy.
 
 ## Bridal fitting verification
 
