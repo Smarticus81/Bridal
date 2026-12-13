@@ -2,6 +2,7 @@ import "../loadEnv.js";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
+import { TryonQualityError } from "../lib/tryonQuality.js";
 import { runTryonLook } from "../lib/runTryonLook.js";
 import { assertReferenceImageQuality } from "../lib/referenceImageQuality.js";
 import { reviewBridePhoto } from "../lib/bridePhotoReview.js";
@@ -20,21 +21,29 @@ async function main() {
   const review = await reviewBridePhoto(subject, quality);
   if (!review.ok) throw new Error(review.reason);
   const start = Date.now();
+  // Only this CLI can retain a rejected image, using the bundled synthetic
+  // pair. Customer requests keep rejected renders in memory only.
+  const attempts = process.argv.includes("--single") ? 1 : 4;
   const result = await runTryonLook({
-    sessionId: 0,
+    sessionId: 0, attempts,
     dress: { styleName: "Satin study", neckline: "square", fabric: "satin with asymmetric floral lace", silhouette: "A-line", color: "ivory" },
     brideReferences: [{ buffer: subject, mimeType: "image/jpeg" }],
     dressReferences: [{ buffer: front, mimeType: "image/jpeg", coverage: "front" }],
+  }).catch((error: unknown) => {
+    if (!(error instanceof TryonQualityError) || !error.generated.buffer.length) throw error;
+    return { model: error.generatedModel, polished: error.generated.buffer,
+      report: error.report, attempts, consultantReview: true };
   });
   const dir = path.join("qa-output", "tryon", new Date().toISOString().replaceAll(":", "-"));
-  await mkdir(dir, {recursive: true});
+  await mkdir(dir, { recursive: true, mode: 0o700 });
   const hash = (buffer: Buffer) => createHash("sha256").update(buffer).digest("hex");
-  await writeFile(path.join(dir, "look.jpg"), result.polished);
+  const filename = result.consultantReview ? "rejected.jpg" : "look.jpg";
+  await writeFile(path.join(dir, filename), result.polished, { mode: 0o600 });
   await writeFile(path.join(dir, "report.json"), JSON.stringify({
-    synthetic: true, published: false, model: result.model, attempts: result.attempts,
+    synthetic: true, published: false, filename, model: result.model, attempts: result.attempts,
     elapsedMs: Date.now() - start, meetsTarget: !result.consultantReview, scores: result.report,
     subjectSha256: hash(subject), gownSha256: hash(front), outputSha256: hash(result.polished),
-  }, null, 2));
+  }, null, 2), { mode: 0o600 });
   console.log(`Saved synthetic fitting and report in ${dir}`);
   if (result.consultantReview) throw new Error("Generated look fell below the publication target.");
 }

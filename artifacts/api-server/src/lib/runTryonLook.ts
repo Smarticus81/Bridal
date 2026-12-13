@@ -37,20 +37,6 @@ const GATE_DISABLED_REPORT: TryonQualityReport = {
   reasons: ["quality gate disabled"],
 };
 
-/** Match the output canvas without resizing or cropping the person. Keep
- * the original prepared reference for the independent review. */
-export async function frameTryonPortrait(photo: ReferenceImage): Promise<ReferenceImage> {
-  const { width, height } = await sharp(photo.buffer).metadata();
-  if (!width || !height || width >= height * 0.75) return photo;
-  const padding = Math.round(height * 0.75) - width;
-  if (padding <= 0 || (width + padding) * height > 16_000_000) return photo;
-  const left = Math.floor(padding / 2);
-  const buffer = await sharp(photo.buffer)
-    .extend({ left, right: padding - left, top: 0, bottom: 0, extendWith: "copy" })
-    .jpeg({ quality: 97, chromaSubsampling: "4:4:4" }).toBuffer();
-  return { buffer, mimeType: "image/jpeg" };
-}
-
 /** Supply a closer view of the upper half of a full-length gown when the
  * store has no detail photograph. Never displace a real catalog view. */
 export async function includeDressDetail(photos: DressReference[]): Promise<DressReference[]> {
@@ -89,7 +75,9 @@ export async function runTryonLook(params: {
   const generate =
     params.generate ??
     createTryonGenerator({
-      brideReferences: await Promise.all(brideReferences.map(frameTryonPortrait)),
+      // Use the same unpadded portrait for both generation and evaluation.
+      // Extending edge pixels creates visible horizontal smear in the render.
+      brideReferences,
       dressReferences,
     });
 

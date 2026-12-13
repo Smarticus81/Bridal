@@ -53,7 +53,7 @@ test("unknown facets are omitted, never emitted as null/undefined", () => {
   assert.ok(!p.includes("silhouette,")); // no dangling empty facet
 });
 
-test("retry guidance is appended when provided", () => {
+test("retry guidance is included when provided", () => {
   const p = buildTryonPrompt(full, { retryGuidance: "QUALITY RETRY CORRECTION: fix the neckline." });
   assert.match(p, /QUALITY RETRY CORRECTION: fix the neckline\./);
 });
@@ -61,4 +61,9 @@ test("retry guidance is appended when provided", () => {
 test("prompt is clamped to the max length even with long retry guidance", () => {
   const p = buildTryonPrompt(full, { retryGuidance: "x".repeat(5000) });
   assert.ok(p.length <= MAX_TRYON_PROMPT_CHARS);
+  assert.match(p, /existing waist width/);
+  assert.match(p, /No side panels/);
+  assert.ok(p.endsWith("Photorealistic."));
+  assert.ok(buildTryonPrompt({ ...full, styleName: "X".repeat(200), fabric: "Y".repeat(600) },
+    { retryGuidance: "Z".repeat(5000) }).endsWith("Photorealistic."));
 });

@@ -125,4 +125,8 @@ A submitted photo follows its consent record's retention policy.
 
 From the repository root, run `pnpm run tryon:qa` with the Bridal Gemini key. It sends the included synthetic adult subject and synthetic gown through photo review, image generation and garment review. It records model, attempts, elapsed time, input fingerprints, final JPEG and scores under `qa-output/tryon/`. It consumes provider usage and does not debit a boutique account. The public sample is a separately generated illustration.
 
+For a single paid attempt, use `pnpm run tryon:qa -- --single`. A rejected synthetic result writes a private `rejected.jpg` and report in the ignored QA directory and exits with an error. The browser flow never saves rejected images.
+
+Gemini compares five features each for facial likeness, garment detail, body proportions and composition. The server assigns one point for a match, half for a cosmetic variation and zero for a mismatch or uncertainty. It divides each total by five and applies that axis's minimum. Any mismatch, uncertain feature, integrity failure or reviewer veto blocks publication regardless of score. Compare the feature codes in the report to the source photos. These are checklist scores, not calibrated probabilities.
+
 The browser starts a render at `POST /api/try/{lookbookToken}/jobs` and polls the returned private session. The original synchronous endpoint is also supported. Each completed look consumes one credit. A render failure releases the reservation, and a below-target image stays out of the bride’s gallery. The API service serves the frontend and workers from one container.
