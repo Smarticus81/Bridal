@@ -1,0 +1,81 @@
+.guide-chapters {
+  --guide-accent: var(--violet);
+  font-size: 0.91rem;
+}
+.film-inner .guide-chapters {
+  --guide-accent: var(--lime);
+  padding: 0 18px;
+  border-bottom: 1px solid #554539;
+}
+.guide-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px 20px;
+  flex-wrap: wrap;
+  padding-top: 14px;
+}
+.guide-controls select {
+  min-width: 0;
+  max-width: 100%;
+  background: #f8f4ee;
+  color: #291f1a;
+  font-size: 0.9rem;
+  font-weight: 550;
+  padding: 10px;
+  border: 1px solid #c6b8a9;
+  border-radius: 0;
+}
+.guide-controls a {
+  font-size: 0.84rem;
+  color: var(--guide-accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.guide-chapters summary {
+  padding: 16px 0;
+  width: fit-content;
+  font-weight: 600;
+  cursor: pointer;
+}
+.guide-chapter {
+  padding: 18px 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+.guide-chapter h3 {
+  font: 400 1.6rem / 1.1 var(--font-display);
+  margin: 0 0 14px;
+}
+.guide-chapter ol {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guide-chapter li {
+  margin: 0;
+  padding: 0;
+}
+.guide-chapter button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  text-align: left;
+  font-weight: 650;
+  padding: 4px 0;
+}
+.guide-chapter button:hover {
+  text-decoration: underline;
+}
+.guide-chapter button span {
+  font: 0.83rem var(--font-mono);
+  color: var(--guide-accent);
+}
+.guide-chapter li p {
+  max-width: 78ch;
+  line-height: 1.55;
+  margin: 3px 0 0;
+}
+.film-inner .guide-chapter li p {
+  color: #e7dfd3;
+}

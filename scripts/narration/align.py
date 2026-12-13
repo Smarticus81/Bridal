@@ -1,28 +1,26 @@
-"""Align a finished narration to the original screen recording and its English captions."""
+"""Time the guides from their spoken words and produce the soundtracks, chapters, scripts and captions."""
 
 import argparse
 import difflib
 import itertools
 import json
-import math
 import re
 import subprocess
-import tempfile
+import math
+import wave
 from pathlib import Path
 
+import numpy as np
 from vosk import KaldiRecognizer, Model, SetLogLevel
 
-ROOT = Path(__file__).resolve().parents[2]
-MASTER = "6c6a32ef41ab6831f9ddf530155183072496c0fd"
-ASSETS = "artifacts/wedding-app/public/aislework"
 GUIDES = json.loads(Path(__file__).with_name("guides.json").read_text())
-FPS = 24
-
-
-def original(asset):
-    return subprocess.check_output(
-        ["git", "show", f"{MASTER}:{ASSETS}/{asset}"], cwd=ROOT
-    )
+RATE = 24000
+SPEED = 0.94
+TITLES = {
+    "shop-walkthrough": "Aislework for bridal shops",
+    "first-try-on": "Your first try-on",
+    "next-dress": "Compare gowns and request a fitting",
+}
 
 
 def words(line):
@@ -89,149 +87,187 @@ def edge(anchors, begin, end, field):
     raise ValueError("A complete caption has no matching speech. Review the recording.")
 
 
-def main():
-    parser = argparse.ArgumentParser(
-        description=__doc__,
-        epilog="Requires FFmpeg, a Git checkout containing the original Aislework videos, "
-        "and the vosk Python package with an English recognition model. "
-        "The output includes the MP4, English WebVTT captions and chapter times in seconds.",
-    )
-    parser.add_argument("guide", choices=GUIDES)
-    parser.add_argument("audio", type=Path)
-    parser.add_argument("--vosk-model", type=Path, required=True)
-    parser.add_argument(
-        "--output", type=Path, required=True, help="New output directory for this guide"
-    )
-    args = parser.parse_args()
-    if args.output.exists():
-        parser.error("Use a new directory for this edition.")
-    scenes = GUIDES[args.guide]
-    reference = [word for scene in scenes for word in words(scene["text"])]
-    duration, recognized = transcribe(args.audio, args.vosk_model)
-    anchors, coverage = align(reference, recognized)
-    caption_blocks = original(args.guide + ".en.vtt").decode().strip().split("\n\n")[1:]
-    captions = ["\n".join(block.splitlines()[1:]) for block in caption_blocks]
-    if [w for c in captions for w in words(c)] != reference:
-        raise ValueError("Master captions and spoken script differ.")
-    word_pos = 0
-    vtt = ["WEBVTT", ""]
-    for caption in captions:
-        end = word_pos + len(words(caption))
-        start_time = edge(anchors, word_pos, end, "start")
-        end_time = edge(anchors, word_pos, end, "end")
-        vtt.extend([f"{clock(start_time)} --> {clock(end_time)}", caption, ""])
-        word_pos = end
-    frame = 0
-    starts = []
-    word_pos = 0
-    for scene in scenes:
-        end = word_pos + len(words(scene["text"]))
-        if word_pos:
-            previous = edge(anchors, max(0, word_pos - 7), word_pos, "end")
-            current = edge(anchors, word_pos, end, "start")
-            frame = round((previous + current) / 2 * FPS)
-        starts.append(frame)
-        word_pos = end
-    total_frames = math.ceil(duration * FPS)
-    args.output.parent.mkdir(exist_ok=True, parents=True)
-    with tempfile.TemporaryDirectory(dir=args.output.parent) as temp_name:
-        temp = Path(temp_name)
-        picture = temp / "master.mp4"
-        picture.write_bytes(original(args.guide + ".mp4"))
-        probe = subprocess.check_output(
-            [
-                "ffprobe",
-                "-v",
-                "error",
-                "-select_streams",
-                "v:0",
-                "-show_entries",
-                "stream=nb_frames,r_frame_rate",
-                "-of",
-                "json",
-                str(picture),
-            ]
-        )
-        stream = json.loads(probe)["streams"][0]
-        if stream["r_frame_rate"] != "24/1":
-            raise ValueError("Guide master must be 24 fps.")
-        cuts = [s["frame"] for s in scenes] + [int(stream["nb_frames"])]
-        targets = starts + [total_frames]
-        filters = []
-        for i in range(len(scenes)):
-            length = targets[i + 1] - targets[i]
-            source = cuts[i + 1] - cuts[i]
-            if min(length, source) < FPS:
-                raise ValueError(f"Implausible cut length in scene {scenes[i]['id']}.")
-            filters.append(
-                f"[0:v]trim=start_frame={cuts[i]}:end_frame={cuts[i + 1]},"
-                f"setpts=(PTS-STARTPTS)*{length}/{source},fps={FPS},"
-                f"tpad=stop_mode=clone:stop_duration=1,trim=end_frame={length},setpts=PTS-STARTPTS[v{i}]"
+def captions(text):
+    # Prefer whole sentences. Balance both lines when the sentence needs more space.
+    for sentence in re.split(r"(?<=[.?!]) +", text):
+        chunks = math.ceil(len(sentence) / 62)
+        for remaining in range(chunks, 0, -1):
+            cut = (
+                min(
+                    [idx for idx, ch in enumerate(sentence) if ch == " "],
+                    key=lambda idx: abs(idx - len(sentence) / remaining),
+                )
+                if remaining > 1
+                else len(sentence)
             )
-        filters.append(
-            "".join(f"[v{i}]" for i in range(len(scenes)))
-            + f"concat=n={len(scenes)}:v=1:a=0[video]"
-        )
-        edition = temp / "edition"
-        edition.mkdir()
-        output = edition / (args.guide + ".mp4")
-        subprocess.run(
+            part, sentence = sentence[:cut], sentence[cut + 1 :]
+            if len(part) <= 35:
+                yield part
+                continue
+            halves = [idx for idx, ch in enumerate(part) if ch == " "]
+            i = min(halves, key=lambda i: abs(i - len(part) / 2))
+            yield part[:i] + "\n" + part[i + 1 :]
+
+
+def breath(pcm, start, end):
+    # Only insert extra reading time at a pause, never in the middle of speech.
+    midpoint = (start + end) / 2
+    points = np.arange(
+        round(max(0, midpoint - 0.25) * RATE), round((midpoint + 0.25) * RATE), 120
+    )
+    volume = [np.abs(pcm[pos - 300 : pos + 300].astype(float)).mean() for pos in points]
+    best = np.argmin(volume + 40 * np.abs(points / RATE - midpoint))
+    return points[best] / RATE, volume[best] < 110
+
+
+def written(text):
+    # The spoken spelling should match the inventory label in the transcript.
+    return text.replace("S K U", "SKU").replace("J B, zero one four", "JB-014")
+
+
+def prepare(film, chapters, folder, model, dest):
+    track = bytearray()
+    subtitles = []
+    script = [TITLES[film], "=" * len(TITLES[film]), ""]
+
+    def pad(seconds):
+        track.extend(bytes(round(seconds * RATE) * 2))
+
+    def now():
+        return len(track) / (2 * RATE)
+
+    pad(0.55)
+    for n, c in enumerate(chapters):
+        path = folder / f"{film}-{c['id']}.wav"
+        timings = path.with_suffix(".json")
+        if not timings.exists() or timings.stat().st_mtime < path.stat().st_mtime:
+            timings.write_text(json.dumps(transcribe(path, model)))
+        duration, heard = json.loads(timings.read_text())
+        steps = c["steps"]
+        reference = [w for s in steps for w in words(s["text"])]
+        anchors, quality = align(reference, heard)
+        with wave.open(str(path)) as wav:
+            assert (
+                wav.getframerate() == RATE
+                and wav.getnchannels() == 1
+                and wav.getsampwidth() == 2
+            )
+            pcm = np.frombuffer(wav.readframes(wav.getnframes()), dtype="<i2")
+        start = now()
+        c["at"] = round(start - 0.45, 3) if n else 0
+        script.extend([f"{clock(c['at'])[3:8]}  {c['title']}", ""])
+        cuts = [0.0]
+        offsets = [0.0]
+        pos = 0
+        for s in steps[:-1]:
+            pos += len(words(s["text"]))
+            split, quiet = breath(
+                pcm,
+                edge(anchors, 0, pos, "end"),
+                edge(anchors, pos, len(reference), "start"),
+            )
+            cuts.append(split)
+            offsets.append(offsets[-1] + (0.62 if quiet else 0))
+        cuts.append(duration)
+        pos = 0
+        audio = bytearray()
+        for i, s in enumerate(steps):
+            if i:
+                audio.extend(bytes(2 * round(RATE * (offsets[i] - offsets[i - 1]))))
+            audio.extend(
+                pcm[round(cuts[i] * RATE) : round(cuts[i + 1] * RATE)].tobytes()
+            )
+            base = start + offsets[i] / SPEED
+            s["at"] = (
+                round(
+                    base
+                    + cuts[i] / SPEED
+                    - (0.32 if i and offsets[i] > offsets[i - 1] else 0),
+                    3,
+                )
+                if i
+                else c["at"]
+            )
+            spoken = s["text"]
+            s["text"] = written(spoken)
+            script.extend([f"{clock(s['at'])[3:8]}  {s['action']}", s["text"], ""])
+            for caption in captions(spoken):
+                end = pos + len(words(caption))
+                t1 = edge(anchors, pos, end, "start")
+                t2 = edge(anchors, pos, end, "end")
+                if pos not in anchors:
+                    t1 = max(cuts[i], edge(anchors, 0, pos, "end") if pos else 0)
+                if end - 1 not in anchors:
+                    t2 = min(
+                        cuts[i + 1],
+                        (
+                            edge(anchors, end, len(reference), "start")
+                            if end < len(reference)
+                            else duration
+                        ),
+                    )
+                subtitles.append((base + t1 / SPEED, base + t2 / SPEED, caption))
+                pos = end
+        assert pos == len(reference)
+        processed = subprocess.check_output(
             [
                 "ffmpeg",
                 "-v",
                 "error",
-                "-filter_complex_threads",
-                "2",
-                "-i",
-                str(picture),
-                "-i",
-                str(args.audio),
-                "-filter_complex",
-                ";".join(filters),
-                "-map",
-                "[video]",
-                "-map",
-                "1:a:0",
-                "-c:v",
-                "libx264",
-                "-r",
-                str(FPS),
-                "-fps_mode",
-                "cfr",
-                "-crf",
-                "17",
-                "-preset",
-                "veryfast",
-                "-threads",
-                "2",
-                "-pix_fmt",
-                "yuv420p",
-                "-af",
-                f"loudnorm=I=-16:TP=-1.5:LRA=7,atrim=duration={duration}",
+                "-f",
+                "s16le",
                 "-ar",
-                "48000",
+                str(RATE),
                 "-ac",
                 "1",
-                "-c:a",
-                "aac",
-                "-b:a",
-                "128k",
-                "-metadata:s:a:0",
-                "language=eng",
-                "-movflags",
-                "+faststart",
-                str(output),
+                "-i",
+                "pipe:0",
+                "-af",
+                f"atempo={SPEED},loudnorm=I=-16:LRA=9:TP=-1.8",
+                "-f",
+                "s16le",
+                "-ar",
+                str(RATE),
+                "pipe:1",
             ],
-            check=True,
+            input=audio,
         )
-        (edition / (args.guide + ".en.vtt")).write_text("\n".join(vtt).rstrip() + "\n")
-        timings = {s["id"]: n / FPS for s, n in zip(scenes, starts)}
-        (edition / "timing.json").write_text(
-            json.dumps({"seconds": duration, "scenes": timings}, indent=2) + "\n"
+        track.extend(processed)
+        pad(1.45 if c is chapters[-1] else 1.12)
+        print(f"{film} {c['id']} {quality:.0%} aligned, {now():.2f}s")
+    vtt = ["WEBVTT", ""]
+    for i, (begin, finish, line) in enumerate(subtitles):
+        next_cue = subtitles[i + 1][0] if i + 1 < len(subtitles) else now()
+        stop = min(next_cue, finish + 0.28)
+        assert stop > begin, (begin, stop, line)
+        vtt.extend(
+            [
+                f"{clock(begin)} --> {clock(stop)}",
+                written(line.replace("J B,\nzero", "J B, zero")),
+                "",
+            ]
         )
-        edition.rename(args.output)
-    print(
-        f"{args.guide}: {duration:.1f} s, {len(scenes)} scenes, {len(captions)} captions, {coverage:.0%} words aligned."
+    (dest / f"{film}.en.vtt").write_text("\n".join(vtt))
+    with wave.open(str(dest / f"{film}.wav"), "wb") as output:
+        output.setparams((1, 2, RATE, 0, "NONE", "NONE"))
+        output.writeframes(track)
+    (dest / f"{film}.txt").write_text("\n".join(script))
+    return dict(duration=round(now(), 3), title=TITLES[film], chapters=chapters)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("audio", type=Path)
+    parser.add_argument("--vosk-model", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    guides = {
+        film: prepare(film, chapters, args.audio, args.vosk_model, args.output)
+        for film, chapters in GUIDES.items()
+    }
+    (args.output / "lessons.json").write_text(
+        json.dumps(guides, ensure_ascii=False, indent=2) + "\n"
     )
 
 

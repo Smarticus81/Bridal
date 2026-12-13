@@ -17,7 +17,7 @@
   letter-spacing: -0.03em;
   margin: 10px 0 16px;
 }
-.bride-guide-intro > p:last-child,
+.bride-guide-intro > p:not(.studio-label),
 .bride-lessons section > p {
   color: #6c5e54;
   line-height: 1.5;
@@ -45,25 +45,13 @@
   margin: 8px 0 16px;
 }
 .bride-lessons video {
-  width: 100%;
-  aspect-ratio: 16/10;
+  display: block;
+  width: min(100%, 39svh);
+  margin-inline: auto;
+  aspect-ratio: 9/16;
   background: #2d231e;
 }
-.bride-lessons summary {
-  font-weight: 650;
-  padding: 14px 0;
-}
-.bride-lessons ol {
-  padding: 0 0 12px 1.35rem;
-  list-style: decimal;
-}
-.bride-lessons li {
-  padding-left: 4px;
-  margin-bottom: 0.6rem;
-  font-size: 0.9rem;
-  line-height: 1.5;
-}
-.bride-lessons a {
+.bride-lessons section > a {
   font-size: 0.76rem;
   color: var(--violet);
   font-weight: 620;
