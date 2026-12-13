@@ -747,7 +747,7 @@ export interface CreateLeadBody {
   /** The /try link token; the org and shop are derived from it. */
   lookbookToken: string;
   /**
-   * The finished try-on requested for the appointment.
+   * The ready or failed try-on identifying the gown. Requesting a fitting never shares a rejected image.
    * @minLength 16
    * @maxLength 128
    */

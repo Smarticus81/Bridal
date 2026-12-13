@@ -62,7 +62,7 @@ export function buildTryonPrompt(d: DressPromptFacets, opts: { retryGuidance?: s
     "IDENTITY LOCK: Keep her original pose, camera angle, expression, shoulder span, torso length, arms and hands. Preserve her exact face, hair, skin tone, and age. Preserve her real body proportions exactly — do not slim, lengthen, or reshape her figure.",
     `GARMENT LOCK: ${garmentFacetClause(d).slice(0, 575)}`,
     "Align straps, waist seam and neckline to her anatomy. Match the scale and side of asymmetric details. Drape the skirt to the floor.",
-    "COMPOSITING LOCK: Exactly one person — the bride. Show head, hands, hem and train in a full-length 3:4 portrait. Neutral studio, soft side light, natural contact shadows, detailed ivory highlights. Use only the garment from the dress reference. No text, logos or watermarks. Photorealistic.",
+    "COMPOSITING LOCK: Exactly one person — the bride. Show head, hands, hem and train in a full-length 3:4 portrait. Keep the source lighting, scale, and background. Extend side edges naturally. Preserve contact shadows. Use only the garment from the dress reference. No text, logos or watermarks. Photorealistic.",
   ];
   const guidance = opts.retryGuidance?.trim();
   if (guidance) lines.push(guidance);

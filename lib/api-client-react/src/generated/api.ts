@@ -3928,7 +3928,7 @@ export function useListLeads<
 
 /**
  * Public. The organization and shop are derived from the lookbook token, so a caller cannot attribute a lead to an org they don't belong to.
- * @summary Capture a lead from the remote flow (public, after first look)
+ * @summary Request an in-store fitting through an active shop invitation
  */
 export const getCreateLeadUrl = () => {
   return `/api/leads`;
@@ -3991,7 +3991,7 @@ export type CreateLeadMutationBody = BodyType<CreateLeadBody>;
 export type CreateLeadMutationError = ErrorType<ErrorEnvelope>;
 
 /**
- * @summary Capture a lead from the remote flow (public, after first look)
+ * @summary Request an in-store fitting through an active shop invitation
  */
 export const useCreateLead = <
   TError = ErrorType<ErrorEnvelope>,

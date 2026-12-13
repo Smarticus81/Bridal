@@ -1485,7 +1485,7 @@ paths:
     post:
       operationId: createLead
       tags: [leads]
-      summary: Capture a lead from the remote flow (public, after first look)
+      summary: Request an in-store fitting through an active shop invitation
       description: >-
         Public. The organization and shop are derived from the lookbook token, so
         a caller cannot attribute a lead to an org they don't belong to.
@@ -2736,7 +2736,7 @@ components:
           type: string
           minLength: 16
           maxLength: 128
-          description: The finished try-on requested for the appointment.
+          description: The ready or failed try-on identifying the gown. Requesting a fitting never shares a rejected image.
         email:
           type: string
           format: email

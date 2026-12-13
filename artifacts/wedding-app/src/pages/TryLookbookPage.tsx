@@ -247,9 +247,12 @@ function TryOnPanel({
   };
 
   const forgetLook = async () => {
-    if (!result) return;
+    if (!jobToken || lead.isPending) return;
     try {
-      await forget.mutateAsync({ shareToken: result.shareToken });
+      await forget.mutateAsync({ shareToken: jobToken });
+      queryClient.removeQueries({ queryKey: getGetSessionByTokenQueryKey(jobToken), exact: true });
+      setJobToken("");
+      setResult(null);
       setDraft({ file: null, email: "" });
       remember("");
       setForgotten(true);
@@ -265,6 +268,8 @@ function TryOnPanel({
     if (!file || !email.trim() || !consent || busy.current) return;
     busy.current = true;
     setJobToken("");
+    lead.reset();
+    forget.reset();
     setStep("generating");
     setErrorMessage("");
     try {
@@ -390,11 +395,11 @@ function TryOnPanel({
           </form>
         )}
 
-        {step === "done" && result && forgotten && (
+        {forgotten && (
           <div className="space-y-4 py-6 text-center">
             <p className="text-lg">Your try-on has been deleted.</p>
             <p className="text-sm text-muted-foreground">
-              The fitting image and its source photo have been removed.
+              Your uploaded photo and any preview have been removed.
             </p>
             <button
               type="button"
@@ -423,55 +428,69 @@ function TryOnPanel({
               />
             </div>
             <p className="text-xs text-muted-foreground">{result.disclaimer}</p>
+          </div>
+        )}
+
+        {step === "error" && !forgotten && (
+          <div className="space-y-4">
+            <p role="alert" className="border-l-2 border-primary pl-3 text-sm">
+              {errorMessage}
+            </p>
+            <button
+              type="button"
+              disabled={lead.isPending || forget.isPending}
+              onClick={() => {
+                if (jobToken) setDraft(previous => ({ ...previous, file: null }));
+                setJobToken("");
+                setStep("form");
+              }}
+              className="w-full border border-input py-3 text-sm font-medium hover:border-current"
+            >
+              {jobToken ? "Try another photo" : "Try again"}
+            </button>
+          </div>
+        )}
+
+        {!forgotten && jobToken && (step === "done" || step === "error") && (
+          <div className="mt-4 space-y-2 border-t border-input pt-4">
             <div className="text-center">
-              <p className="text-sm text-muted-foreground">Your stylist can email you about trying {dress.styleName} in store.</p>
-              <button type="button" disabled={lead.isPending || lead.isSuccess}
-                onClick={() => lead.mutate({ data: { lookbookToken: token, email: email.trim(), shareToken: result.shareToken } })}
+              <p role="status" className="text-sm text-muted-foreground">
+                {lead.isSuccess ? "Your stylist has your email and gown choice." : <>Ask your stylist to email you about trying {dress.styleName} in store.</>}
+              </p>
+              <button type="button" disabled={lead.isPending || lead.isSuccess || forget.isPending}
+                onClick={() => lead.mutate({ data: { lookbookToken: token, email: email.trim(), shareToken: jobToken } })}
                 className="mt-2 w-full rounded-sm bg-primary py-3 text-sm font-medium text-primary-foreground disabled:opacity-80">
                 {lead.isSuccess ? "Fitting request sent" : lead.isPending ? "Sending…" : "Request a fitting"}
               </button>
               {lead.isError && <p role="alert" className="text-sm">Your request could not be sent. Please try again.</p>}
             </div>
-            <button
-              type="button"
-              onClick={shareWithPeople}
-              className="w-full border border-input py-2 text-sm font-medium"
-            >
-              {shareCopied ? "Link copied" : "Share with your people"}
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-full rounded-none border border-input py-3 text-sm text-foreground hover:border-neutral-500"
-            >
-              Try another dress
-            </button>
+            {result && (
+              <>
+                <button
+                  type="button"
+                  onClick={shareWithPeople}
+                  className="w-full border border-input py-2 text-sm font-medium"
+                >
+                  {shareCopied ? "Link copied" : "Share with your people"}
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="w-full rounded-none border border-input py-3 text-sm text-foreground hover:border-neutral-500"
+                >
+                  Try another dress
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={forgetLook}
-              disabled={forget.isPending}
+              disabled={forget.isPending || lead.isPending}
               className="w-full py-2 text-center text-xs text-muted-foreground underline hover:text-muted-foreground disabled:opacity-50"
             >
-              {forget.isPending ? "Deleting…" : "Delete my try-on and photo"}
+              {forget.isPending ? "Deleting…" : result ? "Delete my try-on and photo" : "Delete my photo"}
             </button>
-          </div>
-        )}
-
-        {step === "error" && (
-          <div className="space-y-4">
-            <p className="rounded-md bg-red-100 px-3 py-3 text-sm text-red-900">
-              {errorMessage}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Check the message above before starting another fitting.
-            </p>
-            <button
-              type="button"
-              onClick={() => setStep("form")}
-              className="w-full rounded-none bg-primary py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-            >
-              Try again
-            </button>
+            {forget.isError && <p role="alert" className="text-sm">Your photo could not be deleted. Please try again.</p>}
           </div>
         )}
       </motion.div>

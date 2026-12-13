@@ -1,4 +1,4 @@
-import { createTryonGenerator, type ReferenceImage } from "./tryonImageClient.js";
+import { createTryonGenerator, MAX_DRESS_TRYON_REFERENCES, type ReferenceImage } from "./tryonImageClient.js";
 import { generateLookWithQuality, type GeneratedLookImage } from "./lookGeneration.js";
 import { assertTryonLookQuality, type TryonQualityReport } from "./tryonQuality.js";
 import sharp from "sharp";
@@ -37,6 +37,34 @@ const GATE_DISABLED_REPORT: TryonQualityReport = {
   reasons: ["quality gate disabled"],
 };
 
+/** Match the output canvas without resizing or cropping the person. Keep
+ * the original prepared reference for the independent review. */
+export async function frameTryonPortrait(photo: ReferenceImage): Promise<ReferenceImage> {
+  const { width, height } = await sharp(photo.buffer).metadata();
+  if (!width || !height || width >= height * 0.75) return photo;
+  const padding = Math.round(height * 0.75) - width;
+  if (padding <= 0 || (width + padding) * height > 16_000_000) return photo;
+  const left = Math.floor(padding / 2);
+  const buffer = await sharp(photo.buffer)
+    .extend({ left, right: padding - left, top: 0, bottom: 0, extendWith: "copy" })
+    .jpeg({ quality: 97, chromaSubsampling: "4:4:4" }).toBuffer();
+  return { buffer, mimeType: "image/jpeg" };
+}
+
+/** Supply a closer view of the upper half of a full-length gown when the
+ * store has no detail photograph. Never displace a real catalog view. */
+export async function includeDressDetail(photos: DressReference[]): Promise<DressReference[]> {
+  const front = photos.find(photo => photo.coverage === "front");
+  if (!front || photos.some(photo => photo.coverage === "detail") ||
+    photos.length >= MAX_DRESS_TRYON_REFERENCES) return photos;
+  const { width, height } = await sharp(front.buffer).metadata();
+  if (!width || !height || height <= width) return photos;
+  const buffer = await sharp(front.buffer)
+    .extract({ left: 0, top: 0, width, height: Math.ceil(height * 55 / 100) })
+    .jpeg({ quality: 97, chromaSubsampling: "4:4:4" }).toBuffer();
+  return [...photos, { buffer, mimeType: "image/jpeg", coverage: "detail" }];
+}
+
 export async function runTryonLook(params: {
   sessionId: number;
   dress: DressPromptFacets;
@@ -57,11 +85,11 @@ export async function runTryonLook(params: {
     return prepared;
   }
   const brideReferences = await prepare(params.brideReferences);
-  const dressReferences = await prepare(params.dressReferences);
+  const dressReferences = await includeDressDetail(await prepare(params.dressReferences));
   const generate =
     params.generate ??
     createTryonGenerator({
-      brideReferences,
+      brideReferences: await Promise.all(brideReferences.map(frameTryonPortrait)),
       dressReferences,
     });
 

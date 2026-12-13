@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import sharp from "sharp";
-import { runTryonLook } from "./runTryonLook.js";
+import { frameTryonPortrait, includeDressDetail, runTryonLook } from "./runTryonLook.js";
 import { TryonQualityError, type TryonQualityReport } from "./tryonQuality.js";
 import type { GeneratedLookImage } from "./lookGeneration.js";
 
@@ -62,4 +62,23 @@ test("surfaces consultant-review floor delivery from the engine", async () => {
   });
   assert.equal(result.consultantReview, true);
   assert.equal(result.report.garmentFidelityScore, 0.84);
+});
+
+test("portrait framing retains full height and detail crops never replace catalog photos", async () => {
+  const buffer = await sharp(new URL("../../../../samples/tryon/subject.jpg", import.meta.url).pathname)
+    .resize(401, 800).jpeg().toBuffer();
+  const front = { buffer, mimeType: "image/jpeg", coverage: "front" as const };
+  const framed = await frameTryonPortrait(front);
+  const frame = await sharp(framed.buffer).metadata();
+  assert.equal(frame.width, 600);
+  assert.equal(frame.height, 800);
+  assert.equal(await frameTryonPortrait(framed), framed);
+  const photos = await includeDressDetail([front]);
+  assert.equal(photos[0], front);
+  assert.equal(photos[1]?.coverage, "detail");
+  const detail = await sharp(photos[1]!.buffer).metadata();
+  assert.equal(detail.width, 401);
+  assert.equal(detail.height, 440);
+  assert.equal(await includeDressDetail(photos), photos);
+  assert.equal((await includeDressDetail(Array(6).fill(front))).length, 6);
 });
