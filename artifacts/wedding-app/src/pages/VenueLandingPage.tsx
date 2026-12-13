@@ -14,7 +14,11 @@ import {
 } from "lucide-react";
 import { AisleworkLogo } from "@/components/brand/AisleworkLogo";
 import { shopSignupAvailable } from "@/lib/clerk";
+import { GuideChapters, guideAsset, lessons, timestamp } from "./GuideChapters";
 import "./retail.css";
+
+const shopGuide = lessons["shop-walkthrough"];
+const duration = timestamp(Math.round(shopGuide.duration));
 
 const shopAction = shopSignupAvailable ? "Create shop" : "Request access";
 
@@ -117,7 +121,7 @@ function FittingPreview({ onWatch }: { onWatch: () => void }) {
               <span>
                 <Play size={13} fill="currentColor" />
               </span>
-              Watch tour <small>1:38</small>
+              Watch tour <small>{duration}</small>
             </button>
           </div>
         </div>
@@ -160,43 +164,9 @@ function FittingPreview({ onWatch }: { onWatch: () => void }) {
   );
 }
 
-const walkthroughSteps = [
-  {
-    at: 5.458,
-    title: "Choose gowns",
-    detail:
-      "Click a gown to add it to Maya’s shortlist. Choose Build lookbook when the selection is ready.",
-  },
-  {
-    at: 20.208,
-    title: "Set the expiry and share",
-    detail:
-      "Choose how many days the link stays open. Brides can keep trying gowns throughout the invitation. In the shop workspace, choose Send lookbook, then choose Copy invitation and bride videos. Paste the message into your email or text to the bride.",
-  },
-  {
-    at: 50.083,
-    title: "Preview a gown",
-    detail:
-      "Choose Open bride’s view in the demo. On a live link, the bride selects a style, adds a full-length photo and email, gives permission, and chooses See it on you. The demo provides an example photo and try-on.",
-  },
-  {
-    at: 79.333,
-    title: "Follow up on a fitting",
-    detail:
-      "The bride chooses Request a fitting. Open Fitting requests in your shop and use her email address to arrange an appointment.",
-  },
-];
-
 function Walkthrough({ start, onClose }: { start: number; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const player = useRef<HTMLVideoElement>(null);
-  function playStep(seconds: number) {
-    const video = player.current;
-    if (!video) return;
-    video.currentTime = seconds;
-    void video.play().catch(() => video.focus());
-    video.scrollIntoView({ block: "nearest" });
-  }
   useEffect(() => {
     dialog.current?.showModal();
     if (start && player.current) player.current.currentTime = start;
@@ -213,7 +183,7 @@ function Walkthrough({ start, onClose }: { start: number; onClose: () => void })
     >
       <div className="film-inner">
         <header>
-          <span>Narrated walkthrough · 1:38</span>
+          <span>Narrated walkthrough · {duration}</span>
           <button aria-label="Close walkthrough" autoFocus onClick={() => dialog.current?.close()}>
             <X size={21} />
           </button>
@@ -224,36 +194,18 @@ function Walkthrough({ start, onClose }: { start: number; onClose: () => void })
           controls
           playsInline
           preload="metadata"
-          aria-label="An Aislework sample shop creates a lookbook and receives a fitting request"
-          src="/aislework/shop-walkthrough.mp4?edition=shop-2"
+          aria-label="Aislework virtual try-on training from shop setup to a confirmed fitting"
+          src={guideAsset("shop-walkthrough", "mp4")}
+          poster={guideAsset("shop-walkthrough", "webp")}
         >
           <track
             kind="captions"
-            src="/aislework/shop-walkthrough.en.vtt?edition=shop-2"
+            src={guideAsset("shop-walkthrough", "en.vtt")}
             srcLang="en"
             label="English"
           />
         </video>
-        <details className="film-guide">
-          <summary>Step-by-step instructions</summary>
-          <ol>
-            {walkthroughSteps.map(({ at, title, detail }) => (
-              <li key={at}>
-                <button
-                  type="button"
-                  aria-label={`Play from ${title.toLowerCase()}`}
-                  onClick={() => playStep(at)}
-                >
-                  <span>
-                    {Math.floor(at / 60)}:{String(Math.floor(at % 60)).padStart(2, "0")}
-                  </span>
-                  {title}
-                </button>
-                <p>{detail}</p>
-              </li>
-            ))}
-          </ol>
-        </details>
+        <GuideChapters id="shop-walkthrough" player={player} />
         <a href="/demo">
           Try this workflow yourself <ArrowRight size={16} />
         </a>
@@ -267,19 +219,19 @@ const workflow = [
     icon: BookOpen,
     title: "Private lookbooks",
     detail: "Send a private link to gowns you handpick for her.",
-    chapter: 0,
+    chapter: "lookbook",
   },
   {
     icon: ScanLine,
     title: "Virtual try-ons",
     detail: "Brides see your gowns on their own photos.",
-    chapter: 2,
+    chapter: "bride",
   },
   {
     icon: CalendarCheck,
     title: "Fitting requests",
     detail: "See her chosen gown and email her to book.",
-    chapter: 3,
+    chapter: "follow",
   },
 ];
 
@@ -328,7 +280,7 @@ export default function VenueLandingPage() {
             {workflow.map(({ icon: Icon, title, detail, chapter }) => (
               <button
                 key={title}
-                onClick={() => setChapter(walkthroughSteps[chapter].at)}
+                onClick={() => setChapter(shopGuide.chapters.find((part) => part.id === chapter)?.at ?? 0)}
                 aria-label={"Watch " + title.toLowerCase()}
               >
                 <Icon size={32} strokeWidth={1.25} />

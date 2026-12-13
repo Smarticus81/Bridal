@@ -14,19 +14,12 @@ from pathlib import Path
 MODEL = "gemini-3.8-flash-tts"
 ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions"
 GUIDES = json.loads(Path(__file__).with_name("guides.json").read_text())
-STYLE = {
-    "shop-walkthrough": (
-        "An experienced boutique owner guides another stylist through a live screen demo. "
-        "Conversational American English, clear and matter-of-fact, with the energy of showing a colleague "
-        "something that saves time. Give button names space. Faye sounds like Fay, Vale like veil, Maya like MY-uh."
-    ),
-    "bride": (
-        "An experienced bridal stylist speaks to one bride sitting beside her. Natural conversational "
-        "American English. Let sentences land. Reassure her during the photo instructions. Give her a "
-        "moment at the consent step. Make trying another dress sound like a genuine invitation. "
-        "Say button names distinctly. Use a relaxed conversational register throughout."
-    ),
-}
+STYLE = (
+    "Natural American English. A warm, experienced bridal stylist giving an easy step-by-step tutorial to {audience}. "
+    "Read the text exactly as written at a measured 148 words per minute. Pause between paragraphs for the viewer to act. "
+    "Stress button names gently. Conversational, clear and confident. Pronounce Aislework as Isle-work, Faye as Fay, "
+    "Maya as MY-uh and Linden as LIN-den."
+)
 
 
 def record(key, voice, style, transcript):
@@ -96,13 +89,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("guide", choices=[*GUIDES, "audition"])
     parser.add_argument(
-        "--voice", required=True, help="Google stock voice, e.g. Sulafat or Achernar"
+        "--voice",
+        default="Sulafat",
+        help="Google stock voice, e.g. Sulafat or Achernar",
     )
     parser.add_argument(
         "--output",
         type=Path,
         required=True,
-        help="New WAV file outside the public site",
+        help="Working directory for the WAV files",
     )
     args = parser.parse_args()
     key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_AI_API_KEY")
@@ -110,21 +105,35 @@ def main():
         sys.exit(
             "A Google Gemini project credential must be supplied in the recording environment."
         )
-    if args.output.exists():
-        sys.exit("Choose a new output file to preserve the previous take.")
+    args.output.mkdir(exist_ok=True, parents=True)
     if args.guide == "audition":
-        transcript = (
-            "Open the link from your stylist. Tap a gown you love. "
-            "You can come back and try another dress while your invitation is open."
-        )
+        takes = [
+            ("audition", "Aislework is a virtual try-on service for bridal shops.")
+        ]
     else:
-        transcript = "\n\n".join(line["text"] for line in GUIDES[args.guide])
-    style = STYLE.get(args.guide, STYLE["bride"])
-    audio = record(key, args.voice, style, transcript)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    with args.output.open("xb") as output:
-        output.write(audio)
-    print(f"Recorded {args.guide} with {MODEL}, voice {args.voice}: {args.output}")
+        takes = [
+            (
+                f"{args.guide}-{chapter['id']}",
+                "\n\n".join(step["text"] for step in chapter["steps"]),
+            )
+            for chapter in GUIDES[args.guide]
+        ]
+    style = STYLE.format(
+        audience=(
+            "one bride"
+            if args.guide in ("first-try-on", "next-dress")
+            else "a new shop owner"
+        )
+    )
+    for name, text in takes:
+        target = args.output / f"{name}.wav"
+        if target.exists():
+            print(f"Keeping existing take {target}")
+            continue
+        audio = record(key, args.voice, style, text)
+        with target.open("xb") as output:
+            output.write(audio)
+        print(f"Recorded {target} with {MODEL}, voice {args.voice}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,52 @@
+Your first try-on
+=================
+
+00:00  Your virtual try-on
+
+00:00  What is Aislework?
+Aislework is a virtual try-on service. It lets you preview a bridal gown on your own photo before you visit the shop.
+
+00:07  How it works
+Your stylist supplies a photo of the gown. You choose a photo of yourself. Artificial intelligence combines them to show how the style might look on you.
+
+00:17  Open your invitation
+Open the message from your stylist. Tap the private lookbook link. A lookbook is a collection of gowns picked for you. You don’t need to create an account.
+
+00:28  Pick a gown
+Check the shop name and tap a gown you like. We’ll try Linden. If your link has expired, ask your stylist for a fresh one.
+
+00:37  Take the right photo
+
+00:37  Stand in even light
+Ask someone to take a picture, or use your phone’s timer. Stand alone, fully dressed, facing the camera. Soft light from a window helps keep your face clear.
+
+00:49  Show your outline
+Include your whole head and both feet. Move your arms a little away from your waist. Put down any bag or bouquet so the camera can see your outline.
+
+01:00  Choose photo
+Back on the gown page, tap Choose photo. Select that picture from your device. Look for its filename. If you picked the wrong one, tap Change photo.
+
+01:12  Start your preview
+
+01:12  Enter your email
+Enter an email address you check. If you ask for a fitting later, this is where your stylist can reach you.
+
+01:19  Read the permission
+Read the statement below your email. It asks permission to use your photo for this preview. Only check the box if you agree.
+
+01:28  See it on you
+Tap See it on you once. If the button is unavailable, check that you chose a photo, entered your email and ticked the permission box.
+
+01:38  Wait for review
+Keep this page open while Aislework checks your photo and creates your look. To return later, open the private status page and save that link. We’ve shortened the wait here.
+
+01:50  Read the result
+
+01:50  Look at the details
+Here’s the finished preview. Notice the shape of the skirt and the neckline. Use it to choose what to try in person. Your stylist can check the fit, size and actual fabric with you.
+
+02:02  If the preview fails
+If the preview fails review, tap Try another photo and use a clearer picture. You can also ask to see the gown in person.
+
+02:10  What to do next
+Want to compare styles? Tap Try another dress. Or choose Request a fitting to ask your stylist about this gown. The next guide shows both options.

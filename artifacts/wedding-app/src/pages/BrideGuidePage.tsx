@@ -1,33 +1,61 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useCopyMessage } from "@/hooks/use-copy-message";
 import { Play, Copy } from "lucide-react";
 import { StudioMasthead } from "@/components/layout/StudioPage";
 import "./bride-guides.css";
 
-const lessons = [
+import { GuideChapters, guideAsset, lessons, timestamp } from "./GuideChapters";
+
+const brideLessons = [
   {
     id: "first-try-on",
-    title: "Your first try-on",
-    intro: "Start with the private lookbook your stylist sent you.",
-    steps: [
-      "Open your invitation and tap a gown.",
-      "Take a head-to-toe photo in even light. Face the camera, stand alone, and leave a little space between your arms and waist.",
-      "Choose your photo and enter your email. Read the consent statement, then check the box if you agree.",
-      "Tap See it on you and leave the page open for your preview.",
-    ],
+    intro: "Open the private link your stylist sent you. No account needed.",
   },
   {
     id: "next-dress",
-    title: "Share and book a fitting",
-    intro: "Start from a finished preview in your lookbook.",
-    steps: [
-      "Tap Try another dress and select a different gown. Your photo and email stay filled in while this lookbook is open.",
-      "Keep or change your photo, confirm permission for this gown, and tap See it on you again.",
-      "To get a second opinion, tap Share with your people and paste the copied link into a message.",
-      "Tap Request a fitting and look for Fitting request sent. Your stylist can then email you to arrange a time.",
-    ],
+    intro:
+      "Start with a finished preview. Try another style, share a look or contact your stylist.",
   },
-];
+] as const;
+
+function BrideLesson({ id, intro }: (typeof brideLessons)[number]) {
+  const player = useRef<HTMLVideoElement>(null);
+  const { title, duration } = lessons[id];
+  return (
+    <section id={id} aria-labelledby={id + "-title"}>
+      <h2 id={id + "-title"}>{title}</h2>
+      <p>
+        {timestamp(Math.round(duration))} · {intro}
+      </p>
+      <video
+        ref={player}
+        controls
+        playsInline
+        preload="none"
+        poster={guideAsset(id, "webp")}
+        aria-label={title}
+        src={guideAsset(id, "mp4")}
+        onPlay={(event) => {
+          for (const other of document.querySelectorAll<HTMLVideoElement>(
+            ".bride-lessons video",
+          ))
+            if (other !== event.currentTarget) other.pause();
+        }}
+      >
+        <track
+          kind="captions"
+          srcLang="en"
+          label="English"
+          src={guideAsset(id, "en.vtt")}
+        />
+      </video>
+      <GuideChapters id={id} player={player} />
+      <a href={guideAsset(id, "mp4")}>
+        <Play size={13} /> Open video on its own
+      </a>
+    </section>
+  );
+}
 
 export default function BrideGuidePage() {
   const copyMessage = useCopyMessage();
@@ -47,7 +75,8 @@ export default function BrideGuidePage() {
           <p className="studio-label">From your bridal boutique</p>
           <h1>Your virtual fitting guide</h1>
           <p>
-            Open the private link from your stylist to follow along.
+            Aislework is a virtual try-on service. See your shop’s gowns on your
+            own photo before you visit.
           </p>
           <button
             className="bride-copy"
@@ -60,43 +89,8 @@ export default function BrideGuidePage() {
           </button>
         </header>
         <div className="bride-lessons">
-          {lessons.map(({ id, title, intro, steps }) => (
-            <section key={id} id={id} aria-labelledby={id + "-title"}>
-              <h2 id={id + "-title"}>{title}</h2>
-              <p>{intro}</p>
-              <video
-                controls
-                playsInline
-                preload="none"
-                poster={`/aislework/${id}.webp`}
-                aria-label={title}
-                src={`/aislework/${id}.mp4?edition=shop-2`}
-                onPlay={(event) => {
-                  for (const other of document.querySelectorAll<HTMLVideoElement>(
-                    ".bride-lessons video",
-                  ))
-                    if (other !== event.currentTarget) other.pause();
-                }}
-              >
-                <track
-                  kind="captions"
-                  srcLang="en"
-                  label="English"
-                  src={`/aislework/${id}.en.vtt?edition=shop-2`}
-                />
-              </video>
-              <details>
-                <summary>Read the steps</summary>
-                <ol>
-                  {steps.map((step) => (
-                    <li key={step}>{step}</li>
-                  ))}
-                </ol>
-              </details>
-              <a href={`/aislework/${id}.mp4?edition=shop-2`}>
-                <Play size={13} /> Open video on its own
-              </a>
-            </section>
+          {brideLessons.map((lesson) => (
+            <BrideLesson key={lesson.id} {...lesson} />
           ))}
         </div>
       </main>
