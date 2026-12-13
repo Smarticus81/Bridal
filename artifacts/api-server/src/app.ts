@@ -89,7 +89,7 @@ if (clerkEnabled()) {
     );
   }
 } else if (!shopAuthEnabled()) {
-  logger.warn("Shop authentication unavailable. Configure Clerk or private shop email sign-in.");
+  logger.warn("Shop authentication unavailable. Configure Clerk or private shop sign-in.");
 }
 
 // Stripe billing webhooks (org subscriptions + credit packs). Raw body for
@@ -150,7 +150,7 @@ function serveIndexHtml(res: Response, extraHeadHtml = ""): void {
   const key = clerkEnabled() && process.env.DATABASE_URL && clerkFrontendApiOrigin()
     ? clerkPublishableKey() : null;
   const headHtml =
-    `<meta name="shop-auth-provider" content="${shopAuthEnabled() ? "email" : key ? "clerk" : "unavailable"}" />` +
+    `<meta name="shop-auth-provider" content="${shopAuthEnabled() ? process.env.SHOP_AUTH_PROVIDER : key ? "clerk" : "unavailable"}" />` +
     (key ? `<meta name="clerk-publishable-key" content="${escapeHtml(key)}" />` : "") +
     extraHeadHtml;
   // The shell references hashed chunk filenames that change every deploy, so

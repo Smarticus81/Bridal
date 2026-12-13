@@ -205,15 +205,15 @@ export function validateProductionEnvironment(env: EnvLike = process.env): strin
     if (!hasRealValue(env, key)) errors.push(`${key} must be set`);
   }
 
-  if (env.SHOP_AUTH_PROVIDER === "email") {
-    if (env.DATABASE_SCHEMA !== "aislework") errors.push("Email signup requires the private aislework schema");
+  if (env.SHOP_AUTH_PROVIDER === "email" || env.SHOP_AUTH_PROVIDER === "password") {
+    if (env.DATABASE_SCHEMA !== "aislework") errors.push("Shop signup requires the private aislework schema");
     if ((env.SESSION_SECRET?.trim().length ?? 0) < 32) errors.push("SESSION_SECRET must contain at least 32 characters");
   } else if (env.SHOP_AUTH_PROVIDER && env.SHOP_AUTH_PROVIDER !== "clerk") {
     errors.push("Unsupported SHOP_AUTH_PROVIDER");
   } else {
     const key = env.CLERK_PUBLISHABLE_KEY?.trim() || env.VITE_CLERK_PUBLISHABLE_KEY?.trim();
     if (!key?.startsWith("pk_live_") || !env.CLERK_SECRET_KEY?.trim().startsWith("sk_live_")) {
-      errors.push("Configure live Clerk keys or private shop email sign-in");
+      errors.push("Configure live Clerk keys or private shop sign-in");
     }
   }
   if (!hasRealValue(env, "GOOGLE_AI_API_KEY") && !hasRealValue(env, "GEMINI_API_KEY")) {

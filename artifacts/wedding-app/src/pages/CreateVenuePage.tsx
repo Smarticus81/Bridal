@@ -12,8 +12,8 @@ import { StudioPage } from "@/components/layout/StudioPage";
 import { ClerkSetupNotice, ClerkWidgetFrame, OrgGate } from "@/components/auth/OrgGate";
 import { ShopAccessPage } from "./ShopAccessPage";
 import { ShopAccountPage } from "./ShopAccountPage";
-import { EmailGate, useShopAccount } from "@/components/auth/OrgGate";
-import { emailSignIn, clerkConfigured, clerkStatus, studioAppearance } from "@/lib/clerk";
+import { ShopGate, useShopAccount } from "@/components/auth/OrgGate";
+import { shopSignIn, passwordSignIn, clerkConfigured, clerkStatus, studioAppearance } from "@/lib/clerk";
 
 /**
  * Onboarding: sign up (Clerk profile) → name the organization (billing
@@ -21,10 +21,10 @@ import { emailSignIn, clerkConfigured, clerkStatus, studioAppearance } from "@/l
  * straight on the venue form and can add more venues to the same org.
  */
 export default function CreateVenuePage() {
-  if (emailSignIn) return (
-    <EmailGate signedOut={<ShopAccountPage register />}>
+  if (shopSignIn) return (
+    <ShopGate signedOut={<ShopAccountPage register />}>
       <StudioPage section="Add another location"><AddLocation /></StudioPage>
-    </EmailGate>
+    </ShopGate>
   );
   if (clerkStatus === "missing") return <ShopAccessPage />;
   if (!clerkConfigured) return <ClerkSetupNotice />;
@@ -102,7 +102,7 @@ function VenueForm({ ownerEmail }: { ownerEmail: string }) {
           name: formData.name.trim(),
           slug,
           ownerEmail,
-          contactEmail: ownerEmail,
+          contactEmail: passwordSignIn ? undefined : ownerEmail,
           bookingUrl: formData.bookingUrl.trim() || undefined,
           tagline: "Explore your bridal shortlist before your fitting.",
         }),
@@ -179,10 +179,10 @@ function VenueForm({ ownerEmail }: { ownerEmail: string }) {
             />
           </div>
 
-          <div className="border-l-2 border-rose/40 pl-4 text-sm font-light leading-relaxed text-muted-foreground">
+          {!passwordSignIn && <div className="border-l-2 border-rose/40 pl-4 text-sm font-light leading-relaxed text-muted-foreground">
             Notifications and inquiry replies go to{" "}
             <span className="text-foreground">{ownerEmail || "your profile email"}</span>.
-          </div>
+          </div>}
 
           <Button
             type="submit"

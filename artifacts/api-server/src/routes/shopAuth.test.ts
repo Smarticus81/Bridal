@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
 import { once } from "node:events";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import Stripe from "stripe";
 import { PGlite } from "@electric-sql/pglite";
@@ -30,7 +31,11 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
   await mem.exec(
     "CREATE ROLE anon; CREATE ROLE authenticated; CREATE TABLE public.organizations (id int);",
   );
-  await mem.exec("BEGIN;" + migration + "COMMIT;");
+  const credentials = readFileSync(
+    new URL("../../../../supabase/shop-credentials.sql", import.meta.url),
+    "utf8",
+  );
+  await mem.exec("BEGIN;" + migration + credentials + "COMMIT;");
   for (const role of ["anon", "authenticated"]) {
     await mem.exec("SET ROLE " + role);
     await assert.rejects(mem.query("SELECT * FROM aislework.organizations"), /permission denied/);
@@ -178,6 +183,61 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
   );
   await request("/shop/verify", 410, expiring.cookie, { token: link });
   await request("/dresses", 401, other.cookie);
+  process.env.SHOP_AUTH_PROVIDER = "password";
+  delete process.env.RESEND_API_KEY;
+  delete process.env.EMAIL_FROM;
+  assert.deepEqual(await missingRequiredDatabaseSchema(), []);
+  const { data: readiness } = await request("/readyz", 503);
+  assert.equal(readiness.checks.auth, "ok");
+  assert.equal(readiness.checks.email, "degraded");
+  await request("/shop/link", 404, "", first);
+  await request("/shop/verify", 404, "", { token: link });
+  const ownerLogin = { email: first.email, password: "long unique password example" };
+  const registration = { ...ownerLogin, shopName: "New independent boutique" };
+  await request("/shop/register", 403, "", registration, "https://untrusted.invalid");
+  await request("/shop/register", 400, "", { ...registration, password: "too short" });
+  const joined = await request("/shop/register", 200, "", registration);
+  assert.match(joined.data.recoveryKey, /^[A-Za-z0-9_-]{32}$/);
+  assert.match(joined.cookies.at(-1)!, /^__Host-aislework=.*HttpOnly; Secure; SameSite=Lax/);
+  const profile = (await request("/org", 200, joined.cookie)).data;
+  assert.notEqual(profile.organization.id, org.organization.id);
+  assert.equal(profile.organization.creditsBalance, 5);
+  assert.equal(profile.venues.length, 1);
+  assert.equal((await request("/dresses", 200, joined.cookie)).data.dresses.length, 0);
+  assert.equal((await request("/shop/session", 200, joined.cookie)).data.email, workEmail);
+  await request("/shop/register", 409, "", { ...registration, email: workEmail });
+  assert.equal((await mem.query("SELECT * FROM organizations")).rows.length, 3);
+  const rows = (
+    await mem.query<{ password_hash: string; recovery_hash: string }>(
+      "SELECT password_hash, recovery_hash FROM owner_credentials",
+    )
+  ).rows;
+  assert.equal(rows.length, 1);
+  assert.ok(!rows[0].password_hash.includes(ownerLogin.password));
+  assert.ok(!rows[0].recovery_hash.includes(joined.data.recoveryKey));
+  await request("/shop/login", 401, "", { ...ownerLogin, password: "incorrect" });
+  const login = await request("/shop/login", 204, "", ownerLogin);
+  const reset = {
+    email: workEmail,
+    password: "another unique long password",
+    recoveryKey: joined.data.recoveryKey,
+  };
+  await request("/shop/recover", 401, "", { ...reset, recoveryKey: "a".repeat(32) });
+  const recovered = await request("/shop/recover", 200, "", reset);
+  assert.notEqual(recovered.data.recoveryKey, reset.recoveryKey);
+  await request("/shop/recover", 401, "", reset);
+  await request("/shop/session", 401, login.cookie);
+  await request("/shop/session", 401, joined.cookie);
+  await request("/shop/login", 401, "", ownerLogin);
+  await request("/org", 200, recovered.cookie);
+  await request("/shop/logout", 204, recovered.cookie, {});
+  await request("/org", 401, recovered.cookie);
+  const open = await request("/shop/login", 204, "", { email: workEmail, password: reset.password });
+  assert.equal((await request("/org", 200, open.cookie)).data.organization.id, profile.organization.id);
+  process.env.SHOP_AUTH_PROVIDER = "email";
+  process.env.RESEND_API_KEY = "re_fixture";
+  process.env.EMAIL_FROM = "studio@example.invalid";
+  await request("/org", 401, open.cookie);
   await mem.exec("RESET ROLE");
   assert.equal((await mem.query("SELECT * FROM public.organizations")).rows.length, 0);
 });

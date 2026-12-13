@@ -8,7 +8,7 @@ import {
   CLERK_PUBLISHABLE_KEY,
   clerkExpectedDomain,
   clerkStatus,
-  emailSignIn,
+  shopSignIn,
   studioAppearance,
 } from "./lib/clerk";
 
@@ -32,7 +32,7 @@ if (CLERK_PUBLISHABLE_KEY) {
   // Couple-facing routes work without Clerk; owner routes show a setup notice
   // explaining exactly what is wrong (missing key, malformed key, or a
   // production key served from the wrong domain).
-  if (!emailSignIn && clerkStatus === "missing") {
+  if (!shopSignIn && clerkStatus === "missing") {
     console.warn("VITE_CLERK_PUBLISHABLE_KEY is not set — owner sign-in is disabled.");
   } else if (clerkStatus === "invalid-key") {
     console.error(

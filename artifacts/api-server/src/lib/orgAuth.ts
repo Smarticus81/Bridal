@@ -191,6 +191,7 @@ async function adoptLegacyVenues(org: Organization, userEmail: string): Promise<
 type OrgContext = {
   org: Organization;
   clerkUserId: string | null;
+  ownerLogin?: string;
   verifiedEmail?: string;
   clerkOrgId: string;
   orgRole: string | null;
@@ -209,7 +210,8 @@ export async function requireOrg(req: Request, res: Response): Promise<OrgContex
       res.status(401).json({ error: "Sign in required" });
       return null;
     }
-    return { org: session.org, clerkUserId: null, verifiedEmail: session.email,
+    return { org: session.org, clerkUserId: null, ownerLogin: session.email,
+      verifiedEmail: process.env.SHOP_AUTH_PROVIDER === "email" ? session.email : undefined,
       clerkOrgId: session.org.clerkOrgId, orgRole: "org:admin" };
   }
   if (!clerkEnabled()) {

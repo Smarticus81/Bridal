@@ -36,6 +36,68 @@ export const ReadinessCheckResponse = zod.object({
 });
 
 /**
+ * @summary Create a new shop and return a one-time recovery key
+ */
+export const registerShopBodyShopNameMax = 120;
+
+export const registerShopBodyEmailMax = 254;
+
+export const registerShopBodyPasswordMin = 15;
+export const registerShopBodyPasswordMax = 256;
+
+export const RegisterShopBody = zod.object({
+  shopName: zod.string().min(1).max(registerShopBodyShopNameMax),
+  email: zod.string().email().min(1).max(registerShopBodyEmailMax),
+  password: zod
+    .string()
+    .min(registerShopBodyPasswordMin)
+    .max(registerShopBodyPasswordMax),
+});
+
+export const RegisterShopResponse = zod.object({
+  recoveryKey: zod.string(),
+});
+
+/**
+ * @summary Start a shop session
+ */
+export const signInShopBodyEmailMax = 254;
+
+export const signInShopBodyPasswordMax = 256;
+
+export const SignInShopBody = zod.object({
+  email: zod.string().email().min(1).max(signInShopBodyEmailMax),
+  password: zod.string().min(1).max(signInShopBodyPasswordMax),
+});
+
+/**
+ * @summary Reset the shop password and replace the recovery key
+ */
+export const recoverShopBodyEmailMax = 254;
+
+export const recoverShopBodyPasswordMin = 15;
+export const recoverShopBodyPasswordMax = 256;
+
+export const recoverShopBodyRecoveryKeyMin = 32;
+export const recoverShopBodyRecoveryKeyMax = 32;
+
+export const RecoverShopBody = zod.object({
+  email: zod.string().email().min(1).max(recoverShopBodyEmailMax),
+  password: zod
+    .string()
+    .min(recoverShopBodyPasswordMin)
+    .max(recoverShopBodyPasswordMax),
+  recoveryKey: zod
+    .string()
+    .min(recoverShopBodyRecoveryKeyMin)
+    .max(recoverShopBodyRecoveryKeyMax),
+});
+
+export const RecoverShopResponse = zod.object({
+  recoveryKey: zod.string(),
+});
+
+/**
  * @summary Email a one-time shop sign-in or registration link
  */
 export const sendShopLinkBodyEmailMax = 254;

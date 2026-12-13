@@ -18,7 +18,7 @@ tags:
     description: Object storage upload and serving endpoints
   - name: organization
     description: |
-      Organization-level account and billing. Auth is a Clerk session; billing
+      Organization-level account and billing. Owners use a shop or Clerk session. Billing
       is Stripe at the organization level (subscriptions + credit packs), with
       credits granted by the Stripe webhook. One organization owns many venues.
 paths:
@@ -55,6 +55,130 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ReadinessStatus"
+
+  /shop/register:
+    post:
+      operationId: registerShop
+      tags: [organization]
+      summary: Create a new shop and return a one-time recovery key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shopName, email, password]
+              properties:
+                shopName:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                email:
+                  type: string
+                  minLength: 1
+                  maxLength: 254
+                  format: email
+                password:
+                  type: string
+                  minLength: 15
+                  maxLength: 256
+                  format: password
+      responses:
+        "200":
+          description: Signed in. Store the key securely to reset a lost password.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [recoveryKey]
+                properties:
+                  recoveryKey:
+                    type: string
+        default:
+          description: Account unavailable or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /shop/login:
+    post:
+      operationId: signInShop
+      tags: [organization]
+      summary: Start a shop session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  minLength: 1
+                  maxLength: 254
+                  format: email
+                password:
+                  type: string
+                  minLength: 1
+                  maxLength: 256
+                  format: password
+      responses:
+        "204":
+          description: Signed in
+        default:
+          description: Account unavailable or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /shop/recover:
+    post:
+      operationId: recoverShop
+      tags: [organization]
+      summary: Reset the shop password and replace the recovery key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, recoveryKey]
+              properties:
+                email:
+                  type: string
+                  minLength: 1
+                  maxLength: 254
+                  format: email
+                password:
+                  type: string
+                  minLength: 15
+                  maxLength: 256
+                  format: password
+                recoveryKey:
+                  type: string
+                  minLength: 32
+                  maxLength: 32
+                  format: password
+      responses:
+        "200":
+          description: Signed in. Store the key securely to reset a lost password.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [recoveryKey]
+                properties:
+                  recoveryKey:
+                    type: string
+        default:
+          description: Account unavailable or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
 
   /shop/link:
     post:

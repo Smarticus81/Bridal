@@ -825,3 +825,59 @@
   font-size: 0.96rem;
   cursor: pointer;
 }
+
+.shop-password {
+  position: relative;
+}
+.shop-password input {
+  padding-right: 50px;
+}
+.shop-password button[type="button"], .shop-key button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.shop-password button[type="button"] {
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  transform: translateY(-50%);
+  margin: 0;
+}
+.shop-onboard button.shop-recover {
+  width: auto;
+  display: block;
+  margin: -8px 0 18px;
+  font-size: .91rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.shop-key {
+  margin: 24px 0 12px;
+  padding: 8px 6px 8px 13px;
+  background: white;
+  border: 1px solid #cbbfb2;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto;
+}
+.shop-key code {
+  font-size: clamp(.83rem, 3.2vw, 1rem);
+  user-select: all;
+}
+.shop-onboard .saved-key {
+  margin: 22px 0 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  cursor: pointer;
+}
+.saved-key input {
+  margin: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: #32231b;
+}

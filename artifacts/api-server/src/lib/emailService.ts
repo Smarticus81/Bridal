@@ -91,7 +91,8 @@ export async function sendSessionCreatedNotification(
   session: { id: number; coupleName?: string | null },
   venue: { name: string },
 ): Promise<void> {
-  if (!ownerEmail) return;
+  // A password login identifies a shop but does not prove mailbox control.
+  if (!ownerEmail || process.env.SHOP_AUTH_PROVIDER === "password") return;
   const couple = session.coupleName ? ` (${session.coupleName})` : "";
   const body = `<p>A new couple just started a session at <strong>${escapeHtml(venue.name)}</strong>${escapeHtml(couple)}.</p>
     <p>Session #${session.id} is now processing.</p>`;
@@ -107,7 +108,8 @@ export async function sendGalleryReadyNotification(
   session: { id: number; coupleName?: string | null; shareToken?: string | null },
   venue: { name: string },
 ): Promise<void> {
-  if (!ownerEmail) return;
+  // A password login identifies a shop but does not prove mailbox control.
+  if (!ownerEmail || process.env.SHOP_AUTH_PROVIDER === "password") return;
   const couple = session.coupleName ?? "A couple";
   const url = shareUrlForToken(session.shareToken);
   const body = `<p>The gallery for <strong>${escapeHtml(couple)}</strong> at ${escapeHtml(venue.name)} is ready.</p>

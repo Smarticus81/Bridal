@@ -153,29 +153,42 @@ Use one provider for each deployment. Clerk is the default for existing teams.
 It requires the live key pair, the registered domain and Organizations enabled.
 Keep existing Clerk deployments on that provider to preserve their memberships.
 
-For a fresh shop installation on an existing Supabase project, the email provider
-uses the existing token and session design with a dedicated Postgres schema.
-The owner enters a shop name and work email. Verification creates the profile,
-first location and trial balance in a single transaction. Each verified email
-owns one business and can add locations. A contact email cannot claim ownership.
-This mode does not import accounts or data from other schemas.
+Both private providers create a shop, first location and trial balance in one
+transaction. They do not adopt an organization by matching contact details.
+Keep the provider stable after launch. Switching providers requires an explicit
+identity migration to preserve access to existing shops.
+
+- With `SHOP_AUTH_PROVIDER=password`, the owner supplies a shop name, login email
+  and a passphrase of at least 15 characters. The login address is unverified.
+  It stays separate from public contact information and billing. The owner must
+  save the one-time recovery key. Resetting the password invalidates previous
+  sessions and issues a replacement key. Support cannot restore access from
+  an email address alone. Rotating the session secret invalidates sessions.
+- With `SHOP_AUTH_PROVIDER=email`, the owner confirms a single-use link before
+  the account is created. Each verified email owns one business.
+
+### Install private shop accounts
 
 1. Generate the migration with `node scripts/shop-schema.cjs > shop-install.sql`.
    Review it and apply it once in a single database transaction on an authorized
    project. The migration creates the `aislework` schema and the `aislework_api`
    role. The deployment never runs this migration automatically. Keep the schema
    outside the Supabase Data API. Existing public tables and grants are untouched.
+   Apply `supabase/shop-credentials.sql` once for password authentication. This
+   migration expects an empty private credentials table.
 2. Provision the new role with a random SCRAM password and LOGIN via the database
    administrator. Use its session pooler URI on port 5432 as `DATABASE_URL`.
-   Set `DATABASE_SCHEMA=aislework` and `SHOP_AUTH_PROVIDER=email`. TLS peer
+   Set `DATABASE_SCHEMA=aislework` and select the provider above. TLS peer
    verification is required. Set `DATABASE_CA_CERT` to the trusted CA bundle
    when the certificate chain requires a custom root.
 3. Set `SESSION_SECRET` to a high-entropy secret of at least 32 characters.
-   Configure the HTTPS origin, `RESEND_API_KEY` and a verified `EMAIL_FROM`.
+   Set the HTTPS origin. For outbound mail, configure `RESEND_API_KEY` and a
+   verified `EMAIL_FROM`.
    Disable email click tracking on authentication links. Each link expires after
    15 minutes. Sessions last seven days and are revoked on sign-out.
-4. Use a controlled mailbox to confirm delivery and sign in from a second device.
-   Confirm repeat registration opens the same catalog. Add a gown with a front
+4. Register a test account and sign in from a second device. Verify one-time
+   recovery and rejection of the old password for password accounts. Confirm
+   delivery and one-time link expiry for email accounts. Add a gown with a front
    photo, share a lookbook, generate a synthetic fitting and verify the inquiry
    reaches only the correct shop. Verify Checkout and portal access in a separate
    Stripe test environment before enabling live purchases. A signed duplicate
@@ -186,7 +199,7 @@ synthetic Stripe events. It never contacts the payment or email provider.
 
 ## Setup mode
 
-When neither provider is configured, the site accepts inquiries at
+When no provider is configured, the site accepts inquiries at
 `/create-venue`. The server stores them under `shop-access/` in the private
 Supabase bucket. They require manual follow-up and do not provision accounts,
 send email or start a subscription. A working demo is available at `/demo`.
