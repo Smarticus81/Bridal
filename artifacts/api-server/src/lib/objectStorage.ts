@@ -9,6 +9,7 @@ import {
   getObjectAclPolicy,
   setObjectAclPolicy,
 } from "./objectAcl";
+import { readStarterGown } from "./starterGowns.js";
 import { parseByteRange } from "./byteRange.js";
 
 type ReadStreamOptions = { start?: number; end?: number };
@@ -291,6 +292,17 @@ export class ObjectStorageService {
   }
 
   async getObjectEntityFile(objectPath: string): Promise<ObjectFileHandle> {
+    if (objectPath.startsWith("/objects/starter-gowns/")) {
+      const buffer = await readStarterGown(objectPath);
+      if (!buffer) throw new ObjectNotFoundError();
+      return {
+        download: async () => [buffer],
+        getMetadata: async () => ({ contentType: mimeTypeFromObjectPath(objectPath), size: buffer.length }),
+        createReadStream: async (range) =>
+          Readable.from([buffer.subarray(range?.start ?? 0, range?.end == null ? undefined : range.end + 1)]),
+      };
+    }
+
     if (!objectPath.startsWith("/objects/")) {
       throw new ObjectNotFoundError();
     }

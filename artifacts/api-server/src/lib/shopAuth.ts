@@ -2,6 +2,7 @@ import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import type { Request } from "express";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { db, organizationsTable, ownerSessionsTable, venuesTable } from "@workspace/db";
+import { seedStarterGowns } from "./starterGowns.js";
 import { getAppBaseUrl } from "./appUrl.js";
 
 export const linkLifetime = 15 * 60 * 1000;
@@ -132,12 +133,16 @@ export async function firstLocation(
     .replace(/[^a-z0-9]+/g, "-")
     .slice(0, 50)
     .replace(/^-|-$/g, "");
-  await tx.insert(venuesTable).values({
-    organizationId: created.id,
-    name: created.name,
-    ownerEmail: owner,
-    contactEmail: verified ? owner : null,
-    slug: (slug || "shop") + "-" + randomBytes(6).toString("hex"),
-    creditsBalance: 0,
-  });
+  const [shop] = await tx
+    .insert(venuesTable)
+    .values({
+      organizationId: created.id,
+      name: created.name,
+      ownerEmail: owner,
+      contactEmail: verified ? owner : null,
+      slug: (slug || "shop") + "-" + randomBytes(6).toString("hex"),
+      creditsBalance: 0,
+    })
+    .returning({ id: venuesTable.id });
+  await seedStarterGowns(tx, created.id, shop.id);
 }

@@ -1,3 +1,4 @@
+import { isStarterGown } from "../retail/StarterGowns";
 import { Invite } from "../retail/Invite";
 import { useCommand, useOverview } from "../retail/data";
 import { ShopWorkspace } from "@/components/layout/ShopWorkspace";
@@ -41,6 +42,7 @@ function LookbooksContent() {
   const dresses = (dressesQuery.data?.dresses ?? []).filter(
     (d) => d.tryOnReady && d.status !== "discontinued",
   );
+  const ownGowns = dresses.filter((d) => !isStarterGown(d));
   const lookbooks = lookbooksQuery.data?.lookbooks ?? [];
 
   const [shopId, setShopId] = useState<number | "">(Number(query.get("shop")) || "");
@@ -167,9 +169,11 @@ function LookbooksContent() {
         <button
           type="button"
           className="gr-link"
-          onClick={() => setSelected(new Set(dresses.map((d) => d.id)))}
+          onClick={() => setSelected(new Set((ownGowns.length ? ownGowns : dresses).map((d) => d.id)))}
         >
-          Select all ready gowns
+          {ownGowns.length && ownGowns.length < dresses.length
+            ? "Select all except samples"
+            : "Select all ready gowns"}
         </button>
         <div className="mt-5">
           <p className="text-sm font-medium text-neutral-700">Gowns · {chosen.length} selected</p>

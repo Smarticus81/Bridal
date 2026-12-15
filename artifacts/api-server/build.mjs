@@ -119,6 +119,9 @@ globalThis.__dirname = __bannerPath.dirname(globalThis.__filename);
     },
   });
 
+  await cp(path.resolve(artifactDir, "src/lib/starter-gowns"), path.resolve(distDir, "starter-gowns"), {
+    recursive: true,
+  });
   await cp(path.resolve(artifactDir, "bin"), path.resolve(distDir, "bin"), {
     recursive: true,
     force: true,
