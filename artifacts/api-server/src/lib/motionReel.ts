@@ -30,19 +30,28 @@ export async function buildReelTitleCard(options: MotionReelBrandingOptions): Pr
   if (!venueName) return null;
 
   const safeVenueName = escapeSvgText(venueName.slice(0, 90));
+  // Use the same outlined signature in source tests and in the bundled server.
+  const logoFile = path.resolve(
+    MODULE_DIR,
+    path.basename(MODULE_DIR) === "dist" ? "../../wedding-app/dist" : "../../../wedding-app",
+    "public/glimpse/signature-champagne.svg",
+  );
+  const signature = await sharp(logoFile).resize({ width: 302 }).png().toBuffer();
   const svg = `
     <svg width="${REEL_WIDTH}" height="${REEL_HEIGHT}" viewBox="0 0 ${REEL_WIDTH} ${REEL_HEIGHT}" xmlns="http://www.w3.org/2000/svg">
-      <rect width="1280" height="720" fill="#241d35"/>
-      <path fill="#3e2b6c" d="M965 0h155L705 720H550zm250 0h155L955 720H800z"/>
-      <path transform="translate(80 70) scale(1.7)" fill="#d3fa52" d="M0 28 15 2h9L9 28zm14 0L29 2h9L23 28zm12 0 6-10 6 10z"/>
-      <g font-family="Arial, Helvetica, sans-serif" fill="#ffffff">
-        <text x="160" y="110" font-size="44" font-weight="bold" letter-spacing="-2">Glimpse</text>
-        <text x="80" y="380" font-size="23" letter-spacing="3" fill="#d3fa52">YOUR VENUE GALLERY</text>
+      <rect width="1280" height="720" fill="#12243d"/>
+      <g fill="none" stroke="#f8d39c" stroke-opacity=".22" stroke-width="2">
+        <ellipse cx="1270" cy="365" rx="300" ry="380"/>
+        <ellipse cx="1270" cy="365" rx="316" ry="396"/>
+      </g>
+      <g font-family="Arial, Helvetica, sans-serif" fill="#fcf8f1">
+        <text x="80" y="380" font-size="23" letter-spacing="3" fill="#f8d39c">YOUR VENUE GALLERY</text>
         <text x="80" y="472" font-size="${Math.min(65, 1800 / Math.max(1, venueName.length))}" font-weight="bold">${safeVenueName}</text>
       </g>
     </svg>`;
 
   return sharp(Buffer.from(svg))
+    .composite([{ input: signature, left: 80, top: 65 }])
     .jpeg({ quality: 92, mozjpeg: true })
     .toBuffer();
 }

@@ -37,7 +37,7 @@ function SalesHeader() {
       }}
     >
       <div className="aw-wrap header-inner">
-        <GlimpseLogo />
+        <GlimpseLogo variant="champagne" />
         <nav
           id="sales-nav"
           aria-label="Product navigation"
@@ -322,9 +322,10 @@ export default function VenueLandingPage() {
         </section>
       </main>
       <footer className="sales-footer aw-wrap">
-        <GlimpseLogo />
+        <GlimpseLogo variant="seal" />
         <nav aria-label="Footer">
           {shopSignupAvailable && <a href="/login">Shop sign-in</a>}
+          <a href="/glimpse/shop-guide.pdf" download="Glimpse-Bridal-Shop-Guide.pdf">Shop guide (PDF)</a>
           <a href="/bride-guide">Bride guides</a>
           <a href="/demo">Shop demo</a>
           <a href="/create-venue">{shopAction}</a>

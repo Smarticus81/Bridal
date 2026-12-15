@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useCopyMessage } from "@/hooks/use-copy-message";
-import { Play, Copy } from "lucide-react";
+import { Play, Copy, Download } from "lucide-react";
 import { StudioMasthead } from "@/components/layout/StudioPage";
 import "./bride-guides.css";
 
@@ -87,6 +87,9 @@ export default function BrideGuidePage() {
           >
             <Copy size={15} /> Copy guide link
           </button>
+          <a className="bride-copy bride-pdf" href="/glimpse/bride-guide.pdf" download="Glimpse-Bridal-Fitting-Guide.pdf">
+            <Download size={15} /> One-page guide (PDF)
+          </a>
         </header>
         <div className="bride-lessons">
           {brideLessons.map((lesson) => (

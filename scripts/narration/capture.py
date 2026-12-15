@@ -93,6 +93,9 @@ def fixture(r):
         return reply(dict(shopName=shop["name"], email="studio@example.com", id=1))
     if p == "retail/shop":
         return reply(dict(stores=[shop], slots=[], books=books, clients=[],
+                          usage=[dict(plan="trial", paid=False, balance=3, threshold=5, continuity=False)],
+                          inventory=[], messages=[], funnel=[], emailEnabled=False,
+                          smsEnabled=False, whatsappEnabled=False,
                           leads=[dict(leads[0], stage="requested", shop=1, book=1,
                                       created=leads[0]["createdAt"], dress=2, notes="")]))
     if p == "retail/room":

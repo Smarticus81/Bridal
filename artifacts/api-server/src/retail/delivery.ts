@@ -2,6 +2,7 @@ import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { getAppBaseUrl } from "../lib/appUrl";
+import { emailLayout } from "../lib/emailService";
 import { rateLimit } from "../lib/rateLimit";
 import { logger } from "../lib/logger";
 import { active, ensure, key, Problem, hash } from "./common";
@@ -27,17 +28,19 @@ async function mail(to: string, subject: string, text: string, nonce: string) {
       to: email.parse(to),
       subject,
       text,
-      html:
-        '<div style="max-width:520px;margin:36px auto;font:17px/1.6 Georgia;color:#34152b"><strong style="letter-spacing:3px">GLIMPSE</strong><p>' +
-        text
-          .split("\n")
-          .map((line) =>
-            line.startsWith("https://")
-              ? '<a style="color:#603451" href="' + escapeHtml(line) + '">' + escapeHtml(line) + "</a>"
-              : escapeHtml(line),
-          )
-          .join("<br>") +
-        "</p></div>",
+      html: emailLayout(
+        subject,
+        '<p style="overflow-wrap:anywhere">' +
+          text
+            .split("\n")
+            .map((line) =>
+              line.startsWith("https://")
+                ? '<a style="color:#254763" href="' + escapeHtml(line) + '">' + escapeHtml(line) + "</a>"
+                : escapeHtml(line),
+            )
+            .join("<br>") +
+          "</p>",
+      ),
     }),
   });
   if (!response.ok)

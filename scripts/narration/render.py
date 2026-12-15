@@ -23,12 +23,12 @@ pics = {
     "Preview": ROOT / "samples/tryon/results/satin.jpg",
     "Result": ROOT / "samples/tryon/results/faye.jpg",
 }
-ink = "#34152b"
-sand = "#f8f1e7"
-muted = "#dbcbbc"
-accent = "#f9ba79"
-line = "#83586f"
-border = "#db8951"
+ink = "#12243d"
+sand = "#fcf8f1"
+muted = "#d4dfed"
+accent = "#f8d39c"
+line = "#475e79"
+border = "#c59253"
 FPS = 24
 cv2.setNumThreads(1)
 
@@ -55,9 +55,9 @@ def font(size, style="body"):
 
 @lru_cache(None)
 def mark():
-    svg = (WEB / "public/glimpse/signature.svg").read_text().replace("#34152b", sand)
+    svg = (WEB / "public/glimpse/signature-champagne.svg").read_text()
     return Image.open(
-        io.BytesIO(cairosvg.svg2png(bytestring=svg.encode(), output_width=270))
+        io.BytesIO(cairosvg.svg2png(bytestring=svg.encode(), output_width=256, output_height=74))
     ).convert("RGBA")
 
 
@@ -174,7 +174,7 @@ def letter(key):
     h = 904 if vertical else 706
     rect(x, y, w, h, sand)
     tx = x + 48
-    write(tx, y + 38, "EXAMPLE   /   PRIVATE MESSAGE", 21, "bold", "#895332")
+    write(tx, y + 38, "EXAMPLE   /   PRIVATE MESSAGE", 21, "bold", "#254763")
     fit(tx, y + 90, subject, 46, w - 96, "display", ink)
     write(
         tx, y + 164, f"From   {from_name}      →      To   {to_name}", 26, "bold", ink
@@ -190,7 +190,7 @@ def letter(key):
                 t,
                 27 if link else 31 if vertical else 28,
                 "bold" if link else "body",
-                "#90512e" if link else ink,
+                "#254763" if link else ink,
                 w - 96,
                 1.35,
             )
@@ -378,7 +378,7 @@ def slide(ch, step, i, count, j, total, key):
     canvas = Image.new("RGB", (900, 1600) if vertical else (1600, 900), ink)
     draw = ImageDraw.Draw(canvas)
     icon = mark()
-    canvas.paste(icon, (45, 43), icon)
+    canvas.paste(icon, (45, 29 if vertical else 38), icon)
     scene = step["scene"]
     if vertical:
         label(666, 56, f"CHAPTER   {i+1:02} / {count:02}", 23)
