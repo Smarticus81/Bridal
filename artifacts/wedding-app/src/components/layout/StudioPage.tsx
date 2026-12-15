@@ -5,7 +5,7 @@ import { GlimpseLogo } from "@/components/brand/GlimpseLogo";
 export function StudioMasthead({ section }: { section: string }) {
   return (
     <header className="studio-masthead">
-      <GlimpseLogo />
+      <GlimpseLogo variant="champagne" />
       <span>{section}</span>
       <a href="/">
         Product overview <ArrowUpRight size={14} />

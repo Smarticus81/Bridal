@@ -15,7 +15,7 @@ function escapeHtml(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
-function emailLayout(title: string, bodyHtml: string): string {
+export function emailLayout(title: string, bodyHtml: string): string {
   const site = getAppBaseUrl();
   return `<!DOCTYPE html>
 <html lang="en">
@@ -24,25 +24,25 @@ function emailLayout(title: string, bodyHtml: string): string {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escapeHtml(title)}</title>
 </head>
-<body style="margin:0;padding:0;background-color:#f7f4ef;font-family:Arial,Helvetica,sans-serif;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f7f4ef;padding:32px 16px;">
+<body style="margin:0;padding:0;background-color:#fcf8f1;font-family:Arial,Helvetica,sans-serif;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#fcf8f1;padding:32px 16px;">
     <tr>
       <td align="center">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#ffffff;border:1px solid #ded4c8;border-radius:0;overflow:hidden;">
           <tr>
             <td style="padding:28px 32px 8px;text-align:center;">
-              <p style="margin:0;font-size:13px;letter-spacing:0.28em;text-transform:uppercase;color:#76472d;">Glimpse</p>
-              <h1 style="margin:12px 0 0;font-size:26px;font-weight:500;color:#2b211b;line-height:1.3;">${escapeHtml(title)}</h1>
+              <img src="${escapeHtml(site)}/glimpse/atelier-email.png" width="168" height="49" alt="Glimpse Bridal" style="display:block;margin:0 auto 20px;border:0;color:#12243d;" />
+              <h1 style="margin:12px 0 0;font-size:26px;font-weight:500;color:#12243d;line-height:1.3;">${escapeHtml(title)}</h1>
             </td>
           </tr>
           <tr>
-            <td style="padding:8px 32px 28px;font-family:system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.6;color:#3d3d3d;">
+            <td style="padding:8px 32px 28px;font-family:system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.6;color:#364759;">
               ${bodyHtml}
             </td>
           </tr>
           <tr>
-            <td style="padding:16px 32px 24px;border-top:1px solid #ded4c8;text-align:center;font-family:system-ui,sans-serif;font-size:11px;color:#644f42;">
-              <a href="${escapeHtml(site)}" style="color:#644f42;text-decoration:none;">${escapeHtml(site)}</a>
+            <td style="padding:16px 32px 24px;border-top:1px solid #ded4c8;text-align:center;font-family:system-ui,sans-serif;font-size:11px;color:#4b5d72;">
+              <a href="${escapeHtml(site)}" style="color:#4b5d72;text-decoration:none;">${escapeHtml(site)}</a>
             </td>
           </tr>
         </table>
@@ -58,13 +58,13 @@ function ctaButton(href: string, label: string): string {
   const safeLabel = escapeHtml(label);
   return `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:24px auto 8px;">
     <tr>
-      <td style="border-radius:0;background:#76472d;">
+      <td style="border-radius:0;background:#12243d;">
         <a href="${safeHref}" style="display:inline-block;padding:14px 28px;font-family:system-ui,sans-serif;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;">${safeLabel}</a>
       </td>
     </tr>
   </table>
-  <p style="margin:12px 0 0;font-size:12px;color:#644f42;text-align:center;word-break:break-all;">
-    <a href="${safeHref}" style="color:#644f42;">${safeHref}</a>
+  <p style="margin:12px 0 0;font-size:12px;color:#4b5d72;text-align:center;word-break:break-all;">
+    <a href="${safeHref}" style="color:#4b5d72;">${safeHref}</a>
   </p>`;
 }
 
@@ -133,7 +133,7 @@ export async function sendGalleryToCouple(
   const body = `<p>Hi ${greeting},</p>
     <p>Your Glimpse gallery at <strong>${escapeHtml(venue.name)}</strong> is ready to view.</p>
     ${ctaButton(url, "Open your gallery")}
-    <p style="margin-top:20px;font-size:13px;color:#644f42;">Bookmark this email - the button above is your private link to view again anytime.</p>`;
+    <p style="margin-top:20px;font-size:13px;color:#4b5d72;">Bookmark this email - the button above is your private link to view again anytime.</p>`;
   return sendEmail(
     coupleEmail,
     `Your Glimpse gallery at ${venue.name} is ready`,
@@ -164,7 +164,7 @@ export async function sendRecoveryEmail(
         <td style="padding:10px 8px;border-bottom:1px solid #ded4c8;color:#666;">${escapeHtml(s.venueName)}</td>
         <td style="padding:10px 8px;border-bottom:1px solid #ded4c8;color:#666;">${when}</td>
         <td style="padding:10px 8px;border-bottom:1px solid #ded4c8;">
-          <a href="${escapeHtml(url)}" style="color:#76472d;font-weight:600;text-decoration:none;">Open gallery</a>
+          <a href="${escapeHtml(url)}" style="color:#12243d;font-weight:600;text-decoration:none;">Open gallery</a>
         </td>
       </tr>`;
     })
@@ -182,7 +182,7 @@ export async function sendRecoveryEmail(
        </thead>
        <tbody>${rows}</tbody>
      </table>
-     <p style="color:#644f42;font-size:12px;">These links are private. If you did not request this email, you can ignore it.</p>`;
+     <p style="color:#4b5d72;font-size:12px;">These links are private. If you did not request this email, you can ignore it.</p>`;
 
   return sendEmail(
     email,

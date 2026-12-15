@@ -54,33 +54,34 @@
   font-display: swap;
 }
 :root {
-  --ink: #2d231e;
-  --violet: #714b36;
-  --lime: #f0d8b6;
+  --ink: #12243d;
+  --porcelain: #fcf8f1;
+  --violet: #254763;
+  --lime: #f8d39c;
   --rule: #ded6cc;
-  --background: 40 50% 98%;
-  --foreground: 24 21% 15%;
+  --background: 38 65% 97%;
+  --foreground: 215 54% 15%;
   --card: 0 0% 100%;
-  --card-foreground: 24 21% 15%;
+  --card-foreground: 215 54% 15%;
   --card-border: 33 21% 84%;
   --popover: 0 0% 100%;
-  --popover-foreground: 24 21% 15%;
+  --popover-foreground: 215 54% 15%;
   --popover-border: 33 21% 84%;
-  --primary: 22 34% 30%;
+  --primary: 215 54% 15%;
   --primary-foreground: 0 0% 100%;
   --secondary: 35 35% 92%;
-  --secondary-foreground: 24 21% 15%;
+  --secondary-foreground: 215 54% 15%;
   --muted: 35 21% 94%;
-  --muted-foreground: 27 9% 36%;
+  --muted-foreground: 214 17% 35%;
   --accent: 34 44% 90%;
-  --accent-foreground: 24 21% 15%;
+  --accent-foreground: 215 54% 15%;
   --destructive: 352 64% 41%;
   --destructive-foreground: 0 0% 100%;
   --border: 30 20% 84%;
   --input: 28 12% 62%;
-  --ring: 25 42% 42%;
-  --rose: 22 34% 30%;
-  --rose-hover: 22 40% 23%;
+  --ring: 210 39% 40%;
+  --rose: 215 54% 15%;
+  --rose-hover: 207 46% 27%;
   --rose-foreground: 0 0% 100%;
   --wine: 33 34% 91%;
   --radius: 0.18rem;
@@ -114,8 +115,8 @@
     outline-offset: 3px;
   }
   ::selection {
-    background: #f0d8b6;
-    color: #2d231e;
+    background: var(--lime);
+    color: var(--ink);
   }
 }
 .font-display,
@@ -124,23 +125,23 @@
   font-family: var(--font-display);
   font-weight: 400;
 }
-.aw-logo-link,
-.aw-logo {
+.aw-logo-link {
   display: inline-flex;
   align-items: center;
-  width: fit-content;
-  color: inherit;
-  text-decoration: none;
+  flex: none;
 }
 .aw-logo {
-  gap: 8px;
-  white-space: nowrap;
-  font: 400 clamp(26px, 2.25vw, 36px) / 1 var(--font-display);
-  letter-spacing: -0.065em;
+  display: block;
+  width: clamp(151px, 12.9vw, 197px);
+  height: auto;
 }
-.aw-logo svg {
-  width: 1.4em;
-  height: 1.15em;
+.aw-logo[data-identity="mark"] { width: auto; height: 32px; }
+.aw-logo[data-identity="seal"] { width: 140px; }
+@media (max-width: 740px) {
+  .aw-logo { width: 138px; }
+}
+@media (max-width: 360px) {
+  .aw-logo { width: 118px; }
 }
 .studio-label,
 .mono-label {
@@ -150,7 +151,7 @@
 }
 .studio-page {
   min-height: 100svh;
-  background: #f7f4ef;
+  background: var(--porcelain);
 }
 .studio-masthead {
   display: flex;
@@ -158,13 +159,14 @@
   gap: 20px;
   min-height: 69px;
   padding: 12px 5%;
-  background: #fff;
+  color: var(--porcelain);
+  background: var(--ink);
   border-bottom: 1px solid var(--rule);
 }
 .studio-masthead > span {
   font-size: 0.8rem;
-  color: #64574b;
-  border-left: 1px solid var(--rule);
+  color: var(--lime);
+  border-left: 1px solid #f8d39c55;
   padding-left: 20px;
 }
 .studio-masthead > a:last-child {
@@ -193,7 +195,7 @@
   margin: 10px 0 15px;
 }
 .studio-panel-content > p:not(.studio-label) {
-  color: #6c5e54;
+  color: #4b5d72;
   line-height: 1.55;
   max-width: 55ch;
 }
@@ -213,7 +215,7 @@
   width: 100%;
   border: 1px solid hsl(var(--input));
   padding: 12px;
-  background: #fcfaf6;
+  background: var(--porcelain);
 }
 .studio-action,
 .workspace-demo-link > span {
@@ -271,14 +273,14 @@
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid #54433b;
+  border-bottom: 1px solid #465b76;
 }
 .workroom-brand svg {
   color: var(--lime);
 }
 .workroom-brand > span {
   font-size: 0.75rem;
-  color: #e5d7ca;
+  color: #e3e9f2;
 }
 .workroom-nav nav {
   display: flex;
@@ -293,11 +295,11 @@
   font-size: 0.78rem;
 }
 .workroom-nav nav a:hover {
-  background: #473931;
+  background: #254763;
 }
 .workroom-nav nav [aria-current] {
   box-shadow: inset 0 -3px var(--lime);
-  background: #534135;
+  background: #325776;
 }
 .workroom h1,
 .fitting-house h1 {
@@ -337,7 +339,7 @@
   margin-bottom: 24px;
 }
 .invitation-heading .text-muted-foreground {
-  color: #ede2d7;
+  color: #e5eaf2;
 }
 .invitation-count {
   display: grid;
@@ -376,7 +378,7 @@
   --background: 20 20% 13%;
   --foreground: 0 0% 100%;
   --rose: 34 66% 82%;
-  --rose-foreground: 24 21% 15%;
+  --rose-foreground: 215 54% 15%;
 }
 @media (max-width: 680px) {
   .studio-masthead {
@@ -436,7 +438,7 @@
 .console-top > span,
 .console-top > a:last-child {
   font-size: 0.78rem;
-  color: #635547;
+  color: #47566b;
 }
 .console-top > span {
   border-left: 1px solid var(--rule);
@@ -479,7 +481,7 @@
 .console-path {
   gap: 6px;
   font-size: 0.73rem;
-  color: #73665a;
+  color: #596578;
   margin-bottom: 24px;
 }
 .console-layout .workroom > div {
@@ -493,7 +495,7 @@
   padding: 22px;
   margin-top: 16px;
   font-size: 0.88rem;
-  color: #6c5e54;
+  color: #4b5d72;
 }
 .console-empty h2 {
   font-size: 1.1rem;
@@ -585,7 +587,7 @@ input[type=checkbox] { accent-color: var(--violet); }
   overflow-wrap: anywhere;
 }
 .shop-inbox .studio-action { margin: 0; }
-.shop-inbox small,.shop-inbox span { display: block; font-size:.84rem; color:#675849; }
+.shop-inbox small,.shop-inbox span { display: block; font-size:.84rem; color:#43546b; }
 @media(max-width: 680px) {
   .shop-inbox li { grid-template-columns: 1fr; }
   .console-top > span, .studio-masthead > span { display: none; }
@@ -634,8 +636,6 @@ input[type=checkbox] { accent-color: var(--violet); }
 
 .bride-help {display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:0 0 22px;padding:14px 16px;background:white;border-left:3px solid var(--violet);font-size:.85rem}
 .bride-help a,.guide-share a,.guide-share button {color:var(--violet);font-weight:650;text-decoration:underline;text-underline-offset:3px}
-.bride-help span,.guide-share p{color:#6c5e54}
+.bride-help span,.guide-share p{color:#4b5d72}
 .guide-share{background:white;border:1px solid var(--rule);border-left:3px solid var(--violet);padding:18px 20px;margin-top:24px}
 .guide-share h2{font-weight:700}.guide-share p{font-size:.86rem;margin:5px 0 12px}.guide-share>div{display:flex;gap:16px;flex-wrap:wrap;font-size:.84rem}
-.aw-logo svg[data-identity=full] { width: clamp(128px, 12vw, 182px); height: auto; }
-.aw-logo svg[data-identity=mark] {width:auto;height:1.15em}

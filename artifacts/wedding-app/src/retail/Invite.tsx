@@ -31,7 +31,7 @@ export function Invite({ book, link }: { book: number; link: string }) {
           WhatsApp →
         </a>
       </div>
-      {data?.usage[0].paid && channels.length > 0 && (
+      {data?.usage?.[0]?.paid && channels.length > 0 && (
         <details>
           <summary>Send directly from Glimpse</summary>
           <div className="gr-row">

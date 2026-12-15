@@ -1,5 +1,5 @@
 .sim {
-  background: #f8f5ef;
+  background: var(--porcelain);
   min-height: 100svh;
   color: var(--ink);
 }
@@ -28,7 +28,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #704b38;
+  color: var(--violet);
   font-size: 0.72rem;
   border-left: 1px solid var(--rule);
   padding-left: 24px;
@@ -36,7 +36,7 @@
 .sim-mode i {
   width: 7px;
   height: 7px;
-  background: #9a6642;
+  background: var(--violet);
 }
 .sim-shell {
   min-height: calc(100svh - 66px);
@@ -67,7 +67,7 @@
 }
 .sim-shop small {
   font-size: 0.65rem;
-  color: #dbc9b5;
+  color: var(--lime);
   display: block;
 }
 .sim-shop b {
@@ -89,11 +89,11 @@
   font-size: 0.84rem;
 }
 .sim-sidebar nav button:disabled {
-  color: #c1b09c;
+  color: #d8e1ee;
   cursor: default;
 }
 .sim-sidebar nav button[aria-current] {
-  background: #614636;
+  background: var(--violet);
   color: #f7efe5;
   box-shadow: inset 3px 0 var(--lime);
 }
@@ -214,7 +214,7 @@
   font-size: 0.58rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #6b5649;
+  color: #45566c;
 }
 .rack-info h2,
 .inbox-look h3,
@@ -289,14 +289,14 @@
   width: 100%;
 }
 .sim-primary:hover {
-  background: #472c1b;
+  background: var(--ink);
 }
 .sim-primary:disabled {
   opacity: 0.44;
   cursor: default;
 }
 .book-edit {
-  background: #453328;
+  background: var(--violet);
   padding: clamp(20px, 2.5vw, 40px);
   color: #fff;
 }
@@ -318,7 +318,7 @@
 }
 .book-edit > p {
   font-size: 0.77rem;
-  color: #ead9c8;
+  color: #e5ecf7;
 }
 .book-rail {
   display: flex;
@@ -373,7 +373,7 @@
   position: absolute;
   left: 13px;
   bottom: 13px;
-  background: #2c221c;
+  background: var(--ink);
   color: white;
   padding: 5px 9px;
   font-size: 0.65rem;
@@ -410,7 +410,7 @@
 }
 .style-switch small {
   font-size: 0.66rem;
-  color: #635447;
+  color: #45566c;
 }
 .style-switch svg {
   margin-left: auto;
@@ -448,7 +448,7 @@
 }
 .inbox-title > span {
   margin-left: auto;
-  color: #635446;
+  color: #45566c;
   font-size: 0.75rem;
 }
 .inbox-record,
@@ -467,7 +467,7 @@
 }
 .person-icon {
   background: #efe2d5;
-  color: #593923;
+  color: var(--ink);
   display: grid;
   place-items: center;
   width: 45px;
@@ -478,7 +478,7 @@
 .inbox-record strong {
   margin-left: auto;
   font-size: 0.74rem;
-  color: #4d3826;
+  color: var(--ink);
 }
 .inbox-look img {
   width: 60px;
@@ -492,7 +492,7 @@
 }
 .inbox-footer > p {
   font-size: 0.77rem;
-  color: #635447;
+  color: #45566c;
 }
 .sim-back {
   margin-top: 18px;
@@ -647,6 +647,5 @@
 
 @media (max-width: 530px) {
   .sim-mode { display: none; }
-  .sim-top .aw-logo { font-size: 22px; gap: 5px; }
   .sim-top > a:last-child { padding: 10px; }
 }

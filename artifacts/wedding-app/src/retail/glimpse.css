@@ -1,47 +1,26 @@
-/* The ribbon identity. Ink for navigation, mulberry for actions, pearl for the fitting room. */
-:root {
-  --ink: #34152b;
-  --violet: #773650;
-  --lime: #f5caaa;
-  --rule: #e1d7dc;
-  --background: 34 35% 97%;
-  --foreground: 318 32% 15%;
-  --primary: 328 42% 26%;
-  --muted-foreground: 328 8% 39%;
-  --border: 330 16% 86%;
-  --ring: 333 35% 41%;
-}
-.aw-logo-link {
-  flex: none;
-}
-.aw-logo svg[data-identity="full"] {
-  width: clamp(138px, 13vw, 192px);
-  height: auto;
-  display: block;
-}
 .console {
-  background: #faf8f5;
+  background: var(--porcelain);
   color: var(--ink);
 }
 .console-top {
   min-height: 78px;
 }
 .console-sidebar .workroom-nav nav a {
-  color: #f5e4e8;
+  color: #e6edf7;
   padding: 15px 14px;
   gap: 12px;
   font-size: 0.88rem;
 }
 .console-sidebar .workroom-nav nav a:hover,
 .console-sidebar .workroom-nav nav a[aria-current] {
-  background: #552a47;
+  background: var(--violet);
   color: #fff;
 }
 .console-stamp {
   padding: 5px 14px 28px;
 }
 .console-stamp svg {
-  background: #f4d6c6;
+  background: var(--lime);
 }
 .console-layout .workroom > div {
   margin-inline: auto;
@@ -52,7 +31,7 @@
   letter-spacing: -0.04em;
 }
 .gr {
-  --gr-rose: #79445b;
+  --gr-rose: var(--violet);
   font: 400 15px/1.48 var(--font-sans);
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -74,7 +53,7 @@
 .gr p,
 .gr small {
   display: block;
-  color: #665c64;
+  color: #4b5d72;
   font-size: 0.89rem;
   margin: 8px 0 15px;
   line-height: 1.55;
@@ -88,7 +67,7 @@
 .gr summary:focus-visible,
 .gr input:focus,
 .gr select:focus {
-  outline: 2px solid #ae507b;
+  outline: 2px solid #936526;
   outline-offset: 3px;
 }
 .gr [role="alert"],
@@ -108,7 +87,7 @@
 .gr textarea {
   background: white;
   color: var(--ink);
-  border: 1px solid #c8b9bd;
+  border: 1px solid #b4bec9;
   border-radius: 2px;
   padding: 11px 13px;
   font-size: 1rem;
@@ -148,7 +127,7 @@
   flex: none;
 }
 .gr input::file-selector-button {
-  background: #efe3e7;
+  background: #e7edf5;
   padding: 3px 10px;
   margin-right: 12px;
   cursor: pointer;
@@ -255,7 +234,7 @@
   margin-top: 0;
 }
 .gr-setup {
-  background: #f4e6e8;
+  background: #e5ecf4;
   border: none;
 }
 .gr-setup progress {
@@ -277,7 +256,7 @@
   font-weight: 600;
 }
 .gr-setup a[data-done="true"] {
-  color: #63565e;
+  color: #45566c;
   font-weight: 400;
 }
 .gr-setup a:hover {
@@ -285,7 +264,7 @@
 }
 .gr-banner {
   background:
-    linear-gradient(90deg, #34152bf7 0%, #34152bc0 37%, #34152b05 90%),
+    linear-gradient(90deg, #12243df7 0%, #12243dc0 37%, #12243d05 90%),
     url(/glimpse/shop-floor.webp) 70% 54% / cover;
   color: white;
   min-height: 225px;
@@ -297,7 +276,7 @@
 .gr-kicker {
   text-transform: uppercase;
   letter-spacing: 0.17em;
-  color: #ffe1bf;
+  color: var(--lime);
   font: 600 0.68rem var(--font-sans);
 }
 .gr-banner h2 {
@@ -309,7 +288,7 @@
   display: inline-flex;
   gap: 10px;
   align-items: center;
-  background: #fff5eb;
+  background: var(--lime);
   color: var(--ink);
   padding: 11px 16px;
   font-weight: 600;
@@ -439,7 +418,7 @@
   min-width: 32px;
 }
 .gr-looks button[aria-pressed="true"]:not(.gr-button) {
-  color: #a62c52;
+  color: var(--violet);
 }
 .gr-looks .gr-row {
   margin-bottom: 0;
@@ -491,7 +470,7 @@
   border-radius: 2px;
 }
 .fitting-house .invitation-heading {
-  background: linear-gradient(125deg, #35142c 20%, #61304c);
+  background: linear-gradient(125deg, var(--ink) 20%, var(--violet));
 }
 .invitation-heading h1 {
   letter-spacing: -0.045em;
@@ -590,8 +569,5 @@
   }
   .fitting-house > div.fixed {
     align-items: flex-end;
-  }
-  .aw-logo svg[data-identity="full"] {
-    width: 134px;
   }
 }
