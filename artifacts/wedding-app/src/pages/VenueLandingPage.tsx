@@ -1,3 +1,4 @@
+import { SalesTour } from "../retail/SalesTour";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -111,7 +112,8 @@ function FittingPreview({ onWatch }: { onWatch: () => void }) {
             bridal fittings.
           </h1>
           <p className="hero-summary">
-            Let brides try on your gowns from home and request a fitting with your team.
+            Let brides try on your collection at home. Book fittings, prepare their favorites and track the
+            gowns that sell.
           </p>
           <div className="hero-actions">
             <a className="aw-btn light" href="/demo">
@@ -246,7 +248,7 @@ function Pricing() {
       <div className="plan-intro">
         <p className="fine-label">Monthly plans</p>
         <h2>Choose your plan.</h2>
-        <p>Private lookbooks, virtual try-ons and fitting requests come with both plans.</p>
+        <p>Both plans include your storefront, private lookbooks, appointment calendar and sales reports.</p>
       </div>
       <div className="plan-choices">
         {plans.map(({ key, name, credits, amount }) => (
@@ -308,6 +310,7 @@ export default function VenueLandingPage() {
             </a>
           </div>
         </section>
+        <SalesTour />
         <Pricing />
         <section className="start-shop">
           <div className="aw-wrap">

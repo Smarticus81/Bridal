@@ -75,7 +75,7 @@ export function ShopPasswordPage({ register }: { register: boolean }) {
         setKey((await recoverShop({ email, password, recoveryKey })).recoveryKey);
       } else {
         await signInShop({ email, password });
-        window.location.replace("/catalog");
+        window.location.replace("/sales");
       }
     } catch (err) {
       const status = err instanceof Error && "status" in err ? err.status : 0;

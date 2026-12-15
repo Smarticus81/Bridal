@@ -1,3 +1,5 @@
+import { Bulk, GownEditor } from "../retail/Inventory";
+import { Setup } from "../retail/Sales";
 import { ShopWorkspace } from "@/components/layout/ShopWorkspace";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -125,6 +127,8 @@ function CatalogContent() {
           <p className="text-sm text-muted-foreground">Select a gown to start a lookbook.</p>
         )}
       </header>
+      {!hasFilters && <Setup ready={dresses.length - notReady} total={dresses.length} />}
+      <Bulk slug={shopSlug} />
 
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <select
@@ -172,7 +176,10 @@ function CatalogContent() {
 
       <details
         className="catalog-add"
-        open={(!hasFilters && !dresses.length && dressesQuery.isSuccess) || undefined}
+        id="add"
+        open={
+          location.hash === "#add" || (!hasFilters && !dresses.length && dressesQuery.isSuccess) || undefined
+        }
       >
         <summary>Add a gown</summary>
         <form
@@ -242,7 +249,7 @@ function CatalogContent() {
           </button>
         </div>
       )}
-      <ul className="stock-list">
+      <ul id="rack" className="stock-list">
         {dresses.map((dress) => (
           <li key={dress.id} className={shortlist.includes(dress.id) ? "stock-selected" : ""}>
             <label className="stock-front">
@@ -251,7 +258,7 @@ function CatalogContent() {
               ) : (
                 <span>Front photo needed</span>
               )}
-              {dress.tryOnReady && (
+              {dress.tryOnReady && dress.status !== "discontinued" && (
                 <input
                   type="checkbox"
                   aria-label={"Select " + dress.styleName}
@@ -305,6 +312,7 @@ function CatalogContent() {
                 />
               </label>
             </div>
+            <GownEditor d={dress} />
           </li>
         ))}
       </ul>

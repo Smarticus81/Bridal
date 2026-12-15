@@ -14,7 +14,10 @@ test("happy path decrements the org balance and increments lookbook usage", () =
 
 test("past usage never prevents another funded look", () => {
   assert.deepEqual(decideLookDebit({ creditsUsed: 150, orgCreditsBalance: 1 }), {
-    ok: true, cost: 1, nextCreditsUsed: 151, nextOrgBalance: 0,
+    ok: true,
+    cost: 1,
+    nextCreditsUsed: 151,
+    nextOrgBalance: 0,
   });
 });
 
@@ -40,4 +43,13 @@ test("completed bridal uploads do not exhaust the address while unused URLs rema
   releaseSubmittedPhoto(ip, "0");
   assert.ok(reserveUploadSlot(ip));
   assert.equal(reserveUploadSlot(ip), undefined);
+});
+
+test("an opted-in subscription carries excess usage without blocking brides", () => {
+  assert.deepEqual(decideLookDebit({ orgCreditsBalance: -1, creditsUsed: 900, carry: true }), {
+    ok: true,
+    cost: 1,
+    nextCreditsUsed: 901,
+    nextOrgBalance: -2,
+  });
 });

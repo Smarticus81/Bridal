@@ -32,6 +32,7 @@ function lazyRoute<T extends ComponentType>(loader: () => Promise<{ default: T }
   );
 }
 
+const RetailPublic = lazyRoute(() => import("@/retail/Public"));
 const LandingPage = lazyRoute(() => import("@/pages/LandingPage"));
 const VenueLandingPage = lazyRoute(() => import("@/pages/VenueLandingPage"));
 const BrideGuidePage = lazyRoute(() => import("@/pages/BrideGuidePage"));
@@ -87,6 +88,9 @@ function Router() {
         <Route path="/catalog">{() => <CatalogPage />}</Route>
         <Route path="/lookbooks">{() => <LookbooksPage />}</Route>
         <Route path="/leads">{() => <LeadsPage />}</Route>
+        <Route path="/sales">{() => <LeadsPage />}</Route>
+        <Route path="/calendar">{() => <LeadsPage />}</Route>
+        <Route path="/storefront">{() => <LeadsPage />}</Route>
         <Route path="/dashboard/:slug">{() => <Redirect to="/dashboard" />}</Route>
         <Route path="/profile/:slug">{() => <Redirect to="/dashboard" />}</Route>
         <Route path="/venue/:slug/owner">{() => <Redirect to="/dashboard" />}</Route>
@@ -99,6 +103,9 @@ function Router() {
         <Route path="/v/:shareToken">{() => <GallerySharePage />}</Route>
 
         {/* Bride remote try-on entry (no account) */}
+        <Route path="/boutique/:slug">{() => <RetailPublic />}</Route>
+        <Route path="/vote">{() => <RetailPublic />}</Route>
+        <Route path="/preferences">{() => <RetailPublic />}</Route>
         <Route path="/try/:lookbookToken">{() => <TryLookbookPage />}</Route>
         <Route path="/look/:shareToken">{() => <LookSharePage />}</Route>
 

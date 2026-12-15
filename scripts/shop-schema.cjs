@@ -6,3 +6,4 @@ const sql = (file) => fs.readFileSync(path.resolve(__dirname, "../supabase", fil
 const bootstrap = sql("bootstrap.sql").replace("public.consent_records", "aislework.consent_records");
 if (/\bpublic\./i.test(bootstrap)) throw new Error("Unexpected public schema reference");
 process.stdout.write(sql("shop-schema.sql.in").replace("-- include: bootstrap.sql", () => bootstrap));
+process.stdout.write(sql("retail.sql"));

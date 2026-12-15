@@ -1,0 +1,597 @@
+/* The ribbon identity. Ink for navigation, mulberry for actions, pearl for the fitting room. */
+:root {
+  --ink: #34152b;
+  --violet: #773650;
+  --lime: #f5caaa;
+  --rule: #e1d7dc;
+  --background: 34 35% 97%;
+  --foreground: 318 32% 15%;
+  --primary: 328 42% 26%;
+  --muted-foreground: 328 8% 39%;
+  --border: 330 16% 86%;
+  --ring: 333 35% 41%;
+}
+.aw-logo-link {
+  flex: none;
+}
+.aw-logo svg[data-identity="full"] {
+  width: clamp(138px, 13vw, 192px);
+  height: auto;
+  display: block;
+}
+.console {
+  background: #faf8f5;
+  color: var(--ink);
+}
+.console-top {
+  min-height: 78px;
+}
+.console-sidebar .workroom-nav nav a {
+  color: #f5e4e8;
+  padding: 15px 14px;
+  gap: 12px;
+  font-size: 0.88rem;
+}
+.console-sidebar .workroom-nav nav a:hover,
+.console-sidebar .workroom-nav nav a[aria-current] {
+  background: #552a47;
+  color: #fff;
+}
+.console-stamp {
+  padding: 5px 14px 28px;
+}
+.console-stamp svg {
+  background: #f4d6c6;
+}
+.console-layout .workroom > div {
+  margin-inline: auto;
+}
+.console .workroom h1,
+.gr h1 {
+  font: 400 clamp(2.1rem, 4.2vw, 4.3rem)/1.1 var(--font-display);
+  letter-spacing: -0.04em;
+}
+.gr {
+  --gr-rose: #79445b;
+  font: 400 15px/1.48 var(--font-sans);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.gr h2 {
+  font: 400 clamp(1.65rem, 2.5vw, 2.55rem)/1.13 var(--font-display);
+  letter-spacing: -0.035em;
+  margin: 32px 0 15px;
+}
+.gr h3 {
+  font: 400 1.42rem/1.18 var(--font-display);
+  margin-block: 12px;
+}
+.gr b,
+.gr strong {
+  font-weight: 650;
+}
+.gr p,
+.gr small {
+  display: block;
+  color: #665c64;
+  font-size: 0.89rem;
+  margin: 8px 0 15px;
+  line-height: 1.55;
+}
+.gr small {
+  font-size: 0.78rem;
+  margin: 3px 0 0;
+}
+.gr a:focus-visible,
+.gr button:focus-visible,
+.gr summary:focus-visible,
+.gr input:focus,
+.gr select:focus {
+  outline: 2px solid #ae507b;
+  outline-offset: 3px;
+}
+.gr [role="alert"],
+.gr-warning {
+  color: #7e2138;
+  display: block;
+  background: #fae6e5;
+  border-left: 3px solid #ab4445;
+  padding: 12px 15px;
+  margin-block: 12px;
+}
+.gr [role="status"] {
+  color: #365344;
+}
+.gr input:not([type="checkbox"]),
+.gr select,
+.gr textarea {
+  background: white;
+  color: var(--ink);
+  border: 1px solid #c8b9bd;
+  border-radius: 2px;
+  padding: 11px 13px;
+  font-size: 1rem;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  display: block;
+  font-weight: 400;
+  width: 100%;
+  text-transform: none;
+}
+.gr label,
+.gr-name {
+  display: block;
+  font-size: 0.83rem;
+  font-weight: 600;
+  min-width: 0;
+  margin: 15px 0;
+}
+.gr label:first-letter {
+  text-transform: uppercase;
+}
+.gr label :is(input, select, textarea) {
+  margin-top: 6px;
+}
+.gr label.gr-check {
+  display: flex;
+  gap: 10px;
+  font-size: 0.91rem;
+  font-weight: 400;
+  align-items: flex-start;
+}
+.gr label.gr-check input {
+  margin: 2px 0 0;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.gr input::file-selector-button {
+  background: #efe3e7;
+  padding: 3px 10px;
+  margin-right: 12px;
+  cursor: pointer;
+}
+.gr-row,
+.gr-between,
+.gr-tabs,
+.gr-qr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.gr-row {
+  margin-block: 14px;
+}
+.gr-between {
+  justify-content: space-between;
+}
+.gr-row > * {
+  min-width: 0;
+}
+.gr .gr-between > select,
+.gr .gr-row > :is(select, input) {
+  width: auto;
+  flex: 0 1 auto;
+}
+.gr .gr-row > input:not([type="checkbox"]) {
+  flex: 1 1 210px;
+  width: 0;
+}
+.gr-between > h2 {
+  margin: 16px 0;
+}
+.gr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(178px, 100%), 1fr));
+  gap: 0 14px;
+}
+.gr-grid > * {
+  min-width: 0;
+}
+.gr-button,
+.gr-room-action {
+  background: var(--ink);
+  color: white;
+  min-height: 44px;
+  padding: 11px 18px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  border: 1px solid var(--ink);
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.gr-room-action {
+  width: 100%;
+  margin-bottom: 4px;
+}
+.gr-button:hover,
+.gr-room-action:hover {
+  background: var(--violet);
+}
+.gr button,
+.gr summary,
+.gr-link,
+.gr select,
+.gr button svg {
+  cursor: pointer;
+}
+.gr button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.gr-link {
+  color: var(--violet);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  min-height: 36px;
+}
+.gr-link:hover {
+  color: var(--ink);
+}
+.gr summary {
+  font-weight: 600;
+  padding-block: 5px;
+}
+.gr-panel,
+.gr-setup,
+.gr-quiz {
+  background: #fff;
+  border: 1px solid var(--rule);
+  padding: clamp(16px, 2vw, 28px);
+  margin: 18px 0;
+}
+.gr-panel h2:first-child,
+.gr-quiz h2:first-child {
+  margin-top: 0;
+}
+.gr-setup {
+  background: #f4e6e8;
+  border: none;
+}
+.gr-setup progress {
+  width: 100%;
+  height: 5px;
+  accent-color: var(--violet);
+  display: block;
+  margin-top: 16px;
+}
+.gr-setup .gr-row {
+  gap: 12px 20px;
+  margin-bottom: 0;
+}
+.gr-setup a {
+  font-size: 0.84rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.gr-setup a[data-done="true"] {
+  color: #63565e;
+  font-weight: 400;
+}
+.gr-setup a:hover {
+  text-decoration: underline;
+}
+.gr-banner {
+  background:
+    linear-gradient(90deg, #34152bf7 0%, #34152bc0 37%, #34152b05 90%),
+    url(/glimpse/shop-floor.webp) 70% 54% / cover;
+  color: white;
+  min-height: 225px;
+  display: flex;
+  align-items: center;
+  padding: clamp(24px, 4vw, 52px);
+  margin: 26px 0 0;
+}
+.gr-kicker {
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  color: #ffe1bf;
+  font: 600 0.68rem var(--font-sans);
+}
+.gr-banner h2 {
+  margin: 12px 0 24px;
+  max-width: 16ch;
+  font-size: clamp(2rem, 3vw, 3rem);
+}
+.gr-banner a {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  background: #fff5eb;
+  color: var(--ink);
+  padding: 11px 16px;
+  font-weight: 600;
+}
+.gr-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: white;
+  border: 1px solid var(--rule);
+}
+.gr-metrics > div {
+  padding: clamp(12px, 2vw, 24px);
+  border-right: 1px solid var(--rule);
+}
+.gr-metrics strong {
+  display: block;
+  margin-top: 8px;
+  font: 400 clamp(1.6rem, 2.3vw, 2.6rem)/1.1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.gr-record,
+.gr-client,
+.gr-line {
+  background: white;
+  border-bottom: 1px solid var(--rule);
+  padding: 16px 20px;
+  margin: 0;
+}
+.gr-record summary,
+.gr-client {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(100px, 0.6fr) 18px;
+  align-items: center;
+  gap: 16px;
+  font-size: 0.95rem;
+}
+.gr-record summary::-webkit-details-marker {
+  display: none;
+}
+.gr-record summary strong,
+.gr-client strong {
+  color: var(--gr-rose);
+  font-size: 0.84rem;
+  display: block;
+}
+.gr-record[open] summary svg {
+  transform: rotate(90deg);
+}
+.gr-record[open] {
+  box-shadow: inset 3px 0 var(--gr-rose);
+}
+.gr-client {
+  grid-template-columns: 1.2fr 1fr 0.8fr;
+}
+.gr-pad,
+.gr-details {
+  padding: 10px 16px;
+}
+.gr-details {
+  border-top: 1px solid var(--rule);
+  font-size: 0.84rem;
+}
+.gr-details form,
+.gr-pad form {
+  border: none;
+  padding: 6px 0;
+}
+.gr-scroll {
+  max-height: 215px;
+  overflow: auto;
+}
+.gr-qr {
+  gap: 32px;
+}
+.gr-room {
+  margin-bottom: 22px;
+}
+.gr-quiz {
+  padding: 14px 20px;
+}
+.gr-quiz summary span {
+  font-weight: 400;
+  float: right;
+  color: var(--gr-rose);
+  font-size: 0.85rem;
+}
+.gr-tabs {
+  gap: 0;
+  margin-block: 15px;
+}
+.gr-tabs button {
+  flex: 1 1 auto;
+  background: white;
+  border: 1px solid var(--rule);
+  padding: 11px 6px;
+  font-size: 0.85rem;
+}
+.gr-tabs button[aria-pressed="true"] {
+  color: white;
+  background: var(--ink);
+}
+.gr-looks {
+  display: flex;
+  align-items: flex-start;
+  overflow-x: auto;
+  gap: 15px;
+  padding-bottom: 10px;
+  scroll-snap-type: x proximity;
+}
+.gr-looks article {
+  background: white;
+  padding: 12px;
+  min-width: 0;
+  flex: 0 0 clamp(210px, 28%, 330px);
+  scroll-snap-align: start;
+}
+.gr-looks img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3/4;
+  object-fit: contain;
+  background: #f2efec;
+  margin-bottom: 8px;
+}
+.gr-looks button {
+  min-height: 38px;
+  min-width: 32px;
+}
+.gr-looks button[aria-pressed="true"]:not(.gr-button) {
+  color: #a62c52;
+}
+.gr-looks .gr-row {
+  margin-bottom: 0;
+}
+.gr-looks .gr-row button:last-child {
+  margin-left: auto;
+}
+.gr-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 960px;
+  margin-inline: auto;
+}
+.gr-compare article {
+  padding: 9px;
+}
+.gr-share {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.gr-share p {
+  flex: 1 1 265px;
+  margin: 0;
+}
+.gr-public {
+  width: min(92%, 990px);
+  margin: 6vh auto;
+}
+.gr-public h1 {
+  font-size: clamp(2rem, 5vw, 4.8rem);
+}
+.gr-public .gr-compare {
+  align-items: stretch;
+}
+.gr-public article .gr-button {
+  width: 100%;
+}
+.fitting-house {
+  min-height: 100svh;
+}
+.fitting-house > div.fixed {
+  align-items: center;
+}
+.fitting-house > div.fixed > div {
+  border-radius: 2px;
+}
+.fitting-house .invitation-heading {
+  background: linear-gradient(125deg, #35142c 20%, #61304c);
+}
+.invitation-heading h1 {
+  letter-spacing: -0.045em;
+}
+@media (max-width: 950px) {
+  .gr-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gr-client,
+  .gr-record summary {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    font-size: 0.86rem;
+    gap: 12px;
+  }
+  .gr-record summary svg {
+    justify-self: end;
+  }
+  .gr-pad {
+    padding-inline: 0;
+  }
+  .console-sidebar .workroom-nav nav a {
+    font-size: 0.79rem;
+    padding: 12px;
+  }
+}
+@media (max-width: 740px) {
+  .console-top {
+    min-height: 62px;
+    padding: 10px 16px;
+  }
+  .console-top > span {
+    display: none;
+  }
+  .console-sidebar .workroom-nav nav {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+  }
+  .console-sidebar .workroom-nav nav a {
+    font-size: 0.67rem;
+    gap: 5px;
+    line-height: 1.1;
+    padding: 9px 2px;
+  }
+  .console-sidebar .workroom-nav nav a[aria-current] {
+    box-shadow: inset 0 -2px var(--lime);
+  }
+  .console-layout .workroom > div {
+    padding: 18px 15px 55px;
+  }
+  .gr-banner {
+    min-height: 197px;
+    margin-top: 18px;
+  }
+  .gr-banner h2 {
+    max-width: 13ch;
+  }
+  .gr-setup .gr-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .gr-setup a {
+    font-size: 0.76rem;
+  }
+  .gr-record,
+  .gr-client,
+  .gr-line {
+    padding: 13px;
+  }
+  .gr-quiz {
+    padding: 12px 13px;
+  }
+  .gr-looks.gr-compare {
+    gap: 5px;
+  }
+  .gr-compare article {
+    padding: 6px;
+  }
+  .gr-looks .gr-between {
+    gap: 4px;
+  }
+  .gr-tabs button {
+    font-size: 0.75rem;
+  }
+  .gr-looks article {
+    font-size: 0.86rem;
+  }
+  .gr-looks article .gr-button {
+    font-size: 0.81rem;
+    padding: 8px;
+  }
+  .gr-row .gr-button {
+    width: 100%;
+  }
+  .gr-qr {
+    gap: 10px;
+  }
+  .fitting-house > div.fixed {
+    align-items: flex-end;
+  }
+  .aw-logo svg[data-identity="full"] {
+    width: 134px;
+  }
+}
