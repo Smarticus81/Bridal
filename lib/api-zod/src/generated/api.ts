@@ -142,7 +142,7 @@ export const GetShopSessionResponse = zod.object({
 });
 
 /**
- * @summary Request Aislework access for a bridal shop
+ * @summary Request Glimpse access for a bridal shop
  */
 export const requestShopAccessBodyShopNameMax = 120;
 

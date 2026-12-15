@@ -28,7 +28,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { motion } from "framer-motion";
-import { AisleworkLogo } from "@/components/brand/AisleworkLogo";
+import { GlimpseLogo } from "@/components/brand/GlimpseLogo";
 
 function storageAssetUrl(objectKey: string, shareToken?: string | null): string {
   const token = shareToken ? `?shareToken=${encodeURIComponent(shareToken)}` : "";
@@ -63,7 +63,7 @@ function venueContactAction(venue: SessionDetailResponse["venue"]): {
   }
   if (venue.contactEmail) {
     return {
-      href: `mailto:${venue.contactEmail}?subject=${encodeURIComponent(`Aislework gallery at ${venue.name}`)}`,
+      href: `mailto:${venue.contactEmail}?subject=${encodeURIComponent(`Glimpse gallery at ${venue.name}`)}`,
       label: "Contact venue",
       icon: "mail",
     };
@@ -227,7 +227,7 @@ function FailureView({
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4 text-center">
       <AlertCircle className="h-12 w-12 text-destructive mb-6" />
       <p className="mono-label text-rose mb-4">Interrupted</p>
-      <h2 className="font-display text-2xl md:text-3xl font-medium mb-4 text-foreground">Aislework paused</h2>
+      <h2 className="font-display text-2xl md:text-3xl font-medium mb-4 text-foreground">Glimpse paused</h2>
       <p className="text-muted-foreground mb-8 max-w-md font-light">{message}</p>
       <div className="flex flex-col sm:flex-row gap-3 w-full max-w-sm">
         <Button
@@ -323,7 +323,7 @@ function ProcessingView({ session }: { session: SessionDetailResponse }) {
 
       <div className="w-full max-w-md mb-3">
         <div className="flex justify-between items-baseline mb-2">
-          <span className="mono-label normal-case text-rose">Aislework</span>
+          <span className="mono-label normal-case text-rose">Glimpse</span>
           <span data-testid="text-progress-percent" className="mono-label text-foreground">{percent}%</span>
         </div>
         <div className="h-1 w-full bg-muted overflow-hidden">
@@ -577,7 +577,7 @@ function GalleryVisionView({ session, reel, stills, onRestart }: GalleryVisionVi
       <header className="absolute top-0 left-0 right-0 z-20 pointer-events-none">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-20 flex justify-between items-center">
            <div className="pointer-events-auto">
-             <AisleworkLogo variant="mark" href="/" className="h-8 w-auto opacity-90 drop-shadow-md" />
+             <GlimpseLogo variant="mark" href="/" className="h-8 w-auto opacity-90 drop-shadow-md" />
            </div>
            
            <div className="flex gap-2 pointer-events-auto">
@@ -837,7 +837,7 @@ function GalleryVisionView({ session, reel, stills, onRestart }: GalleryVisionVi
       <footer className="border-t border-border bg-wine px-5 pt-10 pb-36 md:px-10">
         <div className="max-w-5xl mx-auto flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
           <p className="mono-label text-muted-foreground">Your venue gallery</p>
-          <p className="mono-label text-muted-foreground/70">© {new Date().getFullYear()} Aislework</p>
+          <p className="mono-label text-muted-foreground/70">© {new Date().getFullYear()} Glimpse</p>
         </div>
       </footer>
 

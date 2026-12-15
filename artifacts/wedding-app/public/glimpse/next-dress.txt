@@ -4,43 +4,43 @@ Compare gowns and request a fitting
 00:00  Try a second gown
 
 00:00  Start from your preview
-Aislework lets you try on different gowns using the same photo. Start on your finished preview. This is Linden, the lace gown from our first guide.
+Glimpse lets you try on different gowns using the same photo. Start on your finished preview. This is Linden, the lace gown from our first guide.
 
 00:09  Try another dress
 Tap Try another dress to return to your stylist’s collection. Choose a different style. Let’s try Faye, with one shoulder.
 
-00:19  Check your details
+00:18  Check your details
 If you stayed on this page, your photo and email are still there. Keeping the same photo makes the styles easier to compare. If the fields are empty, fill them in again.
 
-00:29  Confirm and preview
+00:28  Confirm and preview
 Read the permission statement for this gown. If you agree, tick the box and tap See it on you. Wait for the new preview.
 
-00:38  Look side by side
+00:36  Look side by side
 Here are the two looks side by side for this lesson. Compare the necklines and the way the skirts fall. You can try more styles while your invitation is active.
 
-00:48  Ask someone you trust
+00:46  Ask someone you trust
 
-00:48  Share with your people
+00:46  Share with your people
 Want a second opinion? On the preview you want to show, tap Share with your people. This copies a link to that one look.
 
-00:57  Paste the link
+00:55  Paste the link
 Paste the link into a private message. Anyone with it can see your image, so check the recipient before you send.
 
-01:05  Get a second opinion
+01:02  Get a second opinion
 They can open the link and tap a reaction. That’s feedback for you. To reach your stylist, return to your original preview.
 
-01:14  Ask for a fitting
+01:11  Ask for a fitting
 
-01:14  Request a fitting
+01:11  Request a fitting
 Check that you’re looking at the gown you want. Tap Request a fitting. This sends the shop your email and the gown you picked.
 
-01:23  Check for confirmation
+01:20  Check for confirmation
 Wait for Fitting request sent. Your stylist can now email you about a time. The appointment is only booked once you agree on the details.
 
-01:32  Remove a photo
+01:30  Remove a photo
 
-01:32  Delete this try-on
+01:30  Delete this try-on
 If you want to remove a preview, go to that result and tap Delete my try-on and photo. This removes the image and the uploaded photo for this look.
 
-01:43  Check for deletion
+01:40  Check for deletion
 Look for the deletion confirmation. The shared link can no longer show that image. Deleting a photo doesn’t cancel a fitting request. Contact your stylist to change your plans.

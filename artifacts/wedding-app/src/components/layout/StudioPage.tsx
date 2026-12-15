@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { AisleworkLogo } from "@/components/brand/AisleworkLogo";
+import { GlimpseLogo } from "@/components/brand/GlimpseLogo";
 
 export function StudioMasthead({ section }: { section: string }) {
   return (
     <header className="studio-masthead">
-      <AisleworkLogo />
+      <GlimpseLogo />
       <span>{section}</span>
       <a href="/">
         Product overview <ArrowUpRight size={14} />

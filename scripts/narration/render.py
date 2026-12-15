@@ -1,4 +1,4 @@
-"""Compose Aislework's desktop and mobile screen lessons with synchronized pointers."""
+"""Compose Glimpse's desktop and mobile screen lessons with synchronized pointers."""
 
 from pathlib import Path
 import sys, os, io, re, json, subprocess
@@ -19,7 +19,7 @@ films = json.loads((OUT / "lessons.json").read_text())
 pics = {
     "Maya": ROOT / "samples/tryon/subject.jpg",
     "Linden": ROOT / "samples/tryon/gown-front.jpg",
-    "Faye": WEB / "public/aislework/faye.webp",
+    "Faye": WEB / "public/glimpse/faye.webp",
     "Preview": ROOT / "samples/tryon/results/satin.jpg",
     "Result": ROOT / "samples/tryon/results/faye.jpg",
 }
@@ -55,7 +55,7 @@ def font(size, style="body"):
 
 @lru_cache(None)
 def mark():
-    src = (WEB / "src/components/brand/AisleworkLogo.tsx").read_text()
+    src = (WEB / "src/components/brand/GlimpseLogo.tsx").read_text()
     svg = (
         re.search(r"<svg.*?</svg>", src, re.S)[0]
         .replace("strokeWidth", "stroke-width")
@@ -158,15 +158,15 @@ def letter(key):
     lines = (
         [
             "Here’s your private gown lookbook",
-            "aislework.example/try/juniper-sample-book",
+            "glimpse.example/try/juniper-sample-book",
             "Choose any gown to see it on you. These two short videos show how to take your photo, try more dresses, and request a fitting.",
-            "aislework.example/bride-guide",
+            "glimpse.example/bride-guide",
         ]
         if isinvite
         else (
             [
                 "Hi Alex, would you take a look at the one-shoulder dress?",
-                "aislework.example/look/sample-fitting-2",
+                "glimpse.example/look/sample-fitting-2",
                 "Please keep this link between us.",
             ]
             if friend
@@ -189,7 +189,7 @@ def letter(key):
     line_at(tx, y + 226, w - 96, "#dfcdbf")
     ty = y + 262
     for t in lines:
-        link = "aislework.example" in t
+        link = "glimpse.example" in t
         ty = (
             write(
                 tx,
@@ -386,7 +386,7 @@ def slide(ch, step, i, count, j, total, key):
     draw = ImageDraw.Draw(canvas)
     icon = mark()
     canvas.paste(icon, (45, 43), icon)
-    write(117, 41, "Aislework", 39, "display")
+    write(117, 41, "Glimpse", 39, "display")
     scene = step["scene"]
     if vertical:
         label(666, 56, f"CHAPTER   {i+1:02} / {count:02}", 23)

@@ -31,7 +31,7 @@ export function ClerkSetupNotice() {
     {registeredAddress && <a className="studio-action" href={registeredAddress}>Open shop sign-in ↗</a>}
     {clerkStatus === "missing" && <a className="studio-action" href="/create-venue">Request shop access ↗</a>}
     <a className="workspace-demo-link" href="/demo">
-      <img src="/aislework/workspace.webp" alt="Aislework catalog with two sample gowns and a private lookbook draft"/>
+      <img src="/glimpse/workspace.webp" alt="Glimpse catalog with two sample gowns and a private lookbook draft"/>
       <span>Enter the demo workspace <b aria-hidden="true">↗</b></span>
     </a>
   </StudioPage>;

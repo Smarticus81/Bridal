@@ -17,7 +17,7 @@ GUIDES = json.loads(Path(__file__).with_name("guides.json").read_text())
 RATE = 24000
 SPEED = 0.94
 TITLES = {
-    "shop-walkthrough": "Aislework for bridal shops",
+    "shop-walkthrough": "Glimpse for bridal shops",
     "first-try-on": "Your first try-on",
     "next-dress": "Compare gowns and request a fitting",
 }

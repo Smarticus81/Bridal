@@ -3,13 +3,13 @@ Your first try-on
 
 00:00  Your virtual try-on
 
-00:00  What is Aislework?
-Aislework is a virtual try-on service. It lets you preview a bridal gown on your own photo before you visit the shop.
+00:00  What is Glimpse?
+Glimpse is a virtual try-on service. It lets you preview a bridal gown on your own photo before you visit the shop.
 
 00:07  How it works
 Your stylist supplies a photo of the gown. You choose a photo of yourself. Artificial intelligence combines them to show how the style might look on you.
 
-00:17  Open your invitation
+00:18  Open your invitation
 Open the message from your stylist. Tap the private lookbook link. A lookbook is a collection of gowns picked for you. You don’t need to create an account.
 
 00:28  Pick a gown
@@ -37,16 +37,16 @@ Read the statement below your email. It asks permission to use your photo for th
 01:28  See it on you
 Tap See it on you once. If the button is unavailable, check that you chose a photo, entered your email and ticked the permission box.
 
-01:38  Wait for review
-Keep this page open while Aislework checks your photo and creates your look. To return later, open the private status page and save that link. We’ve shortened the wait here.
+01:39  Wait for review
+Keep this page open while Glimpse checks your photo and creates your look. To return later, open the private status page and save that link. We’ve shortened the wait here.
 
 01:50  Read the result
 
 01:50  Look at the details
 Here’s the finished preview. Notice the shape of the skirt and the neckline. Use it to choose what to try in person. Your stylist can check the fit, size and actual fabric with you.
 
-02:02  If the preview fails
+02:03  If the preview fails
 If the preview fails review, tap Try another photo and use a clearer picture. You can also ask to see the gown in person.
 
-02:10  What to do next
+02:11  What to do next
 Want to compare styles? Tap Try another dress. Or choose Request a fitting to ask your stylist about this gown. The next guide shows both options.

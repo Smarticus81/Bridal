@@ -7,11 +7,11 @@ export default function NotFound() {
         Page not found
       </h1>
       <p>
-        This address may have changed. Return to Aislework or find your
+        This address may have changed. Return to Glimpse or find your
         private gallery.
       </p>
       <a className="studio-action" href="/" data-testid="notfound-home">
-        Back to Aislework ↗
+        Back to Glimpse ↗
       </a>
       <a
         className="studio-text-link"

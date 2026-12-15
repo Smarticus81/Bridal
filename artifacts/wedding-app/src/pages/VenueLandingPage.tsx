@@ -12,7 +12,7 @@ import {
   ScanLine,
   X,
 } from "lucide-react";
-import { AisleworkLogo } from "@/components/brand/AisleworkLogo";
+import { GlimpseLogo } from "@/components/brand/GlimpseLogo";
 import { shopSignupAvailable } from "@/lib/clerk";
 import { GuideChapters, guideAsset, lessons, timestamp } from "./GuideChapters";
 import "./retail.css";
@@ -36,7 +36,7 @@ function SalesHeader() {
       }}
     >
       <div className="aw-wrap header-inner">
-        <AisleworkLogo />
+        <GlimpseLogo />
         <nav
           id="sales-nav"
           aria-label="Product navigation"
@@ -97,7 +97,7 @@ function FittingPreview({ onWatch }: { onWatch: () => void }) {
             key={id}
             alt=""
             className={selected === index ? "is-active" : ""}
-            src={`/aislework/${id}.webp`}
+            src={`/glimpse/${id}.webp`}
             fetchPriority={index === 0 ? "high" : "low"}
           />
         ))}
@@ -194,7 +194,7 @@ function Walkthrough({ start, onClose }: { start: number; onClose: () => void })
           controls
           playsInline
           preload="metadata"
-          aria-label="Aislework virtual try-on training from shop setup to a confirmed fitting"
+          aria-label="Glimpse virtual try-on training from shop setup to a confirmed fitting"
           src={guideAsset("shop-walkthrough", "mp4")}
           poster={guideAsset("shop-walkthrough", "webp")}
         >
@@ -296,7 +296,7 @@ export default function VenueLandingPage() {
         <section className="aw-wrap shop-invite">
           <img
             loading="lazy"
-            src="/aislework/shop-floor.webp"
+            src="/glimpse/shop-floor.webp"
             alt="A stylist with a bride in a bridal boutique"
           />
           <div>
@@ -319,7 +319,7 @@ export default function VenueLandingPage() {
         </section>
       </main>
       <footer className="sales-footer aw-wrap">
-        <AisleworkLogo />
+        <GlimpseLogo />
         <nav aria-label="Footer">
           {shopSignupAvailable && <a href="/login">Shop sign-in</a>}
           <a href="/bride-guide">Bride guides</a>

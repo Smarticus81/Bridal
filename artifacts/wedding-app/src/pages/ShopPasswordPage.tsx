@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { ArrowRight, ArrowUpRight, Eye, EyeOff, Copy, Check } from "lucide-react";
 import { registerShop, signInShop, recoverShop } from "@workspace/api-client-react";
-import { AisleworkLogo } from "@/components/brand/AisleworkLogo";
+import { GlimpseLogo } from "@/components/brand/GlimpseLogo";
 import "./retail.css";
 
 function RecoveryKey({ value }: { value: string }) {
@@ -100,7 +100,7 @@ export function ShopPasswordPage({ register }: { register: boolean }) {
   return (
     <main className="shop-access">
       <div className="access-content">
-        <AisleworkLogo />
+        <GlimpseLogo />
         <div className="access-body shop-onboard">
           <p className="fine-label">For bridal shops</p>
           {key ? (
@@ -193,7 +193,7 @@ export function ShopPasswordPage({ register }: { register: boolean }) {
                 {error && <p role="alert">{error}</p>}
               </form>
               <a className="shop-switch" href={register ? "/login" : "/create-venue"}>
-                {register ? "Already have a shop? Sign in" : "New to Aislework? Create a shop"}
+                {register ? "Already have a shop? Sign in" : "New to Glimpse? Create a shop"}
               </a>
             </>
           )}
@@ -202,7 +202,7 @@ export function ShopPasswordPage({ register }: { register: boolean }) {
           Explore the sample shop <ArrowUpRight size={16} />
         </a>
       </div>
-      <img src="/aislework/celine.webp" alt="" />
+      <img src="/glimpse/celine.webp" alt="" />
     </main>
   );
 }

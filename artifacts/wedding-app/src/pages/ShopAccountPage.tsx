@@ -3,7 +3,7 @@ import { ShopPasswordPage } from "./ShopPasswordPage";
 import { useState, type FormEvent } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { sendShopLink, verifyShopLink } from "@workspace/api-client-react";
-import { AisleworkLogo } from "@/components/brand/AisleworkLogo";
+import { GlimpseLogo } from "@/components/brand/GlimpseLogo";
 import "./retail.css";
 
 export function ShopAccountPage({ register = false, token }: { register?: boolean; token?: string }) {
@@ -69,7 +69,7 @@ function ShopLinkPage({ register, token }: { register: boolean; token?: string }
   return (
     <main className="shop-access">
       <div className="access-content">
-        <AisleworkLogo />
+        <GlimpseLogo />
         <div className="access-body shop-onboard">
           <p className="fine-label">For bridal shops</p>
           {sent ? (
@@ -148,7 +148,7 @@ function ShopLinkPage({ register, token }: { register: boolean; token?: string }
               </form>
               {!token && (
                 <a className="shop-switch" href={register ? "/login" : "/create-venue"}>
-                  {register ? "Already have a shop? Sign in" : "New to Aislework? Create a shop"}
+                  {register ? "Already have a shop? Sign in" : "New to Glimpse? Create a shop"}
                 </a>
               )}
             </>
@@ -158,7 +158,7 @@ function ShopLinkPage({ register, token }: { register: boolean; token?: string }
           Explore the sample shop <ArrowUpRight size={16} />
         </a>
       </div>
-      <img src="/aislework/celine.webp" alt="" />
+      <img src="/glimpse/celine.webp" alt="" />
     </main>
   );
 }

@@ -1,4 +1,4 @@
-"""Record the built Aislework UI in a fully offline example shop."""
+"""Record the built Glimpse UI in a fully offline example shop."""
 
 from playwright.sync_api import sync_playwright
 from pathlib import Path
@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 import json, os
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = "https://aislework.example"
+BASE = "https://glimpse.example"
 STATIC = ROOT / "artifacts/wedding-app/dist/public"
 DEST = Path(os.getenv("GUIDE_BUILD", "qa-output/training"))
 SHOTS = DEST / "shots"
@@ -14,7 +14,7 @@ SHOTS.mkdir(exist_ok=True, parents=True)
 SRC = ROOT / "samples/tryon/results"
 person = ROOT / "samples/tryon/subject.jpg"
 satin = ROOT / "samples/tryon/gown-front.jpg"
-faye = STATIC / "aislework/faye.webp"
+faye = STATIC / "glimpse/faye.webp"
 shop = dict(id=1, name="Juniper Bridal", slug="juniper", plan="trial", creditsBalance=3)
 account = dict(organization=shop, venues=[shop])
 dress1 = dict(

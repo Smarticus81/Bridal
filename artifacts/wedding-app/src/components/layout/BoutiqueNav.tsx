@@ -1,5 +1,5 @@
 import { BookOpen, CreditCard, Inbox, Layers3 } from "lucide-react";
-import { AisleworkLogo } from "@/components/brand/AisleworkLogo";
+import { GlimpseLogo } from "@/components/brand/GlimpseLogo";
 const sections = [
   ["/catalog", "Gown catalog", Layers3],
   ["/lookbooks", "Lookbooks", BookOpen],
@@ -11,7 +11,7 @@ export function BoutiqueNav({ showBrand = true }: { showBrand?: boolean }) {
     <div className="workroom-nav">
       {showBrand && (
         <div className="workroom-brand">
-          <AisleworkLogo />
+          <GlimpseLogo />
           <span>Shop workspace</span>
         </div>
       )}

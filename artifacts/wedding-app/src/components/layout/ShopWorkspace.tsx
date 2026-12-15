@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ArrowUpRight, ChevronRight, Store } from "lucide-react";
-import { AisleworkLogo } from "@/components/brand/AisleworkLogo";
+import { GlimpseLogo } from "@/components/brand/GlimpseLogo";
 import { BoutiqueNav } from "./BoutiqueNav";
 
 export function ShopWorkspace({
@@ -13,7 +13,7 @@ export function ShopWorkspace({
   return (
     <div className="console">
       <header className="console-top">
-        <AisleworkLogo />
+        <GlimpseLogo />
         <span>Shop workspace</span>
         <a href="/dashboard">
           Account <ArrowUpRight size={14} />

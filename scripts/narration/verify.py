@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parents[2] / "artifacts/wedding-app"
-ASSETS = WEB / "public/aislework"
+ASSETS = WEB / "public/glimpse"
 LESSONS = json.loads((WEB / "src/pages/lessons.json").read_text())
 SOURCE = json.loads(Path(__file__).with_name("guides.json").read_text())
 
