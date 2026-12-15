@@ -61,7 +61,7 @@ export default function BrideGuidePage() {
   const copyMessage = useCopyMessage();
   useEffect(() => {
     const previous = document.title;
-    document.title = "Your virtual fitting guide | Aislework";
+    document.title = "Your virtual fitting guide | Glimpse";
     document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
     return () => {
       document.title = previous;
@@ -75,7 +75,7 @@ export default function BrideGuidePage() {
           <p className="studio-label">From your bridal boutique</p>
           <h1>Your virtual fitting guide</h1>
           <p>
-            Aislework is a virtual try-on service. See your shop’s gowns on your
+            Glimpse is a virtual try-on service. See your shop’s gowns on your
             own photo before you visit.
           </p>
           <button

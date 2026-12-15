@@ -1,4 +1,4 @@
-"""Record the Aislework scripts through Google's Gemini speech API into a working directory."""
+"""Record the Glimpse scripts through Google's Gemini speech API into a working directory."""
 
 import argparse
 import base64
@@ -17,7 +17,7 @@ GUIDES = json.loads(Path(__file__).with_name("guides.json").read_text())
 STYLE = (
     "Natural American English. A warm, experienced bridal stylist giving an easy step-by-step tutorial to {audience}. "
     "Read the text exactly as written at a measured 148 words per minute. Pause between paragraphs for the viewer to act. "
-    "Stress button names gently. Conversational, clear and confident. Pronounce Aislework as Isle-work, Faye as Fay, "
+    "Stress button names gently. Conversational, clear and confident. Pronounce Faye as Fay, "
     "Maya as MY-uh and Linden as LIN-den."
 )
 
@@ -108,7 +108,7 @@ def main():
     args.output.mkdir(exist_ok=True, parents=True)
     if args.guide == "audition":
         takes = [
-            ("audition", "Aislework is a virtual try-on service for bridal shops.")
+            ("audition", "Glimpse is a virtual try-on service for bridal shops.")
         ]
     else:
         takes = [

@@ -82,7 +82,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { AisleworkLogo } from "@/components/brand/AisleworkLogo";
+import { GlimpseLogo } from "@/components/brand/GlimpseLogo";
 
 const MIN_VENUE_PHOTOS = 1;
 const MIN_COUPLE_PHOTOS = 1;
@@ -479,7 +479,7 @@ function DashboardInner({ email, signOut }: { email?: string; signOut: () => Pro
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(coupleEmail.trim())) {
       toast({
         title: "Couple email required",
-        description: "This is where Aislework sends the finished gallery.",
+        description: "This is where Glimpse sends the finished gallery.",
         variant: "destructive",
       });
       return;
@@ -520,7 +520,7 @@ function DashboardInner({ email, signOut }: { email?: string; signOut: () => Pro
           onSuccess: () => {
             toast({
               title: "Gallery started",
-              description: "Aislework will email the couple when it is ready.",
+              description: "Glimpse will email the couple when it is ready.",
             });
             resetCoupleIntake();
             void dashboard.refetch();
@@ -622,7 +622,7 @@ function DashboardInner({ email, signOut }: { email?: string; signOut: () => Pro
       <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-4">
-            <AisleworkLogo />
+            <GlimpseLogo />
             <div className="hidden h-4 w-px bg-border sm:block"></div>
             <p className="mono-label hidden normal-case tracking-normal text-muted-foreground sm:block">
               {organization?.name ?? ""}
@@ -843,7 +843,7 @@ function DashboardInner({ email, signOut }: { email?: string; signOut: () => Pro
               <p className="mono-label mb-4 text-rose">002 — New couple</p>
               <h2 className="font-display text-2xl md:text-3xl font-medium tracking-tight text-foreground">Start a prospect gallery</h2>
               <p className="mt-3 text-base font-light leading-relaxed text-muted-foreground">
-                Add the couple's email and reference photos. Aislework creates a photoreal,
+                Add the couple's email and reference photos. Glimpse creates a photoreal,
                 venue-branded preview and emails their private link after generation.
               </p>
             </div>

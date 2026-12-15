@@ -2,17 +2,17 @@
   "shop-walkthrough": [
     {
       "id": "service",
-      "title": "What is Aislework?",
+      "title": "What is Glimpse?",
       "steps": [
         {
           "scene": "intro",
           "action": "Virtual bridal try-on",
-          "text": "Aislework is a virtual try-on service for bridal shops. A bride can see a preview of herself in a gown you carry, right from her phone."
+          "text": "Glimpse is a virtual try-on service for bridal shops. A bride can see a preview of herself in a gown you carry, right from her phone."
         },
         {
           "scene": "pair",
           "action": "Two photos, one preview",
-          "text": "You supply a photo of the dress. She supplies a photo of herself. Aislework uses artificial intelligence to put the two together."
+          "text": "You supply a photo of the dress. She supplies a photo of herself. Glimpse uses artificial intelligence to put the two together."
         },
         {
           "scene": "satin",
@@ -33,7 +33,7 @@
         {
           "scene": "home",
           "action": "Create shop",
-          "text": "On the Aislework home page, choose Create shop. Already have an account? Choose Sign in and use your existing login so you keep the same catalog."
+          "text": "On the Glimpse home page, choose Create shop. Already have an account? Choose Sign in and use your existing login so you keep the same catalog."
         },
         {
           "scene": "signup",
@@ -292,8 +292,8 @@
       "steps": [
         {
           "scene": "intro",
-          "action": "What is Aislework?",
-          "text": "Aislework is a virtual try-on service. It lets you preview a bridal gown on your own photo before you visit the shop."
+          "action": "What is Glimpse?",
+          "text": "Glimpse is a virtual try-on service. It lets you preview a bridal gown on your own photo before you visit the shop."
         },
         {
           "scene": "pair",
@@ -355,7 +355,7 @@
         {
           "scene": "progress",
           "action": "Wait for review",
-          "text": "Keep this page open while Aislework checks your photo and creates your look. To return later, open the private status page and save that link. We’ve shortened the wait here."
+          "text": "Keep this page open while Glimpse checks your photo and creates your look. To return later, open the private status page and save that link. We’ve shortened the wait here."
         }
       ]
     },
@@ -389,7 +389,7 @@
         {
           "scene": "first",
           "action": "Start from your preview",
-          "text": "Aislework lets you try on different gowns using the same photo. Start on your finished preview. This is Linden, the lace gown from our first guide."
+          "text": "Glimpse lets you try on different gowns using the same photo. Start on your finished preview. This is Linden, the lace gown from our first guide."
         },
         {
           "scene": "again",

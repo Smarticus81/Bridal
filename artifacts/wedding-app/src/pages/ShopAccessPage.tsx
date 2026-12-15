@@ -1,6 +1,6 @@
 import { useRequestShopAccess } from "@workspace/api-client-react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { AisleworkLogo } from "@/components/brand/AisleworkLogo";
+import { GlimpseLogo } from "@/components/brand/GlimpseLogo";
 import "./retail.css";
 
 export function ShopAccessPage({ fromSignIn = false }: { fromSignIn?: boolean }) {
@@ -11,7 +11,7 @@ export function ShopAccessPage({ fromSignIn = false }: { fromSignIn?: boolean })
   return (
     <main className="shop-access">
       <div className="access-content">
-        <AisleworkLogo />
+        <GlimpseLogo />
         <div className="access-body">
           <p className="fine-label">{plan ? plan + " plan" : "For bridal shops"}</p>
           {request.isSuccess ? (
@@ -74,10 +74,10 @@ export function ShopAccessPage({ fromSignIn = false }: { fromSignIn?: boolean })
           )}
         </div>
         <a className="access-demo" href={request.isSuccess ? "/" : "/demo"}>
-          {request.isSuccess ? "Back to Aislework" : "Explore the sample shop"} <ArrowUpRight size={16} />
+          {request.isSuccess ? "Back to Glimpse" : "Explore the sample shop"} <ArrowUpRight size={16} />
         </a>
       </div>
-      <img src="/aislework/celine.webp" alt="" />
+      <img src="/glimpse/celine.webp" alt="" />
     </main>
   );
 }

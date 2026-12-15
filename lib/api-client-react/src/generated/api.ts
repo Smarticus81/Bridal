@@ -829,7 +829,7 @@ export function useGetShopSession<
 }
 
 /**
- * @summary Request Aislework access for a bridal shop
+ * @summary Request Glimpse access for a bridal shop
  */
 export const getRequestShopAccessUrl = () => {
   return `/api/shop-access`;
@@ -892,7 +892,7 @@ export type RequestShopAccessMutationBody = BodyType<RequestShopAccessBody>;
 export type RequestShopAccessMutationError = ErrorType<void>;
 
 /**
- * @summary Request Aislework access for a bridal shop
+ * @summary Request Glimpse access for a bridal shop
  */
 export const useRequestShopAccess = <
   TError = ErrorType<void>,

@@ -15,7 +15,7 @@ import {
   Square,
   Store,
 } from "lucide-react";
-import { AisleworkLogo } from "@/components/brand/AisleworkLogo";
+import { GlimpseLogo } from "@/components/brand/GlimpseLogo";
 import { shopSignupAvailable } from "@/lib/clerk";
 import "./shop-demo.css";
 
@@ -64,7 +64,7 @@ const stations = [
     description: "Email Maya to arrange her appointment.",
   },
 ];
-const picture = (id: string) => "/aislework/" + id + ".webp";
+const picture = (id: string) => "/glimpse/" + id + ".webp";
 
 export default function ShopDemoPage() {
   const [step, setStep] = useState(0);
@@ -107,7 +107,7 @@ export default function ShopDemoPage() {
   return (
     <div className="sim">
       <header className="sim-top">
-        <AisleworkLogo />
+        <GlimpseLogo />
         <span className="sim-mode">
           <i /> Interactive demo
         </span>

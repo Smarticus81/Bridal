@@ -13,6 +13,7 @@ import { clerkDomainMismatch, clerkFrontendApiOrigin } from "./lib/clerkEnv.js";
 import router from "./routes";
 import { handleClerkWebhook, handleStripeWebhook } from "./routes/billing.js";
 import { logger } from "./lib/logger";
+import { getAppBaseUrl } from "./lib/appUrl.js";
 import { logStripeMissing } from "./lib/stripe.js";
 import { clerkEnabled, clerkPublishableKey } from "./lib/orgAuth.js";
 import { corsOptions, securityHeaders } from "./lib/httpSecurity.js";
@@ -158,7 +159,9 @@ function serveIndexHtml(res: Response, extraHeadHtml = ""): void {
   // it must always be revalidated — a cached stale shell means 404s on lazy
   // route chunks and a blank page.
   res.setHeader("Cache-Control", "no-cache");
-  res.type("html").send(headHtml ? html.replace("<head>", `<head>${headHtml}`) : html);
+  const publicImage = escapeHtml(new URL("/opengraph.jpg", getAppBaseUrl()).href);
+  const shell = html.replaceAll('content="/opengraph.jpg"', `content="${publicImage}"`);
+  res.type("html").send(shell.replace("<head>", `<head>${headHtml}`));
 }
 
 app.get("/v/:shareToken", async (req, res): Promise<void> => {
@@ -208,7 +211,7 @@ app.get("/v/:shareToken", async (req, res): Promise<void> => {
     const coupleName = session.coupleName || "A Beautiful Couple";
     const venueName = venue ? venue.name : "Their Dream Venue";
 
-    const title = `${coupleName}'s Aislework gallery`;
+    const title = `${coupleName}'s Glimpse gallery`;
     const description = `Explore a cinematic AI wedding gallery of ${coupleName} at ${venueName}.`;
 
     const metaTags = `
@@ -230,6 +233,13 @@ app.get("/v/:shareToken", async (req, res): Promise<void> => {
     serveIndexHtml(res);
   }
 });
+
+// Keep previously shared training videos and captions working at their original URLs.
+app.use("/aislework", express.static(path.join(frontendDist, "glimpse"), {
+  index: false,
+  redirect: false,
+  maxAge: "1h",
+}));
 
 app.get("/index.html", (_req, res) => serveIndexHtml(res));
 

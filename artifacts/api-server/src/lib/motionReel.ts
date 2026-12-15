@@ -36,7 +36,7 @@ export async function buildReelTitleCard(options: MotionReelBrandingOptions): Pr
       <path fill="#3e2b6c" d="M965 0h155L705 720H550zm250 0h155L955 720H800z"/>
       <path transform="translate(80 70) scale(1.7)" fill="#d3fa52" d="M0 28 15 2h9L9 28zm14 0L29 2h9L23 28zm12 0 6-10 6 10z"/>
       <g font-family="Arial, Helvetica, sans-serif" fill="#ffffff">
-        <text x="160" y="110" font-size="44" font-weight="bold" letter-spacing="-2">aislework</text>
+        <text x="160" y="110" font-size="44" font-weight="bold" letter-spacing="-2">Glimpse</text>
         <text x="80" y="380" font-size="23" letter-spacing="3" fill="#d3fa52">YOUR VENUE GALLERY</text>
         <text x="80" y="472" font-size="${Math.min(65, 1800 / Math.max(1, venueName.length))}" font-weight="bold">${safeVenueName}</text>
       </g>

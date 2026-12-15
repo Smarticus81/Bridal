@@ -1,4 +1,4 @@
-# Aislework production readiness
+# Glimpse production readiness
 
 Use this checklist before onboarding bridal shops.
 

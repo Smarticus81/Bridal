@@ -1,4 +1,4 @@
-# Aislework training films
+# Glimpse training films
 
 Edit the narration and step titles in `guides.json`. Each chapter is a separate voice take. The player, downloads, captions and chapter markers use the same script. The stock code is spelled out for speech and typeset as JB-014 in the player.
 
@@ -31,7 +31,7 @@ Inspect the images under `$GUIDE_BUILD/checks` and adjust the framing or shot or
 
 ```sh
 python scripts/narration/render.py
-cp "$GUIDE_BUILD"/renders/*.{mp4,webp,txt,vtt} artifacts/wedding-app/public/aislework/
+cp "$GUIDE_BUILD"/renders/*.{mp4,webp,txt,vtt} artifacts/wedding-app/public/glimpse/
 cp "$GUIDE_BUILD"/renders/lessons.json artifacts/wedding-app/src/pages/
 python scripts/narration/verify.py
 ```

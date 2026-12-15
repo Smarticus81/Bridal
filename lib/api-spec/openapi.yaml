@@ -300,7 +300,7 @@ paths:
   /shop-access:
     post:
       operationId: requestShopAccess
-      summary: Request Aislework access for a bridal shop
+      summary: Request Glimpse access for a bridal shop
       requestBody:
         required: true
         content:
