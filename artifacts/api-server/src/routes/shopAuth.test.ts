@@ -5,12 +5,14 @@ import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import Stripe from "stripe";
+import sharp from "sharp";
 import { PGlite } from "@electric-sql/pglite";
 
 test("verified onboarding, private catalog, fitting inbox and logout", async (t) => {
   const origin = "https://shop.example.invalid";
   Object.assign(process.env, {
     NODE_ENV: "production",
+    GLIMPSE_STARTER_GOWNS: "true",
     LOG_LEVEL: "silent",
     APP_BASE_URL: origin,
     SHOP_AUTH_PROVIDER: "email",
@@ -117,6 +119,9 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
   assert.equal(repeat.data.shopName, first.shopName);
   assert.equal((await mem.query("SELECT * FROM organizations")).rows.length, 1);
   assert.equal((await mem.query("SELECT * FROM venues")).rows.length, 1);
+  const firstSamples = (await request("/dresses", 200, repeat.cookie)).data.dresses;
+  const expectedSkus = ["GL-SAMPLE-01", "GL-SAMPLE-02"];
+  assert.deepEqual(firstSamples.map((d: { sku: string }) => d.sku).sort(), expectedSkus);
   const dress = await request("/dresses", 201, owner.cookie, { sku: "W-10", styleName: "Celine" });
   const look = {
     shopId: org.venues[0].id,
@@ -367,13 +372,19 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
     token: link,
     shopName: "Second Shop",
   });
-  for (const table of ["dresses", "lookbooks", "leads"]) {
+  const otherSamples = (await request("/dresses", 200, other.cookie)).data.dresses;
+  assert.deepEqual(otherSamples.map((d: { sku: string }) => d.sku).sort(), expectedSkus);
+  for (const sample of otherSamples) {
+    assert.ok(!firstSamples.some((d: { id: number }) => d.id === sample.id));
+    await request("/storage" + sample.frontImageObjectKey, 403, owner.cookie);
+  }
+  for (const table of ["lookbooks", "leads"]) {
     assert.deepEqual((await request("/" + table, 200, other.cookie)).data[table], []);
   }
   await request("/lookbooks", 400, other.cookie, look);
   const isolated = (await request("/retail/shop", 200, other.cookie, { action: "overview" })).data;
-  for (const field of ["clients", "leads", "inventory", "slots", "books"])
-    assert.deepEqual(isolated[field], []);
+  assert.deepEqual(isolated.inventory.map((item: { sku: string }) => item.sku).sort(), expectedSkus);
+  for (const field of ["clients", "leads", "slots", "books"]) assert.deepEqual(isolated[field], []);
   await request("/retail/shop", 404, other.cookie, {
     action: "editGown",
     dress: dress.data.id,
@@ -450,7 +461,55 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
   assert.notEqual(profile.organization.id, org.organization.id);
   assert.equal(profile.organization.creditsBalance, 5);
   assert.equal(profile.venues.length, 1);
-  assert.equal((await request("/dresses", 200, joined.cookie)).data.dresses.length, 0);
+  await t.test(
+    "a new shop can try both samples with real reference files and no catalog upload",
+    async () => {
+      const samples = (await request("/dresses", 200, joined.cookie)).data.dresses;
+      assert.deepEqual(samples.map((d: { sku: string }) => d.sku).sort(), expectedSkus);
+      const shopId = profile.venues[0].id;
+      const dressIds = [];
+      for (const sample of samples) {
+        assert.deepEqual(sample.shopIds, [shopId]);
+        assert.equal(sample.tryOnReady, true);
+        assert.equal(sample.designer, "Glimpse sample");
+        assert.equal(sample.priceCents, null);
+        assert.ok(sample.frontImageObjectKey.startsWith("/objects/starter-gowns/" + sample.id + "/"));
+        const route = "/storage" + sample.frontImageObjectKey;
+        await request(route, 403);
+        const response = await realFetch(base + route, { headers: { cookie: joined.cookie, origin } });
+        assert.equal(response.status, 200);
+        const metadata = await sharp(Buffer.from(await response.arrayBuffer())).metadata();
+        assert.equal(response.headers.get("content-type"), "image/" + metadata.format);
+        assert.ok(metadata.width! >= 500 && metadata.height! >= 1000);
+        dressIds.push(sample.id);
+      }
+      const { data: demo } = await request("/lookbooks", 201, joined.cookie, { ...look, shopId, dressIds });
+      const room = (await request("/try/" + demo.token, 200)).data;
+      assert.equal(room.usable, true);
+      assert.deepEqual(
+        room.dresses.map((d: { id: number }) => d.id),
+        dressIds,
+      );
+      for (const sample of room.dresses) {
+        const photo = await realFetch(base + "/storage" + sample.frontImageObjectKey);
+        assert.equal(photo.status, 200);
+        assert.ok((await photo.arrayBuffer()).byteLength > 8000);
+      }
+      assert.equal((await request("/org", 200, joined.cookie)).data.organization.creditsBalance, 5);
+      const toggle = {
+        action: "editGown",
+        dress: samples[0].id,
+        price: null,
+        silhouette: samples[0].silhouette,
+        neckline: samples[0].neckline,
+        fabric: samples[0].fabric,
+      };
+      await request("/retail/shop", 200, joined.cookie, { ...toggle, status: "discontinued" });
+      assert.equal((await request("/try/" + demo.token, 200)).data.dresses.length, 1);
+      await request("/retail/shop", 200, joined.cookie, { ...toggle, status: "special_order" });
+      assert.equal((await request("/try/" + demo.token, 200)).data.dresses.length, 2);
+    },
+  );
   assert.equal((await request("/shop/session", 200, joined.cookie)).data.email, workEmail);
   await request("/shop/register", 409, "", { ...registration, email: workEmail });
   assert.equal((await mem.query("SELECT * FROM organizations")).rows.length, 3);
@@ -481,6 +540,26 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
   await request("/org", 401, recovered.cookie);
   const open = await request("/shop/login", 204, "", { email: workEmail, password: reset.password });
   assert.equal((await request("/org", 200, open.cookie)).data.organization.id, profile.organization.id);
+  await t.test("new locations do not duplicate samples and the rollout can be paused", async () => {
+    const newLocation = { name: "Additional Boutique", slug: "additional-boutique", ownerEmail: workEmail };
+    const current = (await request("/dresses", 200, open.cookie)).data.dresses;
+    assert.equal(current.length, 2);
+    await request("/venues", 201, open.cookie, newLocation);
+    assert.deepEqual((await request("/dresses", 200, open.cookie)).data.dresses, current);
+
+    process.env.GLIMPSE_STARTER_GOWNS = "false";
+    const paused = await request("/shop/register", 200, "", {
+      ...registration,
+      email: "paused@example.invalid",
+    });
+    assert.deepEqual((await request("/dresses", 200, paused.cookie)).data.dresses, []);
+    const photo = await realFetch(base + "/storage" + current[0].frontImageObjectKey);
+    assert.equal(photo.status, 200);
+    await photo.arrayBuffer();
+    process.env.GLIMPSE_STARTER_GOWNS = "true";
+    await request("/venues", 201, paused.cookie, { ...newLocation, slug: "paused-boutique" });
+    assert.deepEqual((await request("/dresses", 200, paused.cookie)).data.dresses, []);
+  });
   process.env.SHOP_AUTH_PROVIDER = "email";
   process.env.RESEND_API_KEY = "re_fixture";
   process.env.EMAIL_FROM = "studio@example.invalid";

@@ -1,3 +1,4 @@
+import { isStarterGown, SampleAvailability, StarterGowns } from "../retail/StarterGowns";
 import { Bulk, GownEditor } from "../retail/Inventory";
 import { Setup } from "../retail/Sales";
 import { ShopWorkspace } from "@/components/layout/ShopWorkspace";
@@ -84,6 +85,10 @@ function CatalogContent() {
   const [status, setStatus] = useState<(typeof STATUSES)[number]>("in_stock");
 
   const dresses = dressesQuery.data?.dresses ?? [];
+  const ownGowns = dresses.filter((dress) => !isStarterGown(dress));
+  const ownReady = ownGowns.filter((d) => d.tryOnReady && d.status !== "discontinued").length;
+  const samples = dresses.filter((d) => isStarterGown(d) && d.tryOnReady && d.status !== "discontinued");
+  const sampleShop = orgQuery.data?.venues.find((shop) => samples.some((d) => d.shopIds.includes(shop.id)));
   const notReady = dresses.filter((d) => !d.tryOnReady).length;
 
   const submit = (event: React.FormEvent) => {
@@ -123,11 +128,12 @@ function CatalogContent() {
             )}
           </p>
         </div>
-        {!shortlist.length && dresses.length > notReady && (
+        {!shortlist.length && ownReady > 0 && (
           <p className="text-sm text-muted-foreground">Select a gown to start a lookbook.</p>
         )}
       </header>
-      {!hasFilters && <Setup ready={dresses.length - notReady} total={dresses.length} />}
+      {!hasFilters && !ownReady && sampleShop && <StarterGowns samples={samples} shopId={sampleShop.id} />}
+      {!hasFilters && <Setup ready={ownReady} total={ownGowns.length} />}
       <Bulk slug={shopSlug} />
 
       <div className="mb-6 flex flex-wrap items-center gap-3">
@@ -276,43 +282,56 @@ function CatalogContent() {
               <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
                 {dress.sku}
                 {dress.sizeRange ? ` · ${dress.sizeRange}` : ""}
-                {` · ${dress.status.replace("_", " ")}`}
+                {isStarterGown(dress)
+                  ? dress.status === "discontinued"
+                    ? " · Hidden sample"
+                    : " · Sample gown"
+                  : ` · ${dress.status.replace("_", " ")}`}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2 px-4 pb-4">
-              <select
-                className="min-w-0 flex-1 rounded border border-input bg-card p-2 text-xs"
-                aria-label={`Reference angle for ${dress.styleName}`}
-                value={views[dress.id] ?? (dress.tryOnReady ? "detail" : "front")}
-                onChange={(e) => setViews({ ...views, [dress.id]: e.target.value as DressMediaCoverage })}
-              >
-                <option value="front">Full-length front</option>
-                <option value="back">Full-length back</option>
-                <option value="detail">Lace / neckline</option>
-                <option value="fabric">Fabric close-up</option>
-                <option value="on_model">On model</option>
-              </select>
-              <label className="relative cursor-pointer rounded border border-input px-2 py-2 text-xs has-[:focus-visible]:ring-2">
-                {uploadingId === dress.id ? "Uploading…" : "Add photo"}
-                <input
-                  aria-label={`Upload reference for ${dress.styleName}`}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                  disabled={!shopSlug || uploadingId !== null}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = "";
-                    void uploadView(
-                      dress.id,
-                      file,
-                      views[dress.id] ?? (dress.tryOnReady ? "detail" : "front"),
-                    );
-                  }}
-                />
-              </label>
-            </div>
-            <GownEditor d={dress} />
+            {isStarterGown(dress) ? (
+              <SampleAvailability
+                dress={dress}
+                onHide={() => setShortlist((ids) => ids.filter((id) => id !== dress.id))}
+              />
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center gap-2 px-4 pb-4">
+                  <select
+                    className="min-w-0 flex-1 rounded border border-input bg-card p-2 text-xs"
+                    aria-label={`Reference angle for ${dress.styleName}`}
+                    value={views[dress.id] ?? (dress.tryOnReady ? "detail" : "front")}
+                    onChange={(e) => setViews({ ...views, [dress.id]: e.target.value as DressMediaCoverage })}
+                  >
+                    <option value="front">Full-length front</option>
+                    <option value="back">Full-length back</option>
+                    <option value="detail">Lace / neckline</option>
+                    <option value="fabric">Fabric close-up</option>
+                    <option value="on_model">On model</option>
+                  </select>
+                  <label className="relative cursor-pointer rounded border border-input px-2 py-2 text-xs has-[:focus-visible]:ring-2">
+                    {uploadingId === dress.id ? "Uploading…" : "Add photo"}
+                    <input
+                      aria-label={`Upload reference for ${dress.styleName}`}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                      disabled={!shopSlug || uploadingId !== null}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        void uploadView(
+                          dress.id,
+                          file,
+                          views[dress.id] ?? (dress.tryOnReady ? "detail" : "front"),
+                        );
+                      }}
+                    />
+                  </label>
+                </div>
+                <GownEditor d={dress} />
+              </>
+            )}
           </li>
         ))}
       </ul>

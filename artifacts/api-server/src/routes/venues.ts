@@ -9,6 +9,7 @@ import {
   organizationsTable,
   uploadIntentsTable,
 } from "@workspace/db";
+import { seedStarterGowns } from "../lib/starterGowns.js";
 import { estimateSessionCostUsd } from "../lib/cost.js";
 import {
   CreateVenueBody,
@@ -266,29 +267,37 @@ router.post("/venues", async (req, res): Promise<void> => {
 
   let venue;
   try {
-    const [createdVenue] = await db
-      .insert(venuesTable)
-      .values({
-        organizationId: ctx.org.id,
-        name: trimmedName,
-        slug: internalSlug,
-        tagline: tagline ?? null,
-        description: description ?? null,
-        ownerEmail: normalizedOwnerEmail,
-        contactEmail: normalizedContactEmail ?? null,
-        contactPhone: normalizeNullableText(contactPhone) ?? null,
-        websiteUrl: normalizedWebsiteUrl ?? null,
-        bookingUrl: normalizedBookingUrl ?? null,
-        // Billing lives on the organization; venue-level plan/credits stay zeroed.
-        plan: "trial",
-        creditsBalance: 0,
-      })
-      .returning();
+    venue = await db.transaction(async (tx) => {
+      // Serialize concurrent first-location requests for the same retailer.
+      await tx.select({ id: organizationsTable.id }).from(organizationsTable)
+        .where(eq(organizationsTable.id, ctx.org.id)).for("update");
+      const [existing] = await tx.select({ id: venuesTable.id }).from(venuesTable)
+        .where(eq(venuesTable.organizationId, ctx.org.id)).limit(1);
+      const [createdVenue] = await tx
+        .insert(venuesTable)
+        .values({
+          organizationId: ctx.org.id,
+          name: trimmedName,
+          slug: internalSlug,
+          tagline: tagline ?? null,
+          description: description ?? null,
+          ownerEmail: normalizedOwnerEmail,
+          contactEmail: normalizedContactEmail ?? null,
+          contactPhone: normalizeNullableText(contactPhone) ?? null,
+          websiteUrl: normalizedWebsiteUrl ?? null,
+          bookingUrl: normalizedBookingUrl ?? null,
+          // Billing lives on the organization; venue-level plan/credits stay zeroed.
+          plan: "trial",
+          creditsBalance: 0,
+        })
+        .returning();
 
-    if (!createdVenue) {
-      throw new Error("Failed to create venue.");
-    }
-    venue = createdVenue;
+      if (!createdVenue) {
+        throw new Error("Failed to create venue.");
+      }
+      if (!existing) await seedStarterGowns(tx, ctx.org.id, createdVenue.id);
+      return createdVenue;
+    });
   } catch (err) {
     const pgError = err instanceof Error ? (err.cause as { code?: string; detail?: string; message?: string }) : null;
     logger.error({ err, pgCode: pgError?.code, pgDetail: pgError?.detail, pgMessage: pgError?.message }, "Failed to insert venue");
