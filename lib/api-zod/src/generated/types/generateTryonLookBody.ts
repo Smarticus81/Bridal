@@ -8,6 +8,8 @@
 
 export interface GenerateTryonLookBody {
   dressId: number;
+  /** @pattern ^[a-f0-9]{64}$ */
+  roomKey?: string;
   /** Object key of the bride's uploaded, gated photo. */
   bridePhotoObjectKey: string;
   brideEmail: string;

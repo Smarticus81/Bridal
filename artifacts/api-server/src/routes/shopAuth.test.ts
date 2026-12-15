@@ -28,9 +28,7 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
   t.after(() => mem.close());
   const script = fileURLToPath(new URL("../../../../scripts/shop-schema.cjs", import.meta.url));
   const migration = execFileSync(process.execPath, [script], { encoding: "utf8" });
-  await mem.exec(
-    "CREATE ROLE anon; CREATE ROLE authenticated; CREATE TABLE public.organizations (id int);",
-  );
+  await mem.exec("CREATE ROLE anon; CREATE ROLE authenticated; CREATE TABLE public.organizations (id int);");
   const credentials = readFileSync(
     new URL("../../../../supabase/shop-credentials.sql", import.meta.url),
     "utf8",
@@ -53,9 +51,14 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
   const realFetch = globalThis.fetch;
   let link = "";
   let rejectDelivery = false;
+  const reminders: string[] = [];
   t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     assert.equal(String(url), "https://api.resend.com/emails");
     const html = JSON.parse(String(init.body)).html;
+    if (html.includes(origin + "/preferences#")) {
+      reminders.push(JSON.parse(String(init.body)).subject);
+      return Response.json({ id: "fixture" });
+    }
     assert.ok(html.includes(origin + "/login#verify="));
     link = html.match(/#verify=([\w-]{43})/)[1];
     return rejectDelivery
@@ -132,7 +135,7 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
       email: "in-store@example.invalid",
       shareToken: "synthetic-private-fitting",
     };
-    const session = await mem.query<{id: number}>(
+    const session = await mem.query<{ id: number }>(
       "INSERT INTO couple_sessions (venue_id,status,style_id,couple_email,share_token) VALUES ($1,'processing',$2,$3,$4) RETURNING id",
       [look.shopId, "dress:" + dress.data.id, fitting.email, fitting.shareToken],
     );
@@ -160,33 +163,203 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
     await request("/leads", 400, "", fitting);
     await mem.query("UPDATE lookbooks SET status='revoked' WHERE id=$1", [second.data.id]);
     await request("/leads", 404, "", { lookbookToken: second.data.token, email: fitting.email });
-    await mem.query("UPDATE lookbooks SET status='active', expires_at=now()-interval '1 day' WHERE id=$1", [second.data.id]);
+    await mem.query("UPDATE lookbooks SET status='active', expires_at=now()-interval '1 day' WHERE id=$1", [
+      second.data.id,
+    ]);
     await request("/leads", 404, "", { lookbookToken: second.data.token, email: fitting.email });
   });
 
-  await t.test("expired photo cleanup preserves claimed and fresh uploads and retries storage failures", async () => {
-    const { deleteExpiredUpload } = await import("../lib/expireUpload.js");
-    const create = async (key: string, expires: Date, consumed: Date | null) => {
-      const inserted = await mem.query<{ id: number }>(
-        "INSERT INTO upload_intents (object_key, venue_id, purpose, original_name, content_type, size_bytes, expires_at, consumed_at) VALUES ($1,$2,'couple','photo.jpg','image/jpeg',1024,$3,$4) RETURNING id",
-        [key, look.shopId, expires, consumed],
+  await t.test(
+    "retail platform isolates rooms, protects polls, books one bride and attributes a sale",
+    async () => {
+      const { hash } = await import("../retail/common.js");
+      const shop = async (body: object, status = 200) =>
+        (await request("/retail/shop", status, owner.cookie, body)).data;
+      const catalog = (await request("/lookbooks", 201, owner.cookie, { ...look, purpose: "open_catalog" }))
+        .data;
+      await request("/retail/shop", 401, "", { action: "overview" });
+      await request("/retail/shop", 403, owner.cookie, { action: "overview" }, "https://untrusted.invalid");
+      await shop({
+        action: "store",
+        book: catalog.id,
+        shop: look.shopId,
+        follow: true,
+        address: "Market Street",
+        delay: 24,
+      });
+      assert.equal((await request("/retail/store/" + org.venues[0].slug, 200)).data.token, catalog.token);
+      const open = { token: catalog.token, owner: "a".repeat(64) };
+      const command = async (input: object, status = 200) =>
+        (await request("/retail/room", status, "", { ...open, ...input })).data;
+      await command({ action: "open", source: "social" });
+      await command({
+        action: "save",
+        preferences: { shape: "Fitted", neckline: "", fabric: "", budget: 2000 },
+        stylist: false,
+        follow: true,
+      });
+      const roomId = (
+        await mem.query<{ id: number }>("select id from retail_rooms where owner_hash=$1", [hash(open.owner)])
+      ).rows[0]!.id;
+      const fixture = async (room: number, token: string) => {
+        const id = (
+          await mem.query<{ id: number }>(
+            "insert into couple_sessions(venue_id,status,style_id,couple_email,share_token) values($1,'ready',$2,'synthetic@example.invalid',$3) returning id",
+            [look.shopId, "dress:" + dress.data.id, token],
+          )
+        ).rows[0]!.id;
+        await mem.query("insert into generated_assets(session_id,object_key)values($1,$2)", [
+          id,
+          "/objects/synthetic-" + id + ".jpg",
+        ]);
+        await mem.query(
+          "insert into consent_records(session_id,lookbook_id,subject_email,affirmative,retention_expires_at) values($1,$2,'synthetic@example.invalid',true,now()+interval '1 day')",
+          [id, catalog.id],
+        );
+        await mem.query("insert into retail_looks(room_id,session_id,dress_id)values($1,$2,$3)", [
+          room,
+          id,
+          dress.data.id,
+        ]);
+        return id;
+      };
+      const session = await fixture(roomId, "f".repeat(40));
+      assert.equal((await shop({ action: "overview" })).clients.length, 0);
+      const me = await command({
+        action: "save",
+        preferences: { shape: "Fitted", neckline: "", fabric: "", budget: 1500 },
+        stylist: true,
+        follow: true,
+      });
+      assert.equal(me.looks[0].id, session);
+      await request("/try/looks/" + "f".repeat(40) + "/forget", 403, "", {});
+      const { deliverDue } = await import("../retail/delivery.js");
+      await deliverDue();
+      await deliverDue();
+      assert.deepEqual(reminders, ["Confirm your fitting reminder"]);
+      const subscriptionKey = (
+        await mem.query<{ unsubscribe_key: string }>("select unsubscribe_key from retail_rooms where id=$1", [
+          roomId,
+        ])
+      ).rows[0]!.unsubscribe_key;
+      await request("/retail/subscription", 200, "", { action: "confirm", key: subscriptionKey });
+      await deliverDue();
+      assert.equal(reminders.length, 1);
+      await mem.query("update retail_outbox set due_at=now() where purpose='reminder' and room_id=$1", [
+        roomId,
+      ]);
+      await deliverDue();
+      await deliverDue();
+      assert.deepEqual(reminders, ["Confirm your fitting reminder", "Revisit your bridal collection"]);
+      const other = "b".repeat(64);
+      assert.equal((await command({ action: "open", owner: other })).looks.length, 0);
+      await command({ action: "rank", owner: other, sessions: [session] }, 409);
+      await command({ action: "rank", sessions: [session] });
+      const { poll } = await command({ action: "share", enabled: true });
+      const vote = { poll, voter: "d".repeat(64), action: "vote", love: true, session };
+      for (let i = 0; i < 2; i++) {
+        const response = await request("/retail/ballot", 200, "", vote);
+        assert.equal(response.data.looks[0].votes, 1);
+        assert.ok(!JSON.stringify(response.data).includes("token"));
+      }
+      await command({ action: "share", enabled: false });
+      await request("/retail/ballot", 404, "", vote);
+      await command({ action: "request", session, owner: other }, 404);
+      await command({ action: "request", session });
+      assert.equal((await command({ action: "request", session })).looks[0].requested, true);
+      const slot = {
+        action: "slot",
+        shop: look.shopId,
+        minutes: 60,
+        count: 2,
+        starts: new Date(Date.now() + 86400000).toISOString(),
+      };
+      await shop(slot);
+      await shop(slot, 409);
+      const booking = {
+        action: "book",
+        slot: (await command({ action: "open" })).slots[0].id,
+        name: "Alice",
+        session,
+      };
+      await command({ ...booking, owner: other }, 404);
+      await command(booking);
+      await command(booking, 409);
+      const otherId = (
+        await mem.query<{ id: number }>("select id from retail_rooms where owner_hash=$1", [hash(other)])
+      ).rows[0]!.id;
+      const session2 = await fixture(otherId, "g".repeat(40));
+      await command({ ...booking, owner: other, session: session2 }, 409);
+      await command({ action: "cancel", owner: other, slot: booking.slot }, 404);
+      await command({ action: "cancel", slot: booking.slot });
+      await command(booking);
+      const overview = await shop({ action: "overview" });
+      assert.equal(overview.clients.length, 1);
+      assert.deepEqual(overview.clients[0].styles, ["Celine"]);
+      assert.equal(overview.clients[0].votes, 1);
+      assert.equal(overview.slots[0].email, "synthetic@example.invalid");
+      const lead = overview.slots[0].lead;
+      const body = {
+        action: "deal",
+        lead,
+        stage: "won",
+        product: dress.data.id,
+        amount: 177700,
+        notes: "In store",
+      };
+      await shop({ ...body, product: 210000 }, 404);
+      await shop(body);
+      await shop(body);
+      const sales = await shop({ action: "overview" });
+      assert.equal(sales.leads.filter((l: { stage: string }) => l.stage === "won").length, 1);
+      assert.equal(sales.leads[0].amount, 177700);
+      const sub = (
+        await mem.query<{ unsubscribe_key: string }>("select unsubscribe_key from retail_rooms where id=$1", [
+          roomId,
+        ])
+      ).rows[0]!.unsubscribe_key;
+      await request("/retail/subscription", 200, "", { action: "confirm", key: sub });
+      await request("/retail/subscription", 200, "", { action: "stop", key: sub });
+      assert.equal((await command({ action: "open" })).follow, false);
+      await shop({ action: "revoke", book: catalog.id });
+      await command({ action: "open" }, 404);
+      await request("/retail/store/" + org.venues[0].slug, 404);
+    },
+  );
+
+  await t.test(
+    "expired photo cleanup preserves claimed and fresh uploads and retries storage failures",
+    async () => {
+      const { deleteExpiredUpload } = await import("../lib/expireUpload.js");
+      const create = async (key: string, expires: Date, consumed: Date | null) => {
+        const inserted = await mem.query<{ id: number }>(
+          "INSERT INTO upload_intents (object_key, venue_id, purpose, original_name, content_type, size_bytes, expires_at, consumed_at) VALUES ($1,$2,'couple','photo.jpg','image/jpeg',1024,$3,$4) RETURNING id",
+          [key, look.shopId, expires, consumed],
+        );
+        return inserted.rows[0]!.id;
+      };
+      const past = new Date(Date.now() - 300000);
+      const expired = await create("expired", past, null);
+      const claimed = await create("claimed", past, new Date());
+      const fresh = await create("fresh", new Date(Date.now() + 300000), null);
+      const removed: string[] = [];
+      const remove = async (key: string) => {
+        removed.push(key);
+      };
+      assert.equal(await deleteExpiredUpload(claimed, remove), false);
+      assert.equal(await deleteExpiredUpload(fresh, remove), false);
+      await assert.rejects(
+        deleteExpiredUpload(expired, async () => {
+          throw new Error("offline");
+        }),
+        /offline/,
       );
-      return inserted.rows[0]!.id;
-    };
-    const past = new Date(Date.now() - 300000);
-    const expired = await create("expired", past, null);
-    const claimed = await create("claimed", past, new Date());
-    const fresh = await create("fresh", new Date(Date.now() + 300000), null);
-    const removed: string[] = [];
-    const remove = async (key: string) => { removed.push(key); };
-    assert.equal(await deleteExpiredUpload(claimed, remove), false);
-    assert.equal(await deleteExpiredUpload(fresh, remove), false);
-    await assert.rejects(deleteExpiredUpload(expired, async () => { throw new Error("offline"); }), /offline/);
-    assert.equal(await deleteExpiredUpload(expired, remove), true);
-    assert.equal(await deleteExpiredUpload(expired, remove), false);
-    assert.deepEqual(removed, ["expired"]);
-    assert.equal((await mem.query("SELECT id FROM upload_intents")).rows.length, 2);
-  });
+      assert.equal(await deleteExpiredUpload(expired, remove), true);
+      assert.equal(await deleteExpiredUpload(expired, remove), false);
+      assert.deepEqual(removed, ["expired"]);
+      assert.equal((await mem.query("SELECT id FROM upload_intents")).rows.length, 2);
+    },
+  );
 
   const otherIntent = await request("/shop/link", 204, "", { email: "second@example.invalid" });
   await request("/shop/verify", 409, otherIntent.cookie, { token: link });
@@ -198,6 +371,18 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
     assert.deepEqual((await request("/" + table, 200, other.cookie)).data[table], []);
   }
   await request("/lookbooks", 400, other.cookie, look);
+  const isolated = (await request("/retail/shop", 200, other.cookie, { action: "overview" })).data;
+  for (const field of ["clients", "leads", "inventory", "slots", "books"])
+    assert.deepEqual(isolated[field], []);
+  await request("/retail/shop", 404, other.cookie, {
+    action: "editGown",
+    dress: dress.data.id,
+    price: 0,
+    status: "discontinued",
+    silhouette: "",
+    neckline: "",
+    fabric: "",
+  });
   // Signed webhook delivery is independent of the Checkout API key. Test the
   // raw-body verification and the actual unique ledger index with a retry.
   await request("/org/billing/checkout", 503, owner.cookie, { product: "credit_pack" });

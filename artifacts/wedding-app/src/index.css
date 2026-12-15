@@ -637,3 +637,5 @@ input[type=checkbox] { accent-color: var(--violet); }
 .bride-help span,.guide-share p{color:#6c5e54}
 .guide-share{background:white;border:1px solid var(--rule);border-left:3px solid var(--violet);padding:18px 20px;margin-top:24px}
 .guide-share h2{font-weight:700}.guide-share p{font-size:.86rem;margin:5px 0 12px}.guide-share>div{display:flex;gap:16px;flex-wrap:wrap;font-size:.84rem}
+.aw-logo svg[data-identity=full] { width: clamp(128px, 12vw, 182px); height: auto; }
+.aw-logo svg[data-identity=mark] {width:auto;height:1.15em}

@@ -1,9 +1,12 @@
-import { BookOpen, CreditCard, Inbox, Layers3 } from "lucide-react";
+import { ChartNoAxesCombined, CalendarDays, Store, BookOpen, CreditCard, Inbox, Layers3 } from "lucide-react";
 import { GlimpseLogo } from "@/components/brand/GlimpseLogo";
 const sections = [
+  ["/sales", "Sales overview", ChartNoAxesCombined],
   ["/catalog", "Gown catalog", Layers3],
   ["/lookbooks", "Lookbooks", BookOpen],
   ["/leads", "Fitting requests", Inbox],
+  ["/calendar", "Calendar", CalendarDays],
+  ["/storefront", "Storefront", Store],
   ["/dashboard", "Account & billing", CreditCard],
 ] as const;
 export function BoutiqueNav({ showBrand = true }: { showBrand?: boolean }) {

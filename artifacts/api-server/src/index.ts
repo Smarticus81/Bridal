@@ -1,4 +1,5 @@
 import "./loadEnv.js";
+import { deliverDue } from "./retail/delivery";
 import app from "./app";
 import { logger } from "./lib/logger";
 import {
@@ -210,4 +211,5 @@ app.listen(port, (err) => {
   setInterval(() => void cleanupExpiredOwnerAuth(), 15 * 60_000).unref();
   startSessionWorker();
   startRetentionPurgeSweeper();
+  setInterval(() => void deliverDue().catch(() => logger.error("Reminder delivery unavailable")), 60_000).unref();
 });

@@ -18,11 +18,7 @@ import {
 import { requireOrg, requireOwnerMutationOrigin } from "../lib/orgAuth.js";
 import { dressCoverageStatus } from "../lib/dressCoverage.js";
 import { filterDresses } from "../lib/dressFilters.js";
-import {
-  mimeTypeFromObjectPath,
-  ObjectNotFoundError,
-  ObjectStorageService,
-} from "../lib/objectStorage.js";
+import { mimeTypeFromObjectPath, ObjectNotFoundError, ObjectStorageService } from "../lib/objectStorage.js";
 import { assertReferenceImageQuality, MIN_REFERENCE_EDGE_PX } from "../lib/referenceImageQuality.js";
 
 const objectStorageService = new ObjectStorageService();
@@ -117,7 +113,11 @@ router.get("/dresses", async (req, res): Promise<void> => {
   const ids = rows.map((row) => row.id);
   const media = ids.length
     ? await db
-        .select({ dressId: dressMediaTable.dressId, coverage: dressMediaTable.coverage, objectKey: dressMediaTable.objectKey })
+        .select({
+          dressId: dressMediaTable.dressId,
+          coverage: dressMediaTable.coverage,
+          objectKey: dressMediaTable.objectKey,
+        })
         .from(dressMediaTable)
         .where(inArray(dressMediaTable.dressId, ids))
         .orderBy(dressMediaTable.id)
@@ -134,7 +134,7 @@ router.get("/dresses", async (req, res): Promise<void> => {
     const views = coverageByDress.get(row.id) ?? [];
     return {
       ...toDressResponse(row, dressCoverageStatus(views).tryOnReady),
-      frontImageObjectKey: views.find(view => view.coverage === "front")?.objectKey ?? null,
+      frontImageObjectKey: views.find((view) => view.coverage === "front")?.objectKey ?? null,
     };
   });
 
@@ -219,25 +219,40 @@ router.post("/dresses/import", async (req, res): Promise<void> => {
     return;
   }
 
+  if (
+    parsed.data.rows.length > 150 ||
+    parsed.data.rows.length === 0 ||
+    new Set(parsed.data.rows.map((r) => r.sku.trim().toLowerCase())).size !== parsed.data.rows.length ||
+    parsed.data.rows.some(
+      (r) =>
+        !r.sku.trim() ||
+        !r.styleName.trim() ||
+        r.sku.length > 120 ||
+        r.styleName.length > 200 ||
+        (r.priceCents != null &&
+          (!Number.isSafeInteger(r.priceCents) || r.priceCents < 0 || r.priceCents > 100000000)),
+    )
+  ) {
+    res.status(400).json({ error: "Use 1–150 unique SKUs, valid prices and non-empty style names." });
+    return;
+  }
   // Rows already passed schema validation (sku + styleName required, status enum),
   // so every row is a valid candidate; the CSV path is where invalid rows arise.
   const mapped: MappedRows = {
-    valid: parsed.data.rows.map(
-      (row): DressRowInput => ({
-        sku: row.sku,
-        styleName: row.styleName,
-        designer: row.designer ?? null,
-        silhouette: row.silhouette ?? null,
-        neckline: row.neckline ?? null,
-        sleeve: row.sleeve ?? null,
-        trainLength: row.trainLength ?? null,
-        fabric: row.fabric ?? null,
-        color: row.color ?? null,
-        sizeRange: row.sizeRange ?? null,
-        priceCents: row.priceCents ?? null,
-        status: row.status ?? "in_stock",
-      }),
-    ),
+    valid: parsed.data.rows.map((row): DressRowInput => ({
+      sku: row.sku,
+      styleName: row.styleName,
+      designer: row.designer ?? null,
+      silhouette: row.silhouette ?? null,
+      neckline: row.neckline ?? null,
+      sleeve: row.sleeve ?? null,
+      trainLength: row.trainLength ?? null,
+      fabric: row.fabric ?? null,
+      color: row.color ?? null,
+      sizeRange: row.sizeRange ?? null,
+      priceCents: row.priceCents ?? null,
+      status: row.status ?? "in_stock",
+    })),
     invalid: [],
   };
 
@@ -313,7 +328,10 @@ router.post("/dresses/import", async (req, res): Promise<void> => {
           .where(
             and(
               eq(dressesTable.organizationId, ctx.org.id),
-              inArray(dressesTable.id, diff.archive.map((d) => d.id)),
+              inArray(
+                dressesTable.id,
+                diff.archive.map((d) => d.id),
+              ),
             ),
           );
       }

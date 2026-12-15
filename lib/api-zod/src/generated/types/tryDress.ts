@@ -12,6 +12,8 @@ export interface TryDress {
   designer?: string | null;
   silhouette?: string | null;
   neckline?: string | null;
+  fabric?: string | null;
+  priceCents?: number | null;
   /** Object key of the dress's front reference image, if present. */
   frontImageObjectKey?: string | null;
 }

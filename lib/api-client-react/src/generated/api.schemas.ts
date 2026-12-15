@@ -671,6 +671,8 @@ export interface TryDress {
   designer?: string | null;
   silhouette?: string | null;
   neckline?: string | null;
+  fabric?: string | null;
+  priceCents?: number | null;
   /** Object key of the dress's front reference image, if present. */
   frontImageObjectKey?: string | null;
 }
@@ -798,6 +800,8 @@ export interface DressMediaResponse {
 
 export interface GenerateTryonLookBody {
   dressId: number;
+  /** @pattern ^[a-f0-9]{64}$ */
+  roomKey?: string;
   /** Object key of the bride's uploaded, gated photo. */
   bridePhotoObjectKey: string;
   brideEmail: string;
@@ -822,6 +826,84 @@ export interface ForgetLookResponse {
   /** True once the bride's try-on imagery is removed (or was already gone). */
   deleted: boolean;
 }
+
+export type RetailShopBodyAction =
+  (typeof RetailShopBodyAction)[keyof typeof RetailShopBodyAction];
+
+export const RetailShopBodyAction = {
+  overview: "overview",
+  store: "store",
+  slot: "slot",
+  removeSlot: "removeSlot",
+  release: "release",
+  deal: "deal",
+  usage: "usage",
+  invite: "invite",
+  tags: "tags",
+  editGown: "editGown",
+  revoke: "revoke",
+} as const;
+
+export type RetailShopBody = {
+  action: RetailShopBodyAction;
+  [key: string]: unknown;
+};
+
+export type RetailShop200 = { [key: string]: unknown };
+
+export type RetailRoomBodyAction =
+  (typeof RetailRoomBodyAction)[keyof typeof RetailRoomBodyAction];
+
+export const RetailRoomBodyAction = {
+  open: "open",
+  save: "save",
+  rank: "rank",
+  share: "share",
+  request: "request",
+  book: "book",
+  cancel: "cancel",
+} as const;
+
+export type RetailRoomBody = {
+  action: RetailRoomBodyAction;
+  [key: string]: unknown;
+};
+
+export type RetailRoom200 = { [key: string]: unknown };
+
+export type RetailBallotBodyAction =
+  (typeof RetailBallotBodyAction)[keyof typeof RetailBallotBodyAction];
+
+export const RetailBallotBodyAction = {
+  read: "read",
+  vote: "vote",
+} as const;
+
+export type RetailBallotBody = {
+  action: RetailBallotBodyAction;
+  [key: string]: unknown;
+};
+
+export type RetailBallot200 = { [key: string]: unknown };
+
+export type RetailSubscriptionBodyAction =
+  (typeof RetailSubscriptionBodyAction)[keyof typeof RetailSubscriptionBodyAction];
+
+export const RetailSubscriptionBodyAction = {
+  confirm: "confirm",
+  stop: "stop",
+} as const;
+
+export type RetailSubscriptionBody = {
+  action: RetailSubscriptionBodyAction;
+  [key: string]: unknown;
+};
+
+export type RetailSubscription200 = { [key: string]: unknown };
+
+export type RetailStore200 = {
+  token: string;
+};
 
 export type RegisterShopBody = {
   /**

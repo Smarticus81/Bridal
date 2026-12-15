@@ -91,6 +91,12 @@ def fixture(r):
         return reply({}, 401)
     if p == "shop/session":
         return reply(dict(shopName=shop["name"], email="studio@example.com", id=1))
+    if p == "retail/shop":
+        return reply(dict(stores=[shop], slots=[], books=books, clients=[],
+                          leads=[dict(leads[0], stage="requested", shop=1, book=1,
+                                      created=leads[0]["createdAt"], dress=2, notes="")]))
+    if p == "retail/room":
+        return reply(dict(looks=[], slots=[], preferences={}, stylist=False, follow=False))
     if p == "org":
         return reply(account)
     if p.endswith("dashboard"):
@@ -248,7 +254,7 @@ def shopflow():
     page.add_style_tag(
         content="li[data-state=open], [role=region][aria-label*=Notifications] {visibility:hidden!important}"
     )
-    shot("catalog", see("Add a gown"), 0.98)
+    shot("catalog", loc(".catalog-add summary"), 0.98, scroll=loc("#sku"))
     loc("#sku").fill("JB-014")
     shot("sku", loc("#sku"), 0.54)
     loc("#style").fill("Linden")
@@ -259,9 +265,9 @@ def shopflow():
     shot("empty", see("Front photo needed"), 0.76, scroll=loc(".stock-list"))
     ref = loc(".stock-list select").first
     shot("front", ref, 0.55, True, scroll=ref)
-    add = loc(".stock-list label").last
+    add = loc(".stock-list label").filter(has_text="Add photo").first
     shot("addphoto", add, 0.56, True)
-    loc("input[type=file]").first.set_input_files(satin)
+    loc(".stock-list input[type=file]").first.set_input_files(satin)
     cb = loc('[aria-label="Select Linden"]')
     cb.wait_for()
     shot("ready", cb, 0.77, scroll=loc(".stock-list"))
@@ -298,9 +304,9 @@ def shopflow():
     copy.click()
     shot(
         "links",
-        loc("section li button").first,
+        loc("section li button").filter(has_text="Copy invitation").first,
         0.77,
-        scroll=loc("section li button").first,
+        scroll=loc("section li button").filter(has_text="Copy invitation").first,
     )
     go("/dashboard")
     shot(
@@ -312,8 +318,9 @@ def shopflow():
     )
     go("/leads")
     shot("leadsnav", loc('a[href="/leads"]'), 0.88, True)
-    shot("inbox", loc(".shop-inbox li"), 0.84)
-    shot("reply", loc(".shop-inbox a"), 0.71, True)
+    shot("inbox", loc(".gr-record summary"), 0.84)
+    loc(".gr-record summary").first.click()
+    shot("reply", loc(".gr-record a").first, 0.71, True, scroll=loc(".gr-record a").first)
     page.close()
 
 
@@ -341,7 +348,7 @@ def brideflow():
     upload()
     email = loc("#bride-email")
     shot("email", email, 0.74, scroll=email)
-    cb = loc("input[type=checkbox]").first
+    cb = loc("form:has(#bride-email) input[type=checkbox]").first
     shot("details", email, 0.82)
     shot("consent", cb, 0.66, True, scroll=cb)
     cb.check()

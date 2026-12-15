@@ -1,15 +1,7 @@
-import { and, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
-import {
-  db,
-  consentRecordsTable,
-  generatedAssetsTable,
-  coupleMediaTable,
-} from "@workspace/db";
+import { and, sql, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
+import { db, consentRecordsTable, generatedAssetsTable, coupleMediaTable } from "@workspace/db";
 import type { SessionRetentionRecord } from "./retentionPurge.js";
-import {
-  runRetentionPurge,
-  type RetentionPurgeDeps,
-} from "./retentionPurgeExecutor.js";
+import { runRetentionPurge, type RetentionPurgeDeps } from "./retentionPurgeExecutor.js";
 import { logger } from "./logger.js";
 import { ObjectStorageService } from "./objectStorage.js";
 
@@ -85,9 +77,7 @@ async function loadDueRecords(now: Date, limit: number): Promise<SessionRetentio
     )
     .limit(limit);
 
-  const sessionIds = due
-    .map((row) => row.sessionId)
-    .filter((id): id is number => id != null);
+  const sessionIds = due.map((row) => row.sessionId).filter((id): id is number => id != null);
   if (sessionIds.length === 0) return [];
 
   const derived = await db
@@ -127,11 +117,19 @@ export async function finalizeSessionsPurge(
 ): Promise<void> {
   if (sessionIds.length === 0) return;
   await db.transaction(async (tx) => {
+    await tx.execute(
+      sql`update retail_looks set shared=false,position=null where session_id=any(${sql.param(sessionIds)}::int[])`,
+    );
+    await tx.execute(sql`delete from retail_votes where session_id=any(${sql.param(sessionIds)}::int[])`);
     await tx.delete(generatedAssetsTable).where(inArray(generatedAssetsTable.sessionId, sessionIds));
     await tx.delete(coupleMediaTable).where(inArray(coupleMediaTable.sessionId, sessionIds));
     await tx
       .update(consentRecordsTable)
-      .set(opts.markRevoked ? { fingerprint: null, purgedAt: now, revokedAt: now } : { fingerprint: null, purgedAt: now })
+      .set(
+        opts.markRevoked
+          ? { fingerprint: null, purgedAt: now, revokedAt: now }
+          : { fingerprint: null, purgedAt: now },
+      )
       .where(inArray(consentRecordsTable.sessionId, sessionIds));
   });
 }

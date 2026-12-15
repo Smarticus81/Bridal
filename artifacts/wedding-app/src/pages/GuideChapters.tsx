@@ -6,7 +6,7 @@ export { lessons };
 export type Lesson = keyof typeof lessons;
 
 export function guideAsset(id: Lesson, extension: string) {
-  return `/glimpse/${id}.${extension}?edition=glimpse-1`;
+  return `/glimpse/${id}.${extension}?edition=glimpse-retail-2`;
 }
 
 export function timestamp(at: number) {

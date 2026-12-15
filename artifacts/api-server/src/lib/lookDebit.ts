@@ -2,6 +2,7 @@
 export const LOOK_CREDIT_COST = 1;
 
 export interface LookDebitInput {
+  carry?: boolean;
   creditsUsed: number;
   orgCreditsBalance: number;
 }
@@ -11,7 +12,7 @@ export type LookDebitDecision =
   | { ok: false; reason: "insufficient_org_credits" };
 
 export function decideLookDebit(input: LookDebitInput): LookDebitDecision {
-  if (input.orgCreditsBalance < LOOK_CREDIT_COST) {
+  if (!input.carry && input.orgCreditsBalance < LOOK_CREDIT_COST) {
     return { ok: false, reason: "insufficient_org_credits" };
   }
   return {

@@ -1,3 +1,5 @@
+import { Closet, useCloset, type ClosetState } from "../retail/Closet";
+import { score, empty, money } from "../retail/data";
 import { StudioMasthead } from "@/components/layout/StudioPage";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -26,8 +28,7 @@ import { useUpload } from "@workspace/object-storage-web";
 
 // Kept as a literal so the exact required string ships in the bundle and is
 // assertable by smoke:security.
-const VISUALIZATION_DISCLAIMER =
-  "Visualization only — not a representation of fit, size, or exact fabric.";
+const VISUALIZATION_DISCLAIMER = "Visualization only — not a representation of fit, size, or exact fabric.";
 
 const UNUSABLE_MESSAGE: Record<string, string> = {
   expired: "This lookbook has expired. Ask your shop for a fresh link.",
@@ -60,17 +61,29 @@ function BrideLookbook({ token }: { token: string }) {
     },
   });
 
+  const closet = useCloset(token, !!query.data?.usable);
+  const prefs = { ...empty, ...closet.query.data?.preferences };
   const storageKey = `bridal:job:${token}`;
-  const [lastJob, setLastJob] = useState(() => { try { return sessionStorage.getItem(storageKey) || ""; } catch { return ""; } });
+  const [lastJob, setLastJob] = useState(() => {
+    try {
+      return sessionStorage.getItem(storageKey) || "";
+    } catch {
+      return "";
+    }
+  });
   const remember = (shareToken: string) => {
     setLastJob(shareToken);
-    try { sessionStorage.setItem(storageKey, shareToken); } catch { /* Private browsing */ }
+    try {
+      sessionStorage.setItem(storageKey, shareToken);
+    } catch {
+      /* Private browsing */
+    }
   };
   const [activeDress, setActiveDress] = useState<TryDress | null>(null);
 
   return (
     <main className="fitting-house min-h-screen bg-background text-foreground">
-      <StudioMasthead section="Private fitting"/>
+      <StudioMasthead section="Private fitting" />
       <div className="mx-auto max-w-4xl px-5 py-7">
         {query.isLoading && <p className="text-muted-foreground">Loading your lookbook…</p>}
 
@@ -85,67 +98,81 @@ function BrideLookbook({ token }: { token: string }) {
 
         {query.data && (
           <>
-            <header className="invitation-heading"><div>
-              <p className="text-sm uppercase tracking-widest text-muted-foreground">
-                {query.data.shopName}
-              </p>
-              <h1 className="mt-3 font-display text-5xl leading-tight">Your private fitting.</h1>
-              {query.data.usable ? (
-                <p className="mt-2 text-muted-foreground">
-                  Choose a gown to see it on you.
+            <header className="invitation-heading">
+              <div>
+                <p className="text-sm uppercase tracking-widest text-muted-foreground">
+                  {query.data.shopName}
                 </p>
-              ) : (
-                <p className="mt-2 text-amber-100">
-                  {UNUSABLE_MESSAGE[query.data.reason ?? ""] ??
-                    "This lookbook is no longer available."}
-                </p>
-              )}
+                <h1 className="mt-3 font-display text-5xl leading-tight">Your private fitting.</h1>
+                {query.data.usable ? (
+                  <p className="mt-2 text-muted-foreground">Choose a gown to see it on you.</p>
+                ) : (
+                  <p className="mt-2 text-amber-100">
+                    {UNUSABLE_MESSAGE[query.data.reason ?? ""] ?? "This lookbook is no longer available."}
+                  </p>
+                )}
               </div>
-              <div className="invitation-count"><strong>{query.data.dresses.length}</strong><span>{query.data.dresses.length === 1 ? "selected gown" : "selected gowns"}</span></div>
+              <div className="invitation-count">
+                <strong>{query.data.dresses.length}</strong>
+                <span>{query.data.dresses.length === 1 ? "selected gown" : "selected gowns"}</span>
+              </div>
             </header>
 
-            <p className="bride-help"><a href="/bride-guide" target="_blank" rel="noreferrer">Watch the guides ↗</a> <span>Photo tips and fitting requests.</span></p>
-            {lastJob && <a className="mb-8 inline-block rounded-none border border-neutral-600 px-5 py-3 text-sm" href={`/look/${lastJob}`}>Open your latest fitting →</a>}
+            <p className="bride-help">
+              <a href="/bride-guide" target="_blank" rel="noreferrer">
+                Watch the guides ↗
+              </a>{" "}
+              <span>Photo tips and fitting requests.</span>
+            </p>
+            {lastJob && (
+              <a
+                className="mb-8 inline-block rounded-none border border-neutral-600 px-5 py-3 text-sm"
+                href={`/look/${lastJob}`}
+              >
+                Open your latest fitting →
+              </a>
+            )}
+            {query.data.usable && <Closet closet={closet} token={token} />}
             <section className="invitation-rail grid grid-cols-2 gap-4 md:gap-6 lg:grid-cols-3">
-              {query.data.dresses.map((dress) => (
-                <article key={dress.id} className="group">
-                  <button
-                    type="button"
-                    disabled={!query.data.usable || !dress.frontImageObjectKey}
-                    onClick={() => setActiveDress(dress)}
-                    className="block w-full overflow-hidden rounded-sm bg-card text-left ring-1 ring-border transition hover:ring-neutral-600 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    <div className="aspect-[2/3] w-full overflow-hidden bg-[#f1eae2]">
-                      {dress.frontImageObjectKey ? (
-                        <img
-                          src={storageImageUrl(dress.frontImageObjectKey)}
-                          alt={dress.styleName}
-                          className="h-full w-full object-contain transition duration-500 group-hover:scale-[1.02]"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-                          <span className="font-serif text-lg">{dress.styleName}</span>
-                        </div>
-                      )}
-                    </div>
-                    <div className="p-3">
-                      <h2 className="font-serif text-xl">{dress.styleName}</h2>
-                      <p className="mt-1 font-mono text-xs uppercase tracking-wider text-muted-foreground">
-                        {dressLine(dress) || " "}
-                      </p>
-                      {query.data.usable && (
-                        <p className="mt-3 text-sm text-muted-foreground transition group-hover:underline">
-                          See it on you →
+              {[...query.data.dresses]
+                .sort((a, b) => score(b, prefs) - score(a, prefs))
+                .map((dress) => (
+                  <article key={dress.id} className="group">
+                    <button
+                      type="button"
+                      disabled={!query.data.usable || !dress.frontImageObjectKey || !closet.query.data}
+                      onClick={() => setActiveDress(dress)}
+                      className="block w-full overflow-hidden rounded-sm bg-card text-left ring-1 ring-border transition hover:ring-neutral-600 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      <div className="aspect-[2/3] w-full overflow-hidden bg-[#f1eae2]">
+                        {dress.frontImageObjectKey ? (
+                          <img
+                            src={storageImageUrl(dress.frontImageObjectKey)}
+                            alt={dress.styleName}
+                            className="h-full w-full object-contain transition duration-500 group-hover:scale-[1.02]"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+                            <span className="font-serif text-lg">{dress.styleName}</span>
+                          </div>
+                        )}
+                      </div>
+                      <div className="p-3">
+                        <h2 className="font-serif text-xl">{dress.styleName}</h2>
+                        <p className="mt-1 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                          {dressLine(dress) || " "}
                         </p>
-                      )}
-                    </div>
-                  </button>
-                </article>
-              ))}
+                        {query.data.usable && (
+                          <p className="mt-3 text-sm text-muted-foreground transition group-hover:underline">
+                            See it on you →
+                          </p>
+                        )}
+                      </div>
+                    </button>
+                  </article>
+                ))}
               {query.data.dresses.length === 0 && (
-                <p className="text-muted-foreground">
-                  Your shop hasn't added dresses to this lookbook yet.
-                </p>
+                <p className="text-muted-foreground">Your shop hasn't added dresses to this lookbook yet.</p>
               )}
             </section>
 
@@ -160,6 +187,7 @@ function BrideLookbook({ token }: { token: string }) {
         {activeDress && query.data && (
           <TryOnPanel
             key={activeDress.id}
+            closet={closet}
             draft={draft}
             setDraft={setDraft}
             token={token}
@@ -167,7 +195,10 @@ function BrideLookbook({ token }: { token: string }) {
             shopSlug={query.data.shopSlug}
             uploadToken={query.data.uploadToken}
             remember={remember}
-            onClose={() => setActiveDress(null)}
+            onClose={() => {
+              setActiveDress(null);
+              void closet.query.refetch();
+            }}
           />
         )}
       </AnimatePresence>
@@ -178,6 +209,7 @@ function BrideLookbook({ token }: { token: string }) {
 type TryOnStep = "form" | "generating" | "done" | "error";
 
 function TryOnPanel({
+  closet,
   draft,
   setDraft,
   token,
@@ -187,6 +219,7 @@ function TryOnPanel({
   remember,
   onClose,
 }: {
+  closet: ClosetState;
   draft: PhotoDraft;
   setDraft: React.Dispatch<React.SetStateAction<PhotoDraft>>;
   token: string;
@@ -214,8 +247,9 @@ function TryOnPanel({
   const busy = useRef(false);
   const job = useGetSessionByToken(jobToken, {
     query: {
-      queryKey: getGetSessionByTokenQueryKey(jobToken), enabled: Boolean(jobToken),
-      refetchInterval: q => ["ready", "failed"].includes(q.state.data?.status ?? "") ? false : 3000,
+      queryKey: getGetSessionByTokenQueryKey(jobToken),
+      enabled: Boolean(jobToken),
+      refetchInterval: (q) => (["ready", "failed"].includes(q.state.data?.status ?? "") ? false : 3000),
     },
   });
   useEffect(() => {
@@ -226,11 +260,17 @@ function TryOnPanel({
       setStep("error");
     }
     if (data.status === "ready" && data.generatedAssets[0]) {
-      setResult({ shareToken: jobToken, objectKey: data.generatedAssets[0].objectKey, disclaimer: VISUALIZATION_DISCLAIMER, consultantReview: false });
+      setResult({
+        shareToken: jobToken,
+        objectKey: data.generatedAssets[0].objectKey,
+        disclaimer: VISUALIZATION_DISCLAIMER,
+        consultantReview: false,
+      });
+      void closet.query.refetch();
       setStep("done");
     }
   }, [job.data, jobToken]);
-  const forget = useForgetTryonLook();
+  const forget = useForgetTryonLook({ request: { headers: { "X-Glimpse-Room": closet.owner } } });
   const [forgotten, setForgotten] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
 
@@ -278,12 +318,14 @@ function TryOnPanel({
       const accepted = await startJob.mutateAsync({
         lookbookToken: token,
         data: {
+          roomKey: closet.owner,
           dressId: dress.id,
           bridePhotoObjectKey: uploaded.objectPath,
           brideEmail: email.trim(),
           consent: true,
         },
       });
+      void closet.query.refetch();
       remember(accepted.shareToken);
       setJobToken(accepted.shareToken);
       void queryClient.invalidateQueries({ queryKey: getGetLookbookByTokenQueryKey(token) });
@@ -304,7 +346,9 @@ function TryOnPanel({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      onClick={() => { if (step !== "generating" || jobToken) onClose(); }}
+      onClick={() => {
+        if (step !== "generating" || jobToken) onClose();
+      }}
     >
       <motion.div
         className="max-h-[94dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-card p-6 ring-1 ring-border sm:rounded-sm"
@@ -335,16 +379,30 @@ function TryOnPanel({
         {(step === "form" || step === "generating") && (
           <form onSubmit={submit} className="space-y-5">
             <div>
-              <label htmlFor="bride-photo" className="mb-2 block text-sm text-muted-foreground">Your full-length photo</label>
+              <label htmlFor="bride-photo" className="mb-2 block text-sm text-muted-foreground">
+                Your full-length photo
+              </label>
               <label className="flex flex-wrap items-center gap-2 text-sm cursor-pointer has-[:focus-visible]:ring-2">
-                <span className="bg-primary px-3 py-2 text-primary-foreground">{file ? "Change photo" : "Choose photo"}</span>
+                <span className="bg-primary px-3 py-2 text-primary-foreground">
+                  {file ? "Change photo" : "Choose photo"}
+                </span>
                 <span>{file ? file.name : "JPG, PNG, or WebP"}</span>
-                <input id="bride-photo" type="file" className="sr-only" aria-label="Your full-length photo"
-                  accept="image/jpeg,image/png,image/webp" disabled={step === "generating"}
-                  onChange={(e) => { const photo = e.target.files?.[0]; if (photo) setDraft(prev => ({ ...prev, file: photo })); }} />
+                <input
+                  id="bride-photo"
+                  type="file"
+                  className="sr-only"
+                  aria-label="Your full-length photo"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={step === "generating"}
+                  onChange={(e) => {
+                    const photo = e.target.files?.[0];
+                    if (photo) setDraft((prev) => ({ ...prev, file: photo }));
+                  }}
+                />
               </label>
               <p className="mt-2 text-xs text-muted-foreground">
-                Stand alone in even light, facing the camera with your arms clear of your waist. Include your head and feet.
+                Stand alone in even light, facing the camera with your arms clear of your waist. Include your
+                head and feet.
               </p>
             </div>
 
@@ -358,7 +416,10 @@ function TryOnPanel({
                 required
                 value={email}
                 disabled={step === "generating"}
-                onChange={(e) => { const value = e.target.value; setDraft(prev => ({ ...prev, email: value })); }}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setDraft((prev) => ({ ...prev, email: value }));
+                }}
                 placeholder="you@example.com"
                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-neutral-400 focus:outline-none"
               />
@@ -373,8 +434,8 @@ function TryOnPanel({
                 className="mt-1"
               />
               <span>
-                I consent to my photo being used to generate this try-on visualization. I understand
-                it is a visualization only.
+                I consent to my photo being used to generate this try-on visualization. I understand it is a
+                visualization only.
               </span>
             </label>
 
@@ -390,7 +451,15 @@ function TryOnPanel({
                 : "See it on you"}
             </button>
 
-            {jobToken && <p role="status" className="text-sm text-muted-foreground">Your fitting is in progress. <a className="underline" href={`/look/${jobToken}`}>Open its private status page</a> to come back later.</p>}
+            {jobToken && (
+              <p role="status" className="text-sm text-muted-foreground">
+                Your fitting is in progress.{" "}
+                <a className="underline" href={`/look/${jobToken}`}>
+                  Open its private status page
+                </a>{" "}
+                to come back later.
+              </p>
+            )}
             <p className="text-center text-xs text-muted-foreground">{VISUALIZATION_DISCLAIMER}</p>
           </form>
         )}
@@ -440,7 +509,7 @@ function TryOnPanel({
               type="button"
               disabled={lead.isPending || forget.isPending}
               onClick={() => {
-                if (jobToken) setDraft(previous => ({ ...previous, file: null }));
+                if (jobToken) setDraft((previous) => ({ ...previous, file: null }));
                 setJobToken("");
                 setStep("form");
               }}
@@ -453,16 +522,46 @@ function TryOnPanel({
 
         {!forgotten && jobToken && (step === "done" || step === "error") && (
           <div className="mt-4 space-y-2 border-t border-input pt-4">
+            {result && (
+              <button
+                type="button"
+                className="gr-room-action"
+                onClick={() => {
+                  onClose();
+                  setTimeout(
+                    () => document.querySelector(".gr-room")?.scrollIntoView({ behavior: "smooth" }),
+                    150,
+                  );
+                }}
+              >
+                {closet.query.data?.slots.length
+                  ? "Book a time or compare looks"
+                  : "Open dressing room & favorites"}
+              </button>
+            )}
             <div className="text-center">
               <p role="status" className="text-sm text-muted-foreground">
-                {lead.isSuccess ? "Your stylist has your email and gown choice." : <>Ask your stylist to email you about trying {dress.styleName} in store.</>}
+                {lead.isSuccess ? (
+                  "Your stylist has your email and gown choice."
+                ) : (
+                  <>Ask your stylist to email you about trying {dress.styleName} in store.</>
+                )}
               </p>
-              <button type="button" disabled={lead.isPending || lead.isSuccess || forget.isPending}
-                onClick={() => lead.mutate({ data: { lookbookToken: token, email: email.trim(), shareToken: jobToken } })}
-                className="mt-2 w-full rounded-sm bg-primary py-3 text-sm font-medium text-primary-foreground disabled:opacity-80">
+              <button
+                type="button"
+                disabled={lead.isPending || lead.isSuccess || forget.isPending}
+                onClick={() =>
+                  lead.mutate({ data: { lookbookToken: token, email: email.trim(), shareToken: jobToken } })
+                }
+                className="mt-2 w-full rounded-sm bg-primary py-3 text-sm font-medium text-primary-foreground disabled:opacity-80"
+              >
                 {lead.isSuccess ? "Fitting request sent" : lead.isPending ? "Sending…" : "Request a fitting"}
               </button>
-              {lead.isError && <p role="alert" className="text-sm">Your request could not be sent. Please try again.</p>}
+              {lead.isError && (
+                <p role="alert" className="text-sm">
+                  Your request could not be sent. Please try again.
+                </p>
+              )}
             </div>
             {result && (
               <>
@@ -490,7 +589,11 @@ function TryOnPanel({
             >
               {forget.isPending ? "Deleting…" : result ? "Delete my try-on and photo" : "Delete my photo"}
             </button>
-            {forget.isError && <p role="alert" className="text-sm">Your photo could not be deleted. Please try again.</p>}
+            {forget.isError && (
+              <p role="alert" className="text-sm">
+                Your photo could not be deleted. Please try again.
+              </p>
+            )}
           </div>
         )}
       </motion.div>

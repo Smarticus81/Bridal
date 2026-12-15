@@ -22,6 +22,145 @@ tags:
       is Stripe at the organization level (subscriptions + credit packs), with
       credits granted by the Stripe webhook. One organization owns many venues.
 paths:
+  /retail/shop:
+    post:
+      operationId: retailShop
+      summary: Glimpse shop operations
+      description: Dispatch a validated shop command. See retail route schemas for per-action fields.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [overview, store, slot, removeSlot, release, deal, usage, invite, tags, editGown, revoke]
+              additionalProperties: true
+      responses:
+        "200":
+          description: Successful shop operation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        default:
+          description: Invalid input, insufficient privileges or unavailable resource
+  /retail/room:
+    post:
+      operationId: retailRoom
+      summary: Glimpse room operations
+      description: Dispatch a validated room command. See retail route schemas for per-action fields.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [open, save, rank, share, request, book, cancel]
+              additionalProperties: true
+      responses:
+        "200":
+          description: Successful room operation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        default:
+          description: Invalid input, insufficient privileges or unavailable resource
+  /retail/ballot:
+    post:
+      operationId: retailBallot
+      summary: Glimpse ballot operations
+      description: Dispatch a validated ballot command. See retail route schemas for per-action fields.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [read, vote]
+              additionalProperties: true
+      responses:
+        "200":
+          description: Successful ballot operation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        default:
+          description: Invalid input, insufficient privileges or unavailable resource
+  /retail/subscription:
+    post:
+      operationId: retailSubscription
+      summary: Glimpse subscription operations
+      description: Dispatch a validated subscription command. See retail route schemas for per-action fields.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [confirm, stop]
+              additionalProperties: true
+      responses:
+        "200":
+          description: Successful subscription operation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        default:
+          description: Invalid input, insufficient privileges or unavailable resource
+  /retail/store/{slug}:
+    get:
+      operationId: retailStore
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Currently published collection
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token]
+                properties:
+                  token: { type: string }
+        "404":
+          description: No active collection
+  /retail/photo/{key}/{sessionId}:
+    get:
+      operationId: retailPhoto
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string } }
+        - { name: sessionId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Revocable shortlist preview
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        "404":
+          description: Image unavailable
   /healthz:
     get:
       operationId: healthCheck
@@ -2629,6 +2768,8 @@ components:
         neckline:
           type: string
           nullable: true
+        fabric: { type: string, nullable: true }
+        priceCents: { type: integer, nullable: true }
         frontImageObjectKey:
           type: string
           nullable: true
@@ -2833,6 +2974,9 @@ components:
       properties:
         dressId:
           type: integer
+        roomKey:
+          type: string
+          pattern: "^[a-f0-9]{64}$"
         bridePhotoObjectKey:
           type: string
           description: Object key of the bride's uploaded, gated photo.

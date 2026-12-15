@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { ne, and, desc, eq, inArray } from "drizzle-orm";
 import {
   db,
   dressesTable,
@@ -131,11 +131,7 @@ router.get("/try/:lookbookToken", async (req, res): Promise<void> => {
     return;
   }
 
-  const [lookbook] = await db
-    .select()
-    .from(lookbooksTable)
-    .where(eq(lookbooksTable.token, token))
-    .limit(1);
+  const [lookbook] = await db.select().from(lookbooksTable).where(eq(lookbooksTable.token, token)).limit(1);
   if (!lookbook) {
     res.status(404).json({ error: "This link isn't valid." });
     return;
@@ -156,11 +152,19 @@ router.get("/try/:lookbookToken", async (req, res): Promise<void> => {
       designer: dressesTable.designer,
       silhouette: dressesTable.silhouette,
       neckline: dressesTable.neckline,
+      fabric: dressesTable.fabric,
+      priceCents: dressesTable.priceCents,
       displayOrder: lookbookDressesTable.displayOrder,
     })
     .from(lookbookDressesTable)
     .innerJoin(dressesTable, eq(lookbookDressesTable.dressId, dressesTable.id))
-    .where(eq(lookbookDressesTable.lookbookId, lookbook.id))
+    .where(
+      and(
+        eq(lookbookDressesTable.lookbookId, lookbook.id),
+        ne(dressesTable.status, "discontinued"),
+        eq(dressesTable.organizationId, lookbook.organizationId),
+      ),
+    )
     .orderBy(lookbookDressesTable.displayOrder);
 
   const dressIds = dressRows.map((row) => row.id);
@@ -186,12 +190,14 @@ router.get("/try/:lookbookToken", async (req, res): Promise<void> => {
     shopSlug,
     uploadToken: usability.usable && shopSlug ? createCoupleUploadToken(shopSlug) : "",
     disclaimer: VISUALIZATION_DISCLAIMER,
-    dresses: dressRows.map((row) => ({
+    dresses: (usability.usable ? dressRows : []).map((row) => ({
       id: row.id,
       styleName: row.styleName,
       designer: row.designer,
       silhouette: row.silhouette,
       neckline: row.neckline,
+      fabric: row.fabric,
+      priceCents: row.priceCents,
       frontImageObjectKey: frontByDress.get(row.id) ?? null,
     })),
   });

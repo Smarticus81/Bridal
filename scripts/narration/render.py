@@ -23,11 +23,11 @@ pics = {
     "Preview": ROOT / "samples/tryon/results/satin.jpg",
     "Result": ROOT / "samples/tryon/results/faye.jpg",
 }
-ink = "#2b1e19"
+ink = "#34152b"
 sand = "#f8f1e7"
 muted = "#dbcbbc"
 accent = "#f9ba79"
-line = "#795b47"
+line = "#83586f"
 border = "#db8951"
 FPS = 24
 cv2.setNumThreads(1)
@@ -55,16 +55,9 @@ def font(size, style="body"):
 
 @lru_cache(None)
 def mark():
-    src = (WEB / "src/components/brand/GlimpseLogo.tsx").read_text()
-    svg = (
-        re.search(r"<svg.*?</svg>", src, re.S)[0]
-        .replace("strokeWidth", "stroke-width")
-        .replace("currentColor", sand)
-    )
+    svg = (WEB / "public/glimpse/signature.svg").read_text().replace("#34152b", sand)
     return Image.open(
-        io.BytesIO(
-            cairosvg.svg2png(bytestring=svg.encode(), output_width=62, output_height=51)
-        )
+        io.BytesIO(cairosvg.svg2png(bytestring=svg.encode(), output_width=270))
     ).convert("RGBA")
 
 
@@ -386,7 +379,6 @@ def slide(ch, step, i, count, j, total, key):
     draw = ImageDraw.Draw(canvas)
     icon = mark()
     canvas.paste(icon, (45, 43), icon)
-    write(117, 41, "Glimpse", 39, "display")
     scene = step["scene"]
     if vertical:
         label(666, 56, f"CHAPTER   {i+1:02} / {count:02}", 23)

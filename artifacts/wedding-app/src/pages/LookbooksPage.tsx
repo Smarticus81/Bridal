@@ -1,3 +1,5 @@
+import { Invite } from "../retail/Invite";
+import { useCommand, useOverview } from "../retail/data";
 import { ShopWorkspace } from "@/components/layout/ShopWorkspace";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -24,6 +26,11 @@ const PURPOSES = [
 
 function LookbooksContent() {
   const { toast } = useToast();
+  const query = new URLSearchParams(location.search);
+  const [name, setName] = useState("");
+  const [createdId, setCreatedId] = useState(0);
+  const overview = useOverview();
+  const revoke = useCommand();
   const queryClient = useQueryClient();
   const orgQuery = useGetOrganization();
   const dressesQuery = useListDresses(undefined, { query: { queryKey: getListDressesQueryKey() } });
@@ -31,12 +38,16 @@ function LookbooksContent() {
   const createLookbook = useCreateLookbook();
 
   const shops = orgQuery.data?.venues ?? [];
-  const dresses = (dressesQuery.data?.dresses ?? []).filter((d) => d.tryOnReady);
+  const dresses = (dressesQuery.data?.dresses ?? []).filter(
+    (d) => d.tryOnReady && d.status !== "discontinued",
+  );
   const lookbooks = lookbooksQuery.data?.lookbooks ?? [];
 
-  const [shopId, setShopId] = useState<number | "">("");
-  const [purpose, setPurpose] = useState<(typeof PURPOSES)[number]["value"]>("pre_appointment");
-  const [expiresInDays, setExpiresInDays] = useState(14);
+  const [shopId, setShopId] = useState<number | "">(Number(query.get("shop")) || "");
+  const [purpose, setPurpose] = useState<(typeof PURPOSES)[number]["value"]>(
+    query.has("after") ? "post_appointment" : query.has("open") ? "open_catalog" : "pre_appointment",
+  );
+  const [expiresInDays, setExpiresInDays] = useState(query.has("open") ? 365 : 14);
   const [selected, setSelected] = useState<Set<number>>(() => {
     const ids = new URLSearchParams(window.location.search).get("gowns") ?? "";
     return new Set(ids.split(",").filter(Boolean).map(Number));
@@ -68,12 +79,15 @@ function LookbooksContent() {
         data: {
           shopId: effectiveShopId,
           purpose,
+          brideName: purpose === "open_catalog" ? undefined : name.trim() || undefined,
           expiresInDays,
           dressIds: chosen.map((d) => d.id),
         },
       },
       {
         onSuccess: (res) => {
+          setCreatedId(res.id);
+          void overview.refetch();
           setCreatedUrl(res.url);
           setSelected(new Set());
           toast({ title: "Private link ready", description: `${res.dressCount} gowns in this lookbook.` });
@@ -144,6 +158,19 @@ function LookbooksContent() {
           </div>
         </div>
 
+        {purpose !== "open_catalog" && (
+          <label className="gr-name">
+            Bride’s first name (optional)
+            <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
+          </label>
+        )}
+        <button
+          type="button"
+          className="gr-link"
+          onClick={() => setSelected(new Set(dresses.map((d) => d.id)))}
+        >
+          Select all ready gowns
+        </button>
         <div className="mt-5">
           <p className="text-sm font-medium text-neutral-700">Gowns · {chosen.length} selected</p>
           <div className="book-picker">
@@ -197,6 +224,12 @@ function LookbooksContent() {
                 Preview ↗
               </a>
             </div>
+            <Invite book={createdId} link={createdUrl} />
+            {purpose === "open_catalog" && (
+              <a className="gr-link" href="/storefront">
+                Publish to storefront ↗
+              </a>
+            )}
           </div>
         )}
       </form>
@@ -222,18 +255,44 @@ function LookbooksContent() {
             {lookbooks.map((lb) => (
               <li key={lb.id} className="flex items-center justify-between py-3">
                 <div>
-                  <p className="font-mono text-xs text-muted-foreground">/try/{lb.token.slice(0, 10)}…</p>
-                  <p className="text-sm text-neutral-700">
-                    {lb.creditsUsed} shop credits used · expires{" "}
-                    {new Date(lb.expiresAt).toLocaleDateString()}
+                  <p className="font-mono text-xs text-muted-foreground">
+                    Collection {lb.id} ·{" "}
+                    {overview.data?.books.find((b) => b.id === lb.id)?.name ||
+                      lb.purpose.replaceAll("_", " ")}
                   </p>
+                  <p className="text-sm text-neutral-700">
+                    {lb.creditsUsed} shop credits used · expires {new Date(lb.expiresAt).toLocaleDateString()}
+                  </p>
+                  {lb.usable && lb.id !== createdId && (
+                    <>
+                      <Invite book={lb.id} link={location.origin + "/try/" + lb.token} />
+                      <button
+                        className="gr-link"
+                        disabled={revoke.isPending}
+                        onClick={() => {
+                          if (confirm("Close this invitation and its shared shortlist?"))
+                            revoke.mutate(
+                              { action: "revoke", book: lb.id },
+                              {
+                                onSuccess: () => {
+                                  setCreatedUrl(null);
+                                  void lookbooksQuery.refetch();
+                                },
+                                onError: (err) => toast({ title: err.message }),
+                              },
+                            );
+                        }}
+                      >
+                        Close link
+                      </button>{" "}
+                      ·{" "}
+                    </>
+                  )}
                   {lb.usable && (
                     <button
                       type="button"
                       className="mt-2 text-sm underline"
-                      onClick={() =>
-                        copyInvitation(new URL("/try/" + lb.token, window.location.origin).href)
-                      }
+                      onClick={() => copyInvitation(new URL("/try/" + lb.token, window.location.origin).href)}
                     >
                       Copy invitation and bride videos
                     </button>

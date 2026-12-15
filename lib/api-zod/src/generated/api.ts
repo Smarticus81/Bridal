@@ -8,6 +8,82 @@
 import * as zod from "zod";
 
 /**
+ * Dispatch a validated shop command. See retail route schemas for per-action fields.
+ * @summary Glimpse shop operations
+ */
+export const RetailShopBody = zod.object({
+  action: zod.enum([
+    "overview",
+    "store",
+    "slot",
+    "removeSlot",
+    "release",
+    "deal",
+    "usage",
+    "invite",
+    "tags",
+    "editGown",
+    "revoke",
+  ]),
+});
+
+export const RetailShopResponse = zod.record(zod.string(), zod.unknown());
+
+/**
+ * Dispatch a validated room command. See retail route schemas for per-action fields.
+ * @summary Glimpse room operations
+ */
+export const RetailRoomBody = zod.object({
+  action: zod.enum([
+    "open",
+    "save",
+    "rank",
+    "share",
+    "request",
+    "book",
+    "cancel",
+  ]),
+});
+
+export const RetailRoomResponse = zod.record(zod.string(), zod.unknown());
+
+/**
+ * Dispatch a validated ballot command. See retail route schemas for per-action fields.
+ * @summary Glimpse ballot operations
+ */
+export const RetailBallotBody = zod.object({
+  action: zod.enum(["read", "vote"]),
+});
+
+export const RetailBallotResponse = zod.record(zod.string(), zod.unknown());
+
+/**
+ * Dispatch a validated subscription command. See retail route schemas for per-action fields.
+ * @summary Glimpse subscription operations
+ */
+export const RetailSubscriptionBody = zod.object({
+  action: zod.enum(["confirm", "stop"]),
+});
+
+export const RetailSubscriptionResponse = zod.record(
+  zod.string(),
+  zod.unknown(),
+);
+
+export const RetailStoreParams = zod.object({
+  slug: zod.coerce.string(),
+});
+
+export const RetailStoreResponse = zod.object({
+  token: zod.string(),
+});
+
+export const RetailPhotoParams = zod.object({
+  key: zod.coerce.string(),
+  sessionId: zod.coerce.number(),
+});
+
+/**
  * Returns server health status
  * @summary Health check
  */
@@ -1146,8 +1222,11 @@ export const GenerateTryonLookParams = zod.object({
   lookbookToken: zod.coerce.string(),
 });
 
+export const generateTryonLookBodyRoomKeyRegExp = new RegExp("^[a-f0-9]{64}$");
+
 export const GenerateTryonLookBody = zod.object({
   dressId: zod.number(),
+  roomKey: zod.string().regex(generateTryonLookBodyRoomKeyRegExp).optional(),
   bridePhotoObjectKey: zod
     .string()
     .describe("Object key of the bride's uploaded, gated photo."),
@@ -1165,8 +1244,11 @@ export const StartTryonJobParams = zod.object({
   lookbookToken: zod.coerce.string(),
 });
 
+export const startTryonJobBodyRoomKeyRegExp = new RegExp("^[a-f0-9]{64}$");
+
 export const StartTryonJobBody = zod.object({
   dressId: zod.number(),
+  roomKey: zod.string().regex(startTryonJobBodyRoomKeyRegExp).optional(),
   bridePhotoObjectKey: zod
     .string()
     .describe("Object key of the bride's uploaded, gated photo."),
@@ -1210,6 +1292,8 @@ export const GetLookbookByTokenResponse = zod.object({
       designer: zod.string().nullish(),
       silhouette: zod.string().nullish(),
       neckline: zod.string().nullish(),
+      fabric: zod.string().nullish(),
+      priceCents: zod.number().nullish(),
       frontImageObjectKey: zod
         .string()
         .nullish()

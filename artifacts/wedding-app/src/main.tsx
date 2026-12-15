@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { ClerkProvider } from "@clerk/clerk-react";
 import App from "./App";
 import "./index.css";
+import "./retail/glimpse.css";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import { clearLegacySavedSessions } from "./lib/savedSessions";
 import {

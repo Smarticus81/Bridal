@@ -1,3 +1,4 @@
+import retail from "../retail/router";
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
 import storageRouter from "./storage";
@@ -16,6 +17,7 @@ import tryonLooksRouter from "./tryonLooks";
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use("/retail", retail);
 router.use("/shop", shopAuthRouter);
 router.use(storageRouter);
 router.use(venuesRouter);

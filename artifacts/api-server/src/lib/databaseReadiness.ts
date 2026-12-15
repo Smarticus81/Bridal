@@ -20,11 +20,46 @@ export const REQUIRED_DATABASE_TABLES = [
   "reactions",
   "leads",
   "consent_records",
+  "retail_stores",
+  "retail_rooms",
+  "retail_looks",
+  "retail_votes",
+  "retail_slots",
+  "retail_deals",
+  "retail_outbox",
+  "retail_usage",
 ] as const;
 
 export const REQUIRED_DATABASE_COLUMNS = {
-  organizations: ["id", "clerk_org_id", "name", "plan", "credits_balance", "stripe_customer_id",
-    "stripe_subscription_id", "billing_period_end", "created_at"],
+  retail_stores: ["shop_id", "book_id", "address", "follow_up", "hours_delay"],
+  retail_rooms: [
+    "book_id",
+    "owner_hash",
+    "preferences",
+    "stylist_consent",
+    "email_consent",
+    "confirmed_at",
+    "poll_key",
+    "unsubscribe_key",
+    "source",
+  ],
+  retail_looks: ["room_id", "session_id", "dress_id", "position", "shared"],
+  retail_votes: ["session_id", "voter"],
+  retail_slots: ["shop_id", "lead_id", "starts", "minutes"],
+  retail_deals: ["lead_id", "stage", "sale_cents", "sold_at", "sold_dress", "notes"],
+  retail_outbox: ["room_id", "purpose", "due_at", "sent_at", "attempts"],
+  retail_usage: ["org_id", "continuity", "alert_at"],
+  organizations: [
+    "id",
+    "clerk_org_id",
+    "name",
+    "plan",
+    "credits_balance",
+    "stripe_customer_id",
+    "stripe_subscription_id",
+    "billing_period_end",
+    "created_at",
+  ],
   venues: [
     "organization_id",
     "id",
@@ -93,29 +128,9 @@ export const REQUIRED_DATABASE_COLUMNS = {
     "stripe_event_id",
     "created_at",
   ],
-  owner_credentials: [
-    "id",
-    "owner_email",
-    "password_hash",
-    "created_at",
-    "updated_at",
-  ],
-  owner_login_tokens: [
-    "id",
-    "token_hash",
-    "owner_email",
-    "expires_at",
-    "used_at",
-    "created_at",
-  ],
-  owner_sessions: [
-    "id",
-    "session_hash",
-    "owner_email",
-    "expires_at",
-    "revoked",
-    "created_at",
-  ],
+  owner_credentials: ["id", "owner_email", "password_hash", "created_at", "updated_at"],
+  owner_login_tokens: ["id", "token_hash", "owner_email", "expires_at", "used_at", "created_at"],
+  owner_sessions: ["id", "session_hash", "owner_email", "expires_at", "revoked", "created_at"],
   dresses: [
     "id",
     "organization_id",
@@ -151,15 +166,7 @@ export const REQUIRED_DATABASE_COLUMNS = {
     "created_at",
   ],
   lookbook_dresses: ["id", "lookbook_id", "dress_id", "display_order"],
-  reactions: [
-    "id",
-    "session_id",
-    "generated_asset_id",
-    "voter_token",
-    "kind",
-    "voter_email",
-    "created_at",
-  ],
+  reactions: ["id", "session_id", "generated_asset_id", "voter_token", "kind", "voter_email", "created_at"],
   leads: [
     "id",
     "organization_id",
@@ -251,7 +258,11 @@ export const REQUIRED_DATABASE_NOT_NULL_COLUMNS = {
 } as const satisfies Partial<Record<(typeof REQUIRED_DATABASE_TABLES)[number], readonly string[]>>;
 
 export const REQUIRED_DATABASE_INDEXES = [
-  { table: "organizations", label: "organizations.clerk_org_id.unique", requiredFragments: ["unique", "clerk_org_id"] },
+  {
+    table: "organizations",
+    label: "organizations.clerk_org_id.unique",
+    requiredFragments: ["unique", "clerk_org_id"],
+  },
   {
     table: "venues",
     label: "venues.slug.unique",
@@ -371,15 +382,18 @@ export async function missingRequiredDatabaseColumns(): Promise<string[]> {
   const found = new Set(
     rowsFromExecuteResult<ColumnRow>(result).map((row) => `${row.table_name}.${row.column_name}`),
   );
-  const authColumns = process.env.SHOP_AUTH_PROVIDER === "email"
-    ? ["organizations.verified_owner_email", "owner_login_tokens.shop_name"]
-    : process.env.SHOP_AUTH_PROVIDER === "password"
-      ? ["owner_credentials.organization_id", "owner_credentials.recovery_hash", "owner_sessions.credential_id"]
-      : [];
+  const authColumns =
+    process.env.SHOP_AUTH_PROVIDER === "email"
+      ? ["organizations.verified_owner_email", "owner_login_tokens.shop_name"]
+      : process.env.SHOP_AUTH_PROVIDER === "password"
+        ? [
+            "owner_credentials.organization_id",
+            "owner_credentials.recovery_hash",
+            "owner_sessions.credential_id",
+          ]
+        : [];
   const missing = Object.entries(REQUIRED_DATABASE_COLUMNS).flatMap(([table, columns]) =>
-    columns
-      .filter((column) => !found.has(`${table}.${column}`))
-      .map((column) => `${table}.${column}`),
+    columns.filter((column) => !found.has(`${table}.${column}`)).map((column) => `${table}.${column}`),
   );
   return [...missing, ...authColumns.filter((column) => !found.has(column))];
 }
@@ -412,14 +426,31 @@ export async function missingRequiredDatabaseIndexes(): Promise<string[]> {
   );
   const indexes = rowsFromExecuteResult<IndexRow>(result);
 
-  const requiredIndexes = process.env.SHOP_AUTH_PROVIDER === "email" ? [
-    ...REQUIRED_DATABASE_INDEXES,
-    { table: "organizations", label: "organizations.verified_owner_email.unique", requiredFragments: ["unique", "verified_owner_email"] },
-  ] : process.env.SHOP_AUTH_PROVIDER === "password" ? [
-    ...REQUIRED_DATABASE_INDEXES,
-    { table: "owner_credentials", label: "owner_credentials.organization_id.unique", requiredFragments: ["unique", "organization_id"] },
-    { table: "owner_credentials", label: "owner_credentials.recovery_hash.unique", requiredFragments: ["unique", "recovery_hash"] },
-  ] : REQUIRED_DATABASE_INDEXES;
+  const requiredIndexes =
+    process.env.SHOP_AUTH_PROVIDER === "email"
+      ? [
+          ...REQUIRED_DATABASE_INDEXES,
+          {
+            table: "organizations",
+            label: "organizations.verified_owner_email.unique",
+            requiredFragments: ["unique", "verified_owner_email"],
+          },
+        ]
+      : process.env.SHOP_AUTH_PROVIDER === "password"
+        ? [
+            ...REQUIRED_DATABASE_INDEXES,
+            {
+              table: "owner_credentials",
+              label: "owner_credentials.organization_id.unique",
+              requiredFragments: ["unique", "organization_id"],
+            },
+            {
+              table: "owner_credentials",
+              label: "owner_credentials.recovery_hash.unique",
+              requiredFragments: ["unique", "recovery_hash"],
+            },
+          ]
+        : REQUIRED_DATABASE_INDEXES;
   return requiredIndexes.flatMap((required) => {
     const candidateIndexes = indexes.filter((index) => index.tablename === required.table);
     const actual =
@@ -427,9 +458,7 @@ export async function missingRequiredDatabaseIndexes(): Promise<string[]> {
         ? candidateIndexes.find((index) => index.indexname === required.name)
         : candidateIndexes.find((index) => {
             const normalizedDefinition = index.indexdef.toLowerCase().replace(/\s+/g, " ");
-            return required.requiredFragments.every((fragment) =>
-              normalizedDefinition.includes(fragment),
-            );
+            return required.requiredFragments.every((fragment) => normalizedDefinition.includes(fragment));
           });
     if (!actual) return [required.label];
 

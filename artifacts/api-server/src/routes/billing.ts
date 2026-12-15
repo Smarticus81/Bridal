@@ -261,7 +261,7 @@ export async function handleStripeWebhook(req: Request, res: Response): Promise<
 
       const nextBalance = action.kind === "pack"
         ? org.creditsBalance + CREDIT_PACK_AMOUNT
-        : action.plan === "growth" ? GROWTH_MONTHLY_CREDITS : STARTER_MONTHLY_CREDITS;
+        : Math.min(0, org.creditsBalance) + (action.plan === "growth" ? GROWTH_MONTHLY_CREDITS : STARTER_MONTHLY_CREDITS);
       const entry = await tx.insert(creditTransactionsTable).values({
         organizationId: org.id,
         delta: nextBalance - org.creditsBalance,

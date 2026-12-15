@@ -60,6 +60,15 @@ import type {
   RegisterShop200,
   RegisterShopBody,
   RequestShopAccessBody,
+  RetailBallot200,
+  RetailBallotBody,
+  RetailRoom200,
+  RetailRoomBody,
+  RetailShop200,
+  RetailShopBody,
+  RetailStore200,
+  RetailSubscription200,
+  RetailSubscriptionBody,
   SendSessionEmailBody,
   SendSessionEmailByTokenBody,
   SendSessionEmailResponse,
@@ -91,6 +100,518 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+/**
+ * Dispatch a validated shop command. See retail route schemas for per-action fields.
+ * @summary Glimpse shop operations
+ */
+export const getRetailShopUrl = () => {
+  return `/api/retail/shop`;
+};
+
+export const retailShop = async (
+  retailShopBody: RetailShopBody,
+  options?: RequestInit,
+): Promise<RetailShop200> => {
+  return customFetch<RetailShop200>(getRetailShopUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(retailShopBody),
+  });
+};
+
+export const getRetailShopMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof retailShop>>,
+    TError,
+    { data: BodyType<RetailShopBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof retailShop>>,
+  TError,
+  { data: BodyType<RetailShopBody> },
+  TContext
+> => {
+  const mutationKey = ["retailShop"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof retailShop>>,
+    { data: BodyType<RetailShopBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return retailShop(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RetailShopMutationResult = NonNullable<
+  Awaited<ReturnType<typeof retailShop>>
+>;
+export type RetailShopMutationBody = BodyType<RetailShopBody>;
+export type RetailShopMutationError = ErrorType<void>;
+
+/**
+ * @summary Glimpse shop operations
+ */
+export const useRetailShop = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof retailShop>>,
+    TError,
+    { data: BodyType<RetailShopBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof retailShop>>,
+  TError,
+  { data: BodyType<RetailShopBody> },
+  TContext
+> => {
+  return useMutation(getRetailShopMutationOptions(options));
+};
+
+/**
+ * Dispatch a validated room command. See retail route schemas for per-action fields.
+ * @summary Glimpse room operations
+ */
+export const getRetailRoomUrl = () => {
+  return `/api/retail/room`;
+};
+
+export const retailRoom = async (
+  retailRoomBody: RetailRoomBody,
+  options?: RequestInit,
+): Promise<RetailRoom200> => {
+  return customFetch<RetailRoom200>(getRetailRoomUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(retailRoomBody),
+  });
+};
+
+export const getRetailRoomMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof retailRoom>>,
+    TError,
+    { data: BodyType<RetailRoomBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof retailRoom>>,
+  TError,
+  { data: BodyType<RetailRoomBody> },
+  TContext
+> => {
+  const mutationKey = ["retailRoom"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof retailRoom>>,
+    { data: BodyType<RetailRoomBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return retailRoom(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RetailRoomMutationResult = NonNullable<
+  Awaited<ReturnType<typeof retailRoom>>
+>;
+export type RetailRoomMutationBody = BodyType<RetailRoomBody>;
+export type RetailRoomMutationError = ErrorType<void>;
+
+/**
+ * @summary Glimpse room operations
+ */
+export const useRetailRoom = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof retailRoom>>,
+    TError,
+    { data: BodyType<RetailRoomBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof retailRoom>>,
+  TError,
+  { data: BodyType<RetailRoomBody> },
+  TContext
+> => {
+  return useMutation(getRetailRoomMutationOptions(options));
+};
+
+/**
+ * Dispatch a validated ballot command. See retail route schemas for per-action fields.
+ * @summary Glimpse ballot operations
+ */
+export const getRetailBallotUrl = () => {
+  return `/api/retail/ballot`;
+};
+
+export const retailBallot = async (
+  retailBallotBody: RetailBallotBody,
+  options?: RequestInit,
+): Promise<RetailBallot200> => {
+  return customFetch<RetailBallot200>(getRetailBallotUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(retailBallotBody),
+  });
+};
+
+export const getRetailBallotMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof retailBallot>>,
+    TError,
+    { data: BodyType<RetailBallotBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof retailBallot>>,
+  TError,
+  { data: BodyType<RetailBallotBody> },
+  TContext
+> => {
+  const mutationKey = ["retailBallot"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof retailBallot>>,
+    { data: BodyType<RetailBallotBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return retailBallot(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RetailBallotMutationResult = NonNullable<
+  Awaited<ReturnType<typeof retailBallot>>
+>;
+export type RetailBallotMutationBody = BodyType<RetailBallotBody>;
+export type RetailBallotMutationError = ErrorType<void>;
+
+/**
+ * @summary Glimpse ballot operations
+ */
+export const useRetailBallot = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof retailBallot>>,
+    TError,
+    { data: BodyType<RetailBallotBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof retailBallot>>,
+  TError,
+  { data: BodyType<RetailBallotBody> },
+  TContext
+> => {
+  return useMutation(getRetailBallotMutationOptions(options));
+};
+
+/**
+ * Dispatch a validated subscription command. See retail route schemas for per-action fields.
+ * @summary Glimpse subscription operations
+ */
+export const getRetailSubscriptionUrl = () => {
+  return `/api/retail/subscription`;
+};
+
+export const retailSubscription = async (
+  retailSubscriptionBody: RetailSubscriptionBody,
+  options?: RequestInit,
+): Promise<RetailSubscription200> => {
+  return customFetch<RetailSubscription200>(getRetailSubscriptionUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(retailSubscriptionBody),
+  });
+};
+
+export const getRetailSubscriptionMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof retailSubscription>>,
+    TError,
+    { data: BodyType<RetailSubscriptionBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof retailSubscription>>,
+  TError,
+  { data: BodyType<RetailSubscriptionBody> },
+  TContext
+> => {
+  const mutationKey = ["retailSubscription"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof retailSubscription>>,
+    { data: BodyType<RetailSubscriptionBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return retailSubscription(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RetailSubscriptionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof retailSubscription>>
+>;
+export type RetailSubscriptionMutationBody = BodyType<RetailSubscriptionBody>;
+export type RetailSubscriptionMutationError = ErrorType<void>;
+
+/**
+ * @summary Glimpse subscription operations
+ */
+export const useRetailSubscription = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof retailSubscription>>,
+    TError,
+    { data: BodyType<RetailSubscriptionBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof retailSubscription>>,
+  TError,
+  { data: BodyType<RetailSubscriptionBody> },
+  TContext
+> => {
+  return useMutation(getRetailSubscriptionMutationOptions(options));
+};
+
+export const getRetailStoreUrl = (slug: string) => {
+  return `/api/retail/store/${slug}`;
+};
+
+export const retailStore = async (
+  slug: string,
+  options?: RequestInit,
+): Promise<RetailStore200> => {
+  return customFetch<RetailStore200>(getRetailStoreUrl(slug), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getRetailStoreQueryKey = (slug: string) => {
+  return [`/api/retail/store/${slug}`] as const;
+};
+
+export const getRetailStoreQueryOptions = <
+  TData = Awaited<ReturnType<typeof retailStore>>,
+  TError = ErrorType<void>,
+>(
+  slug: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof retailStore>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getRetailStoreQueryKey(slug);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof retailStore>>> = ({
+    signal,
+  }) => retailStore(slug, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!slug,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof retailStore>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type RetailStoreQueryResult = NonNullable<
+  Awaited<ReturnType<typeof retailStore>>
+>;
+export type RetailStoreQueryError = ErrorType<void>;
+
+export function useRetailStore<
+  TData = Awaited<ReturnType<typeof retailStore>>,
+  TError = ErrorType<void>,
+>(
+  slug: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof retailStore>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getRetailStoreQueryOptions(slug, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getRetailPhotoUrl = (key: string, sessionId: number) => {
+  return `/api/retail/photo/${key}/${sessionId}`;
+};
+
+export const retailPhoto = async (
+  key: string,
+  sessionId: number,
+  options?: RequestInit,
+): Promise<Blob> => {
+  return customFetch<Blob>(getRetailPhotoUrl(key, sessionId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getRetailPhotoQueryKey = (key: string, sessionId: number) => {
+  return [`/api/retail/photo/${key}/${sessionId}`] as const;
+};
+
+export const getRetailPhotoQueryOptions = <
+  TData = Awaited<ReturnType<typeof retailPhoto>>,
+  TError = ErrorType<void>,
+>(
+  key: string,
+  sessionId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof retailPhoto>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getRetailPhotoQueryKey(key, sessionId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof retailPhoto>>> = ({
+    signal,
+  }) => retailPhoto(key, sessionId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!(key && sessionId),
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof retailPhoto>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type RetailPhotoQueryResult = NonNullable<
+  Awaited<ReturnType<typeof retailPhoto>>
+>;
+export type RetailPhotoQueryError = ErrorType<void>;
+
+export function useRetailPhoto<
+  TData = Awaited<ReturnType<typeof retailPhoto>>,
+  TError = ErrorType<void>,
+>(
+  key: string,
+  sessionId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof retailPhoto>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getRetailPhotoQueryOptions(key, sessionId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * Returns server health status
