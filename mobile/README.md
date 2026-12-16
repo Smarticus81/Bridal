@@ -27,13 +27,13 @@ eas whoami
 eas project:info
 ```
 
-Confirm that `eas project:info` shows the project above. If the App Store Connect app already exists, use its numeric Apple ID for `submit.production.ios.ascAppId` in `eas.json`. Otherwise use the interactive EAS setup for the app and signing credentials. Keep signing files and tokens out of Git.
+Confirm that `eas project:info` shows the project above. The production submission profile targets [Glimpse Bridal on TestFlight](https://appstoreconnect.apple.com/apps/6848300791/testflight/ios) using App Store Connect ID `6848300791`. Keep signing files and tokens out of Git.
 
 ```sh
 pnpm testflight
 ```
 
-The production profile requests a signed store build and automatic submission to App Store Connect. EAS manages build numbers. Verify the submission record and wait for Apple to finish processing before adding the build to a TestFlight group. External distribution may require Beta App Review. This workflow does not publish an App Store release.
+The production profile requests a signed store build and automatic submission to App Store Connect. EAS manages build numbers. To submit a previously signed build, use `eas submit --platform ios --profile production --id <build-id> --no-auto-testflight-setup` from this directory. Verify the submission record and wait for Apple processing. The internal **Team (Expo)** group automatically receives builds. Manage tester access in App Store Connect. This workflow does not publish an App Store release.
 
 ## Physical device checks
 
