@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Glimpse Bridal",
+    "slug": "glimpse-bridal",
+    "version": "1.0.0",
+    "platforms": ["ios"],
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#12243D",
+    "ios": {
+      "bundleIdentifier": "com.glimpsebridal.app",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "config": { "usesNonExemptEncryption": false },
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Choose a gown reference or your full-length photo for a virtual fitting."
+      }
+    },
+    "plugins": [
+      ["expo-camera", {
+        "cameraPermission": "Scan a Glimpse fitting invitation or take a photo for a gown or try-on.",
+        "microphonePermission": false,
+        "barcodeScannerEnabled": true
+      }],
+      ["expo-splash-screen", {
+        "backgroundColor": "#12243D",
+        "image": "./assets/monogram.png",
+        "imageWidth": 92
+      }]
+    ]
+  }
+}
