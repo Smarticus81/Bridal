@@ -2,6 +2,10 @@
   "expo": {
     "name": "Glimpse Bridal",
     "slug": "glimpse-bridal",
+    "owner": "smarticus1",
+    "extra": {
+      "eas": { "projectId": "47ec1fe2-aea9-4cf2-8104-17599b491df7" }
+    },
     "version": "1.0.0",
     "platforms": ["ios"],
     "orientation": "portrait",
@@ -10,7 +14,6 @@
     "backgroundColor": "#12243D",
     "ios": {
       "bundleIdentifier": "com.glimpsebridal.app",
-      "buildNumber": "1",
       "supportsTablet": false,
       "config": { "usesNonExemptEncryption": false },
       "infoPlist": {
