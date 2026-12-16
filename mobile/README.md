@@ -20,14 +20,14 @@ pnpm export:ios
 
 ## TestFlight
 
-Use EAS CLI 28.4.1 or newer. The first release needs an Expo account with build access and an Apple Developer Program team that can sign and submit Glimpse Bridal. Check the existing app record before registering a new identifier. The configured bundle ID is `com.glimpsebridal.app`.
+Use EAS CLI 28.4.1 or newer. This workspace is linked to [@smarticus1/glimpse-bridal](https://expo.dev/accounts/smarticus1/projects/glimpse-bridal). The iOS bundle ID is `com.glimpsebridal.app`. The Apple Developer team must have current agreements and signing access.
 
 ```sh
 eas whoami
 eas project:info
 ```
 
-For a first-time setup, run `eas init` in this directory and link the correct project. Keep its generated project ID in `app.json`. If the App Store Connect app already exists, use its numeric Apple ID for `submit.production.ios.ascAppId` in `eas.json`. Otherwise use the interactive EAS setup for the app and signing credentials. Keep signing files and tokens out of Git.
+Confirm that `eas project:info` shows the project above. If the App Store Connect app already exists, use its numeric Apple ID for `submit.production.ios.ascAppId` in `eas.json`. Otherwise use the interactive EAS setup for the app and signing credentials. Keep signing files and tokens out of Git.
 
 ```sh
 pnpm testflight
