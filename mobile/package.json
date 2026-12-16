@@ -1,0 +1,32 @@
+{
+  "name": "glimpse-bridal",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "private": true,
+  "packageManager": "pnpm@10.26.1",
+  "scripts": {
+    "start": "expo start",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs",
+    "export:ios": "expo export --platform ios --output-dir dist",
+    "testflight": "eas build --platform ios --profile production --auto-submit"
+  },
+  "dependencies": {
+    "expo": "~58.1.3",
+    "expo-camera": "~58.0.15",
+    "expo-image": "~58.0.19",
+    "expo-splash-screen": "~58.0.15",
+    "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-webview": "14.0.1",
+    "qrcode-generator": "2.0.4"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  },
+  "type": "module"
+}
