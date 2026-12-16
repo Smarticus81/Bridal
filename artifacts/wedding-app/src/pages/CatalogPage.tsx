@@ -132,7 +132,16 @@ function CatalogContent() {
           <p className="text-sm text-muted-foreground">Select a gown to start a lookbook.</p>
         )}
       </header>
-      {!hasFilters && !ownReady && sampleShop && <StarterGowns samples={samples} shopId={sampleShop.id} />}
+      {!hasFilters &&
+        sampleShop &&
+        (ownReady ? (
+          <details className="gr gr-details">
+            <summary>Try sample gowns</summary>
+            <StarterGowns samples={samples} shopId={sampleShop.id} />
+          </details>
+        ) : (
+          <StarterGowns samples={samples} shopId={sampleShop.id} />
+        ))}
       {!hasFilters && <Setup ready={ownReady} total={ownGowns.length} />}
       <Bulk slug={shopSlug} />
 

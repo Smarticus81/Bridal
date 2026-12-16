@@ -560,6 +560,34 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
     await request("/venues", 201, paused.cookie, { ...newLocation, slug: "paused-boutique" });
     assert.deepEqual((await request("/dresses", 200, paused.cookie)).data.dresses, []);
   });
+  await t.test("existing catalogs get the missing samples once, across locations", async () => {
+    const rollout = readFileSync(
+      new URL("../../../../supabase/backfill-starter-gowns.sql", import.meta.url),
+      "utf8",
+    );
+    const before = (await request("/dresses", 200, open.cookie)).data.dresses;
+    type Rollout = { gowns_added: number; front_photos_added: number };
+    const inserted = await mem.query<Rollout>(rollout);
+    assert.equal(Number(inserted.rows[0].gowns_added), 2);
+    assert.equal(Number(inserted.rows[0].front_photos_added), 2);
+    const pausedShop = await mem.query<{ sku: string; coverage: string; object_key: string }>(`
+      select sku, cardinality(shop_ids) locations, coverage, object_key
+      from dresses d join dress_media m on m.dress_id = d.id
+      where cardinality(shop_ids) = 2 order by sku
+    `);
+    assert.deepEqual(
+      pausedShop.rows.map((row) => row.sku),
+      expectedSkus,
+    );
+    for (const row of pausedShop.rows) {
+      assert.equal(row.coverage, "front");
+      assert.match(String(row.object_key), /^\/objects\/starter-gowns\/\d+\/(linden\.jpg|faye\.webp)$/);
+    }
+    const repeated = await mem.query<Rollout>(rollout);
+    assert.equal(Number(repeated.rows[0].gowns_added), 0);
+    assert.equal(Number(repeated.rows[0].front_photos_added), 0);
+    assert.deepEqual((await request("/dresses", 200, open.cookie)).data.dresses, before);
+  });
   process.env.SHOP_AUTH_PROVIDER = "email";
   process.env.RESEND_API_KEY = "re_fixture";
   process.env.EMAIL_FROM = "studio@example.invalid";
