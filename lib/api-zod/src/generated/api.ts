@@ -107,6 +107,7 @@ export const ReadinessCheckResponse = zod.object({
     email: zod.enum(["ok", "degraded"]),
     qualityGate: zod.enum(["ok", "degraded"]),
     imageModel: zod.enum(["ok", "degraded"]),
+    fittings: zod.enum(["ok", "degraded"]).optional(),
     ffmpeg: zod.enum(["ok", "degraded"]),
   }),
 });
@@ -207,6 +208,16 @@ export const VerifyShopLinkBody = zod.object({
 export const VerifyShopLinkResponse = zod.object({
   email: zod.string(),
   shopName: zod.string(),
+});
+
+/**
+ * @summary Permanently close the signed-in owner's shop after reauthentication
+ */
+export const deleteShopAccountBodyPasswordMax = 512;
+
+export const DeleteShopAccountBody = zod.object({
+  password: zod.string().min(1).max(deleteShopAccountBodyPasswordMax),
+  confirmation: zod.enum(["DELETE"]),
 });
 
 /**
@@ -410,6 +421,7 @@ export const GetOrganizationResponse = zod.object({
     id: zod.number(),
     name: zod.string(),
     plan: zod.enum(["trial", "starter", "growth", "none"]),
+    packCredits: zod.number().optional(),
     creditsBalance: zod.number(),
     billingPeriodEnd: zod.coerce.date().nullish(),
     clerkOrgId: zod.string(),

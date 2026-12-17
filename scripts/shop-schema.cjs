@@ -7,3 +7,4 @@ const bootstrap = sql("bootstrap.sql").replace("public.consent_records", "aislew
 if (/\bpublic\./i.test(bootstrap)) throw new Error("Unexpected public schema reference");
 process.stdout.write(sql("shop-schema.sql.in").replace("-- include: bootstrap.sql", () => bootstrap));
 process.stdout.write(sql("retail.sql"));
+process.stdout.write(sql("migrations/20261217023922_bridal_operations.sql"));

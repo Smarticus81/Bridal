@@ -22,6 +22,8 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
     UPLOAD_TOKEN_SECRET: "another-synthetic-secret-for-local-integration-testing",
     STRIPE_SECRET_KEY: "",
     STRIPE_WEBHOOK_SECRET: "whsec_syntheticshop",
+    STRIPE_PRICE_STARTER_MONTHLY: "price_starter",
+    STRIPE_PRICE_GROWTH_MONTHLY: "price_growth",
     STRIPE_PRICE_CREDIT_PACK_10: "price_syntheticpack",
     RESEND_API_KEY: "re_fixture",
     EMAIL_FROM: "studio@example.invalid",
@@ -29,7 +31,9 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
   const mem = new PGlite();
   t.after(() => mem.close());
   const script = fileURLToPath(new URL("../../../../scripts/shop-schema.cjs", import.meta.url));
-  const migration = execFileSync(process.execPath, [script], { encoding: "utf8" });
+  const migration = execFileSync(process.execPath, [script], {
+    encoding: "utf8",
+  });
   await mem.exec("CREATE ROLE anon; CREATE ROLE authenticated; CREATE TABLE public.organizations (id int);");
   const credentials = readFileSync(
     new URL("../../../../supabase/shop-credentials.sql", import.meta.url),
@@ -49,7 +53,10 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
     mem.query(typeof q === "string" ? q : q.text, args, {
       rowMode: typeof q === "string" ? "object" : (q.rowMode ?? "object"),
     });
-  Object.assign(pool, { query, connect: async () => ({ query, release() {} }) });
+  Object.assign(pool, {
+    query,
+    connect: async () => ({ query, release() {} }),
+  });
   const realFetch = globalThis.fetch;
   let link = "";
   let rejectDelivery = false;
@@ -85,7 +92,11 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
     const data = await response.text();
     assert.equal(response.status, status, path + " " + data.slice(0, 300));
     const cookies = response.headers.getSetCookie();
-    return { data: data ? JSON.parse(data) : {}, cookies, cookie: cookies.at(-1)?.split(";")[0] ?? "" };
+    return {
+      data: data ? JSON.parse(data) : {},
+      cookies,
+      cookie: cookies.at(-1)?.split(";")[0] ?? "",
+    };
   }
   const { missingRequiredDatabaseSchema } = await import("../lib/databaseReadiness.js");
   assert.deepEqual(await missingRequiredDatabaseSchema(), []);
@@ -105,7 +116,10 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
   assert.equal((await mem.query("SELECT * FROM organizations")).rows.length, 0);
   const verify = { token: link };
   await request("/shop/verify", 403, "", verify);
-  await request("/shop/verify", 403, "", { ...verify, email: "someone@example.invalid" });
+  await request("/shop/verify", 403, "", {
+    ...verify,
+    email: "someone@example.invalid",
+  });
   const owner = await request("/shop/verify", 200, intent.cookie, verify);
   assert.match(owner.cookies.at(-1)!, /^__Host-aislework=.*HttpOnly; Secure; SameSite=Lax/);
   await request("/shop/verify", 410, intent.cookie, verify);
@@ -114,15 +128,24 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
   assert.equal(org.organization.creditsBalance, 5);
   assert.equal(org.venues[0].name, first.shopName);
   const workEmail = first.email.toLowerCase();
-  await request("/shop/link", 204, "", { email: workEmail, shopName: "Do not overwrite" });
-  const repeat = await request("/shop/verify", 200, "", { token: link, email: workEmail });
+  await request("/shop/link", 204, "", {
+    email: workEmail,
+    shopName: "Do not overwrite",
+  });
+  const repeat = await request("/shop/verify", 200, "", {
+    token: link,
+    email: workEmail,
+  });
   assert.equal(repeat.data.shopName, first.shopName);
   assert.equal((await mem.query("SELECT * FROM organizations")).rows.length, 1);
   assert.equal((await mem.query("SELECT * FROM venues")).rows.length, 1);
   const firstSamples = (await request("/dresses", 200, repeat.cookie)).data.dresses;
   const expectedSkus = ["GL-SAMPLE-01", "GL-SAMPLE-02"];
   assert.deepEqual(firstSamples.map((d: { sku: string }) => d.sku).sort(), expectedSkus);
-  const dress = await request("/dresses", 201, owner.cookie, { sku: "W-10", styleName: "Celine" });
+  const dress = await request("/dresses", 201, owner.cookie, {
+    sku: "W-10",
+    styleName: "Celine",
+  });
   const look = {
     shopId: org.venues[0].id,
     dressIds: [dress.data.id],
@@ -131,7 +154,10 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
   };
   const book = await request("/lookbooks", 201, owner.cookie, look);
   await request("/try/" + book.data.token, 200);
-  await request("/leads", 201, "", { lookbookToken: book.data.token, email: "bride@example.invalid" });
+  await request("/leads", 201, "", {
+    lookbookToken: book.data.token,
+    email: "bride@example.invalid",
+  });
   assert.equal((await request("/leads", 200, owner.cookie)).data.leads.length, 1);
 
   await t.test("only settled, consented previews can request the gown once per session", async () => {
@@ -151,9 +177,15 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
     );
     await request("/leads", 400, "", fitting);
     await mem.query("UPDATE couple_sessions SET status='failed' WHERE id=$1", [id]);
-    await request("/leads", 400, "", { ...fitting, email: "unrelated@example.invalid" });
+    await request("/leads", 400, "", {
+      ...fitting,
+      email: "unrelated@example.invalid",
+    });
     const second = await request("/lookbooks", 201, owner.cookie, look);
-    await request("/leads", 400, "", { ...fitting, lookbookToken: second.data.token });
+    await request("/leads", 400, "", {
+      ...fitting,
+      lookbookToken: second.data.token,
+    });
     const captured = await request("/leads", 201, "", fitting);
     assert.equal((await request("/leads", 201, "", fitting)).data.id, captured.data.id);
     const inbox = (await request("/leads", 200, owner.cookie)).data.leads;
@@ -167,11 +199,17 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
     await mem.query("UPDATE consent_records SET revoked_at=now() WHERE session_id=$1", [id]);
     await request("/leads", 400, "", fitting);
     await mem.query("UPDATE lookbooks SET status='revoked' WHERE id=$1", [second.data.id]);
-    await request("/leads", 404, "", { lookbookToken: second.data.token, email: fitting.email });
+    await request("/leads", 404, "", {
+      lookbookToken: second.data.token,
+      email: fitting.email,
+    });
     await mem.query("UPDATE lookbooks SET status='active', expires_at=now()-interval '1 day' WHERE id=$1", [
       second.data.id,
     ]);
-    await request("/leads", 404, "", { lookbookToken: second.data.token, email: fitting.email });
+    await request("/leads", 404, "", {
+      lookbookToken: second.data.token,
+      email: fitting.email,
+    });
   });
 
   await t.test(
@@ -180,8 +218,12 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
       const { hash } = await import("../retail/common.js");
       const shop = async (body: object, status = 200) =>
         (await request("/retail/shop", status, owner.cookie, body)).data;
-      const catalog = (await request("/lookbooks", 201, owner.cookie, { ...look, purpose: "open_catalog" }))
-        .data;
+      const catalog = (
+        await request("/lookbooks", 201, owner.cookie, {
+          ...look,
+          purpose: "open_catalog",
+        })
+      ).data;
       await request("/retail/shop", 401, "", { action: "overview" });
       await request("/retail/shop", 403, owner.cookie, { action: "overview" }, "https://untrusted.invalid");
       await shop({
@@ -199,7 +241,12 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
       await command({ action: "open", source: "social" });
       await command({
         action: "save",
-        preferences: { shape: "Fitted", neckline: "", fabric: "", budget: 2000 },
+        preferences: {
+          shape: "Fitted",
+          neckline: "",
+          fabric: "",
+          budget: 2000,
+        },
         stylist: false,
         follow: true,
       });
@@ -232,7 +279,12 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
       assert.equal((await shop({ action: "overview" })).clients.length, 0);
       const me = await command({
         action: "save",
-        preferences: { shape: "Fitted", neckline: "", fabric: "", budget: 1500 },
+        preferences: {
+          shape: "Fitted",
+          neckline: "",
+          fabric: "",
+          budget: 1500,
+        },
         stylist: true,
         follow: true,
       });
@@ -247,7 +299,10 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
           roomId,
         ])
       ).rows[0]!.unsubscribe_key;
-      await request("/retail/subscription", 200, "", { action: "confirm", key: subscriptionKey });
+      await request("/retail/subscription", 200, "", {
+        action: "confirm",
+        key: subscriptionKey,
+      });
       await deliverDue();
       assert.equal(reminders.length, 1);
       await mem.query("update retail_outbox set due_at=now() where purpose='reminder' and room_id=$1", [
@@ -261,7 +316,13 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
       await command({ action: "rank", owner: other, sessions: [session] }, 409);
       await command({ action: "rank", sessions: [session] });
       const { poll } = await command({ action: "share", enabled: true });
-      const vote = { poll, voter: "d".repeat(64), action: "vote", love: true, session };
+      const vote = {
+        poll,
+        voter: "d".repeat(64),
+        action: "vote",
+        love: true,
+        session,
+      };
       for (let i = 0; i < 2; i++) {
         const response = await request("/retail/ballot", 200, "", vote);
         assert.equal(response.data.looks[0].votes, 1);
@@ -323,8 +384,14 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
           roomId,
         ])
       ).rows[0]!.unsubscribe_key;
-      await request("/retail/subscription", 200, "", { action: "confirm", key: sub });
-      await request("/retail/subscription", 200, "", { action: "stop", key: sub });
+      await request("/retail/subscription", 200, "", {
+        action: "confirm",
+        key: sub,
+      });
+      await request("/retail/subscription", 200, "", {
+        action: "stop",
+        key: sub,
+      });
       assert.equal((await command({ action: "open" })).follow, false);
       await shop({ action: "revoke", book: catalog.id });
       await command({ action: "open" }, 404);
@@ -366,7 +433,9 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
     },
   );
 
-  const otherIntent = await request("/shop/link", 204, "", { email: "second@example.invalid" });
+  const otherIntent = await request("/shop/link", 204, "", {
+    email: "second@example.invalid",
+  });
   await request("/shop/verify", 409, otherIntent.cookie, { token: link });
   const other = await request("/shop/verify", 200, otherIntent.cookie, {
     token: link,
@@ -396,7 +465,9 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
   });
   // Signed webhook delivery is independent of the Checkout API key. Test the
   // raw-body verification and the actual unique ledger index with a retry.
-  await request("/org/billing/checkout", 503, owner.cookie, { product: "credit_pack" });
+  await request("/org/billing/checkout", 503, owner.cookie, {
+    product: "credit_pack",
+  });
   await mem.query("UPDATE organizations SET stripe_customer_id = 'cus_simulated' WHERE id=$1", [
     org.organization.id,
   ]);
@@ -432,6 +503,145 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
   assert.equal((await request("/org", 200, owner.cookie)).data.organization.creditsBalance, 15);
   assert.equal((await request("/org", 200, other.cookie)).data.organization.creditsBalance, 5);
   assert.equal((await request("/org/credit-history", 200, owner.cookie)).data.transactions.length, 1);
+
+  await t.test(
+    "pack credits survive renewal, delivery retries, failed payment, plan change and cancellation",
+    async () => {
+      const send = async (type: string, object: object) => {
+        const payload = JSON.stringify({ type, data: { object } });
+        const sig = Stripe.webhooks.generateTestHeaderString({
+          payload,
+          secret: process.env.STRIPE_WEBHOOK_SECRET!,
+        });
+        const reply = await realFetch(base + "/billing/webhook", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "stripe-signature": sig,
+          },
+          body: payload,
+        });
+        assert.equal(reply.status, 200);
+      };
+      const id = org.organization.id;
+      const meta = {
+        application: "glimpse-bridal",
+        bridalOrg: String(id),
+        bridalProduct: "starter",
+      };
+      const invoice = (invoiceId: string, end: number, price: string) => ({
+        id: invoiceId,
+        customer: "cus_simulated",
+        subscription: "sub_fixture",
+        status: "paid",
+        billing_reason: "subscription_cycle",
+        subscription_details: { metadata: meta },
+        lines: {
+          data: [
+            {
+              type: "subscription",
+              proration: false,
+              price: { id: price },
+              period: { end },
+            },
+          ],
+        },
+      });
+      const status = async () => (await request("/org", 200, owner.cookie)).data.organization;
+      const starter = invoice("in_initial", 2000000000, "price_starter");
+      await send("invoice.payment_failed", starter);
+      assert.equal((await status()).creditsBalance, 15);
+      await send("invoice.paid", starter);
+      await send("invoice.paid", starter);
+      assert.equal((await status()).creditsBalance, 35);
+      assert.equal((await status()).packCredits, 10);
+      await send("invoice.paid", invoice("in_second", 2001000000, "price_growth"));
+      await send("invoice.paid", starter);
+      assert.equal((await status()).creditsBalance, 110);
+      await send("customer.subscription.deleted", {
+        id: "sub_fixture",
+        customer: "cus_simulated",
+        metadata: meta,
+      });
+      await send("invoice.paid", invoice("in_late", 2002000000, "price_growth"));
+      assert.equal((await status()).plan, "none");
+      assert.equal((await status()).creditsBalance, 110);
+    },
+  );
+  await t.test(
+    "pool disconnect, shared limits, concurrent claims, interrupted jobs and single settlement",
+    async () => {
+      const { claimJob, reserveOutput, finishJob, runClaim, LostLease, FittingRejected } =
+        await import("../lib/fittingQueue.js");
+      const { rateLimit } = await import("../lib/rateLimit.js");
+      const { refundCreditsForSession } = await import("../lib/credits.js");
+      assert.ok(pool.listenerCount("error") > 0);
+      pool.emit("error", new Error("fixture idle disconnect"));
+      assert.equal(
+        (await Promise.all(Array.from({ length: 10 }, () => rateLimit("test-shared", 3, 60000)))).filter(
+          Boolean,
+        ).length,
+        3,
+      );
+      const id = org.organization.id;
+      const b = (await request("/lookbooks", 201, owner.cookie, look)).data;
+      const insert = async (n: number) => {
+        await mem.query(
+          `with sessions as (
+        insert into couple_sessions(venue_id,status,couple_email,share_token,credits_charged)
+        select $1,'processing','fixture@example.invalid',md5(random()::text),1 from generate_series(1,$2) returning id),
+        c as (insert into consent_records(session_id,lookbook_id,subject_email,affirmative,retention_expires_at)
+              select id,$3,'fixture@example.invalid',true,now()+interval '1 day' from sessions)
+        insert into fitting_jobs(session_id,org_id,dress_id) select id,$4,$5 from sessions`,
+          [look.shopId, n, b.id, id, dress.data.id],
+        );
+      };
+      for (const size of [3, 10, 25]) {
+        await insert(size);
+        const jobs = (await Promise.all(Array.from({ length: size + 1 }, () => claimJob()))).filter(Boolean);
+        assert.equal(jobs.length, size);
+        assert.equal(new Set(jobs.map((j) => j!.session_id)).size, size);
+        for (const job of jobs) {
+          const result = {
+            objectKey: "/objects/uploads/" + job!.session_id + ".jpg",
+            model: "fixture",
+            attempts: 1,
+            report: {},
+          };
+          await reserveOutput(job!, result.objectKey);
+          await finishJob(job!, result);
+          await assert.rejects(finishJob(job!, result), LostLease);
+          assert.equal(await refundCreditsForSession(job!.session_id, "Duplicate", job!.lease_id), false);
+        }
+      }
+      await insert(1);
+      const lost = (await claimJob())!;
+      await mem.query(
+        "update fitting_jobs set lease_until=now()-interval '1 second',pack_debit=true where session_id=$1",
+        [lost.session_id],
+      );
+      const fresh = (await claimJob())!;
+      assert.equal(fresh.session_id, lost.session_id);
+      assert.notEqual(fresh.lease_id, lost.lease_id);
+      await assert.rejects(reserveOutput(lost, "stale"), LostLease);
+      await runClaim(fresh, async () => {
+        throw new Error("temporary provider failure");
+      });
+      assert.equal(await claimJob(), undefined);
+      await mem.query("update fitting_jobs set due_at=now() where session_id=$1", [lost.session_id]);
+      const last = (await claimJob())!;
+      await runClaim(last, async () => {
+        throw new FittingRejected("Fixture quality");
+      });
+      assert.equal(await refundCreditsForSession(last.session_id, "Duplicate", last.lease_id), false);
+      const balance = (await request("/org", 200, owner.cookie)).data.organization;
+      assert.equal(balance.packCredits, 11);
+      assert.equal(balance.creditsBalance, 111);
+      assert.equal((await mem.query("select from storage_cleanup")).rows.length, 0);
+      assert.equal((await mem.query("select from fitting_jobs where state='delivered'")).rows.length, 38);
+    },
+  );
+
   await request("/shop/logout", 204, owner.cookie, {});
   await request("/shop/session", 401, owner.cookie);
   await request("/org", 401, owner.cookie);
@@ -450,10 +660,16 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
   assert.equal(readiness.checks.email, "degraded");
   await request("/shop/link", 404, "", first);
   await request("/shop/verify", 404, "", { token: link });
-  const ownerLogin = { email: first.email, password: "long unique password example" };
+  const ownerLogin = {
+    email: first.email,
+    password: "long unique password example",
+  };
   const registration = { ...ownerLogin, shopName: "New independent boutique" };
   await request("/shop/register", 403, "", registration, "https://untrusted.invalid");
-  await request("/shop/register", 400, "", { ...registration, password: "too short" });
+  await request("/shop/register", 400, "", {
+    ...registration,
+    password: "too short",
+  });
   const joined = await request("/shop/register", 200, "", registration);
   assert.match(joined.data.recoveryKey, /^[A-Za-z0-9_-]{32}$/);
   assert.match(joined.cookies.at(-1)!, /^__Host-aislework=.*HttpOnly; Secure; SameSite=Lax/);
@@ -476,14 +692,20 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
         assert.ok(sample.frontImageObjectKey.startsWith("/objects/starter-gowns/" + sample.id + "/"));
         const route = "/storage" + sample.frontImageObjectKey;
         await request(route, 403);
-        const response = await realFetch(base + route, { headers: { cookie: joined.cookie, origin } });
+        const response = await realFetch(base + route, {
+          headers: { cookie: joined.cookie, origin },
+        });
         assert.equal(response.status, 200);
         const metadata = await sharp(Buffer.from(await response.arrayBuffer())).metadata();
         assert.equal(response.headers.get("content-type"), "image/" + metadata.format);
         assert.ok(metadata.width! >= 500 && metadata.height! >= 1000);
         dressIds.push(sample.id);
       }
-      const { data: demo } = await request("/lookbooks", 201, joined.cookie, { ...look, shopId, dressIds });
+      const { data: demo } = await request("/lookbooks", 201, joined.cookie, {
+        ...look,
+        shopId,
+        dressIds,
+      });
       const room = (await request("/try/" + demo.token, 200)).data;
       assert.equal(room.usable, true);
       assert.deepEqual(
@@ -504,14 +726,23 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
         neckline: samples[0].neckline,
         fabric: samples[0].fabric,
       };
-      await request("/retail/shop", 200, joined.cookie, { ...toggle, status: "discontinued" });
+      await request("/retail/shop", 200, joined.cookie, {
+        ...toggle,
+        status: "discontinued",
+      });
       assert.equal((await request("/try/" + demo.token, 200)).data.dresses.length, 1);
-      await request("/retail/shop", 200, joined.cookie, { ...toggle, status: "special_order" });
+      await request("/retail/shop", 200, joined.cookie, {
+        ...toggle,
+        status: "special_order",
+      });
       assert.equal((await request("/try/" + demo.token, 200)).data.dresses.length, 2);
     },
   );
   assert.equal((await request("/shop/session", 200, joined.cookie)).data.email, workEmail);
-  await request("/shop/register", 409, "", { ...registration, email: workEmail });
+  await request("/shop/register", 409, "", {
+    ...registration,
+    email: workEmail,
+  });
   assert.equal((await mem.query("SELECT * FROM organizations")).rows.length, 3);
   const rows = (
     await mem.query<{ password_hash: string; recovery_hash: string }>(
@@ -521,14 +752,20 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
   assert.equal(rows.length, 1);
   assert.ok(!rows[0].password_hash.includes(ownerLogin.password));
   assert.ok(!rows[0].recovery_hash.includes(joined.data.recoveryKey));
-  await request("/shop/login", 401, "", { ...ownerLogin, password: "incorrect" });
+  await request("/shop/login", 401, "", {
+    ...ownerLogin,
+    password: "incorrect",
+  });
   const login = await request("/shop/login", 204, "", ownerLogin);
   const reset = {
     email: workEmail,
     password: "another unique long password",
     recoveryKey: joined.data.recoveryKey,
   };
-  await request("/shop/recover", 401, "", { ...reset, recoveryKey: "a".repeat(32) });
+  await request("/shop/recover", 401, "", {
+    ...reset,
+    recoveryKey: "a".repeat(32),
+  });
   const recovered = await request("/shop/recover", 200, "", reset);
   assert.notEqual(recovered.data.recoveryKey, reset.recoveryKey);
   await request("/shop/recover", 401, "", reset);
@@ -538,10 +775,17 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
   await request("/org", 200, recovered.cookie);
   await request("/shop/logout", 204, recovered.cookie, {});
   await request("/org", 401, recovered.cookie);
-  const open = await request("/shop/login", 204, "", { email: workEmail, password: reset.password });
+  const open = await request("/shop/login", 204, "", {
+    email: workEmail,
+    password: reset.password,
+  });
   assert.equal((await request("/org", 200, open.cookie)).data.organization.id, profile.organization.id);
   await t.test("new locations do not duplicate samples and the rollout can be paused", async () => {
-    const newLocation = { name: "Additional Boutique", slug: "additional-boutique", ownerEmail: workEmail };
+    const newLocation = {
+      name: "Additional Boutique",
+      slug: "additional-boutique",
+      ownerEmail: workEmail,
+    };
     const current = (await request("/dresses", 200, open.cookie)).data.dresses;
     assert.equal(current.length, 2);
     await request("/venues", 201, open.cookie, newLocation);
@@ -557,7 +801,10 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
     assert.equal(photo.status, 200);
     await photo.arrayBuffer();
     process.env.GLIMPSE_STARTER_GOWNS = "true";
-    await request("/venues", 201, paused.cookie, { ...newLocation, slug: "paused-boutique" });
+    await request("/venues", 201, paused.cookie, {
+      ...newLocation,
+      slug: "paused-boutique",
+    });
     assert.deepEqual((await request("/dresses", 200, paused.cookie)).data.dresses, []);
   });
   await t.test("existing catalogs get the missing samples once, across locations", async () => {
@@ -570,7 +817,11 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
     const inserted = await mem.query<Rollout>(rollout);
     assert.equal(Number(inserted.rows[0].gowns_added), 2);
     assert.equal(Number(inserted.rows[0].front_photos_added), 2);
-    const pausedShop = await mem.query<{ sku: string; coverage: string; object_key: string }>(`
+    const pausedShop = await mem.query<{
+      sku: string;
+      coverage: string;
+      object_key: string;
+    }>(`
       select sku, cardinality(shop_ids) locations, coverage, object_key
       from dresses d join dress_media m on m.dress_id = d.id
       where cardinality(shop_ids) = 2 order by sku
@@ -587,6 +838,32 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
     assert.equal(Number(repeated.rows[0].gowns_added), 0);
     assert.equal(Number(repeated.rows[0].front_photos_added), 0);
     assert.deepEqual((await request("/dresses", 200, open.cookie)).data.dresses, before);
+  });
+  await t.test("account deletion requires the password and removes only the current shop", async () => {
+    const close = { password: reset.password, confirmation: "DELETE" };
+    await request("/shop/delete", 403, open.cookie, {
+      ...close,
+      password: "incorrect",
+    });
+    await request("/shop/delete", 400, open.cookie, {
+      ...close,
+      confirmation: "",
+    });
+    await request("/shop/delete", 204, open.cookie, close);
+    await request("/org", 401, open.cookie);
+    assert.equal(
+      (await mem.query("select from organizations where id=$1", [org.organization.id])).rows.length,
+      1,
+    );
+    assert.equal(
+      (await mem.query("select from organizations where id=$1", [profile.organization.id])).rows.length,
+      0,
+    );
+    assert.equal(
+      (await mem.query("select from dresses where organization_id=$1", [profile.organization.id])).rows
+        .length,
+      0,
+    );
   });
   process.env.SHOP_AUTH_PROVIDER = "email";
   process.env.RESEND_API_KEY = "re_fixture";

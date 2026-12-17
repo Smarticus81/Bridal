@@ -83,8 +83,24 @@ async function getVenueCreditsBalance(venueId: number): Promise<number> {
   return row?.creditsBalance ?? 0;
 }
 
-export async function refundCreditsForSession(sessionId: number, failureMessage?: string): Promise<boolean> {
+export async function refundCreditsForSession(
+  sessionId: number,
+  failureMessage?: string,
+  leaseId?: string,
+): Promise<boolean> {
   const refunded = await db.transaction(async (tx) => {
+    let restorePack = false;
+    if (leaseId) {
+      const job = await tx.execute<{
+        pack_debit: boolean;
+      }>(sql`update fitting_jobs set
+        state='refunded',finished_at=now(),failure=${failureMessage ?? "Unavailable"},
+        lease_id=null,lease_until=null,candidate_key=null
+        where session_id=${sessionId} and lease_id=${leaseId} and lease_until>now()
+          and state='running' returning pack_debit`);
+      if (!job.rows.length) return null;
+      restorePack = job.rows[0].pack_debit;
+    }
     const [session] = await tx
       .select({
         venueId: coupleSessionsTable.venueId,
@@ -97,7 +113,16 @@ export async function refundCreditsForSession(sessionId: number, failureMessage?
 
     const [cleared] = await tx
       .update(coupleSessionsTable)
-      .set({ creditsCharged: 0, ...(failureMessage ? { status: "failed", errorMessage: failureMessage, completedAt: new Date() } : {}) })
+      .set({
+        creditsCharged: 0,
+        ...(failureMessage
+          ? {
+              status: "failed",
+              errorMessage: failureMessage,
+              completedAt: new Date(),
+            }
+          : {}),
+      })
       .where(
         and(
           eq(coupleSessionsTable.id, sessionId),
@@ -112,25 +137,37 @@ export async function refundCreditsForSession(sessionId: number, failureMessage?
       .select({ organizationId: venuesTable.organizationId })
       .from(venuesTable)
       .where(eq(venuesTable.id, session.venueId));
-    const [consent] = await tx.select({ lookbookId: consentRecordsTable.lookbookId })
-      .from(consentRecordsTable).where(eq(consentRecordsTable.sessionId, sessionId)).limit(1);
+    const [consent] = await tx
+      .select({ lookbookId: consentRecordsTable.lookbookId })
+      .from(consentRecordsTable)
+      .where(eq(consentRecordsTable.sessionId, sessionId))
+      .limit(1);
     let orgId = venueRow?.organizationId ?? null;
     if (consent?.lookbookId) {
-      const [book] = await tx.update(lookbooksTable)
-        .set({ creditsUsed: sql`GREATEST(${lookbooksTable.creditsUsed} - 1, 0)` })
-        .where(eq(lookbooksTable.id, consent.lookbookId)).returning({ organizationId: lookbooksTable.organizationId });
+      const [book] = await tx
+        .update(lookbooksTable)
+        .set({
+          creditsUsed: sql`GREATEST(${lookbooksTable.creditsUsed} - 1, 0)`,
+        })
+        .where(eq(lookbooksTable.id, consent.lookbookId))
+        .returning({ organizationId: lookbooksTable.organizationId });
       orgId = book?.organizationId ?? orgId;
     }
 
     if (orgId != null) {
       await tx
         .update(organizationsTable)
-        .set({ creditsBalance: sql`${organizationsTable.creditsBalance} + ${session.creditsCharged}` })
+        .set({
+          creditsBalance: sql`${organizationsTable.creditsBalance} + ${session.creditsCharged}`,
+          packCredits: sql`${organizationsTable.packCredits} + ${restorePack ? 1 : 0}`,
+        })
         .where(eq(organizationsTable.id, orgId));
     } else {
       await tx
         .update(venuesTable)
-        .set({ creditsBalance: sql`${venuesTable.creditsBalance} + ${session.creditsCharged}` })
+        .set({
+          creditsBalance: sql`${venuesTable.creditsBalance} + ${session.creditsCharged}`,
+        })
         .where(eq(venuesTable.id, session.venueId));
     }
 
@@ -166,10 +203,7 @@ export async function countVenueSessionsToday(venueId: number): Promise<number> 
   return row?.count ?? 0;
 }
 
-export async function hasSufficientCredits(
-  venueId: number,
-  amount: number,
-): Promise<boolean> {
+export async function hasSufficientCredits(venueId: number, amount: number): Promise<boolean> {
   const balance = await getVenueCreditsBalance(venueId);
   return balance >= amount;
 }

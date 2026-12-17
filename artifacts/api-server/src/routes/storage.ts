@@ -69,7 +69,7 @@ router.post("/storage/uploads/request-url", async (req: Request, res: Response) 
       res.status(400).json({ error: "Upload must be a JPG, PNG, or WebP image up to 50MB." });
       return;
     }
-    const trackBridePhoto = reserveUploadSlot(clientKey(req));
+    const trackBridePhoto = await reserveUploadSlot(clientKey(req));
     if (!trackBridePhoto) {
       res.status(429).json({ error: "Too many uploads. Try again later." });
       return;
@@ -122,7 +122,7 @@ router.post("/storage/uploads/request-url", async (req: Request, res: Response) 
       expiresAt: new Date(Date.now() + UPLOAD_INTENT_TTL_MS),
     });
 
-    if (purpose === "couple") trackBridePhoto(objectPath);
+    if (purpose === "couple") await trackBridePhoto(objectPath);
 
     res.json(
       RequestUploadUrlResponse.parse({

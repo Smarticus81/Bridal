@@ -55,7 +55,7 @@ router.get("/leads", async (req, res): Promise<void> => {
 // Org + shop are derived from the lookbook token, so a caller cannot attribute a
 // lead to an org they don't belong to.
 router.post("/leads", async (req, res): Promise<void> => {
-  if (!rateLimit(`lead:${clientKey(req)}`, 20, 60 * 60 * 1000)) {
+  if (!await rateLimit(`lead:${clientKey(req)}`, 20, 60 * 60 * 1000)) {
     res.status(429).json({ error: "Too many submissions from this address. Try again later." });
     return;
   }

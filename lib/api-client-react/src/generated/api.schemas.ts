@@ -35,6 +35,7 @@ export type ReadinessStatusChecks = {
   email: ReadinessCheckState;
   qualityGate: ReadinessCheckState;
   imageModel: ReadinessCheckState;
+  fittings?: ReadinessCheckState;
   ffmpeg: ReadinessCheckState;
 };
 
@@ -169,6 +170,7 @@ export type OrganizationResponseOrganization = {
   id: number;
   name: string;
   plan: OrganizationResponseOrganizationPlan;
+  packCredits?: number;
   creditsBalance: number;
   billingPeriodEnd?: string | null;
   clerkOrgId: string;
@@ -995,6 +997,22 @@ export type VerifyShopLink200 = {
   shopName: string;
 };
 
+export type DeleteShopAccountBodyConfirmation =
+  (typeof DeleteShopAccountBodyConfirmation)[keyof typeof DeleteShopAccountBodyConfirmation];
+
+export const DeleteShopAccountBodyConfirmation = {
+  DELETE: "DELETE",
+} as const;
+
+export type DeleteShopAccountBody = {
+  /**
+   * @minLength 1
+   * @maxLength 512
+   */
+  password: string;
+  confirmation: DeleteShopAccountBodyConfirmation;
+};
+
 export type GetShopSession200 = {
   email: string;
   shopName: string;
@@ -1045,6 +1063,10 @@ export const ListDressesStatus = {
   special_order: "special_order",
   discontinued: "discontinued",
 } as const;
+
+export type GenerateTryonLook202 = {
+  shareToken: string;
+};
 
 export type StartTryonJob202 = {
   shareToken: string;

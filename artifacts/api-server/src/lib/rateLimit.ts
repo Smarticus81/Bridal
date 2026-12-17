@@ -1,3 +1,6 @@
+import { createHmac } from "node:crypto";
+import { db } from "@workspace/db";
+import { sql } from "drizzle-orm";
 import type { Request } from "express";
 
 function normalizeIp(value: string | undefined): string | null {
@@ -42,21 +45,49 @@ function takeSlot(key: string, limit: number, windowMs: number): RateBucket | un
   return existing;
 }
 
-export function rateLimit(key: string, limit: number, windowMs: number): boolean {
-  return Boolean(takeSlot(key, limit, windowMs));
+function shared() {
+  return process.env.DATABASE_SCHEMA === "aislework";
+}
+function digest(value: string) {
+  return createHmac("sha256", process.env.SESSION_SECRET!).update(value).digest("hex");
 }
 
-// Unused upload URLs still consume their spam-protection slots. A bride who
-// submits a photo for a funded look can immediately upload for her next gown.
-export function reserveUploadSlot(address: string) {
-  const bucket = takeSlot(`upload:${address}`, 120, 60 * 60 * 1000);
-  if (!bucket) return undefined;
-  return (objectKey: string) => {
-    (bucket.pendingPhotos ??= new Set()).add(objectKey);
+// All replicas update one row per time window. Persist only keyed hashes.
+export async function rateLimit(key: string, limit: number, windowMs: number): Promise<boolean> {
+  if (!shared()) return Boolean(takeSlot(key, limit, windowMs));
+  const window = sql`now()+${windowMs}::int*interval '1 millisecond'`;
+  const result = await db.execute(sql`
+    insert into request_limits as r(bucket,expires_at,requests) values(${digest(key)},${window},1)
+    on conflict(bucket) do update set
+      requests=case when r.expires_at<=now() then 1 else r.requests+1 end,
+      uploads=case when r.expires_at<=now() then '{}'::text[] else r.uploads end,
+      expires_at=case when r.expires_at<=now() then excluded.expires_at else r.expires_at end
+    where r.expires_at<=now() or r.requests<${limit} returning 1`);
+  return result.rows.length === 1;
+}
+
+// Only outstanding URLs use slots. A funded fitting releases its slot immediately.
+export async function reserveUploadSlot(address: string) {
+  const key = "upload:" + address;
+  if (!(await rateLimit(key, 120, 3600000))) return;
+  return async (objectKey: string) => {
+    if (shared()) {
+      await db.execute(sql`update request_limits set uploads=array_append(uploads,${digest(objectKey)}::text)
+        where bucket=${digest(key)} and expires_at>now()`);
+    } else {
+      const bucket = rateBuckets.get(key);
+      if (bucket) (bucket.pendingPhotos ??= new Set()).add(objectKey);
+    }
   };
 }
-
-export function releaseSubmittedPhoto(address: string, objectKey: string) {
-  const bucket = rateBuckets.get(`upload:${address}`);
+export async function releaseSubmittedPhoto(address: string, objectKey: string) {
+  const key = "upload:" + address;
+  if (shared()) {
+    const id = digest(objectKey);
+    await db.execute(sql`update request_limits set requests=greatest(requests-1,0), uploads=array_remove(uploads,${id}::text)
+      where bucket=${digest(key)} and ${id}=any(uploads)`);
+    return;
+  }
+  const bucket = rateBuckets.get(key);
   if (bucket?.pendingPhotos?.delete(objectKey)) bucket.count--;
 }

@@ -328,6 +328,7 @@ export default function VenueLandingPage() {
           <a href="/glimpse/shop-guide.pdf" download="Glimpse-Bridal-Shop-Guide.pdf">Shop guide (PDF)</a>
           <a href="/bride-guide">Bride guides</a>
           <a href="/demo">Shop demo</a>
+          <a href="/privacy">Privacy</a>
           <a href="/create-venue">{shopAction}</a>
         </nav>
       </footer>

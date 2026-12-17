@@ -1,4 +1,7 @@
 import "./loadEnv.js";
+import { startFittingWorker } from "./lib/fittingQueue.js";
+import { renderFitting } from "./lib/fittingRender.js";
+import { superviseWorkers } from "./lib/workerSupervisor.js";
 import { deliverDue } from "./retail/delivery";
 import app from "./app";
 import { logger } from "./lib/logger";
@@ -59,6 +62,7 @@ async function cleanupOrphanedSessions(): Promise<void> {
       .where(
         and(
           eq(coupleSessionsTable.status, "processing"),
+          sql`not exists(select 1 from fitting_jobs j where j.session_id=${coupleSessionsTable.id})`,
           lt(coupleSessionsTable.createdAt, sql`NOW() - (${staleMinutes} * INTERVAL '1 minute')`),
         ),
       )
@@ -97,7 +101,8 @@ async function cleanupExpiredUploadIntents(): Promise<void> {
     let deleted = 0;
     for (const intent of expired) {
       try {
-        if (await deleteExpiredUpload(intent.id, key => objectStorageService.deleteObjectEntity(key))) deleted++;
+        if (await deleteExpiredUpload(intent.id, key => objectStorageService.deleteObjectEntity(key)))
+          deleted++;
       } catch {
         logger.warn({ intentId: intent.id }, "Expired upload deletion will retry");
       }
@@ -149,10 +154,7 @@ async function cleanupExpiredOwnerAuth(): Promise<void> {
     }
 
     if (deletedTokens > 0 || deletedSessions > 0) {
-      logger.info(
-        { deletedTokens, deletedSessions, batchSize },
-        "Cleaned up expired owner auth rows",
-      );
+      logger.info({ deletedTokens, deletedSessions, batchSize }, "Cleaned up expired owner auth rows");
     }
   } catch (err) {
     logger.error({ err }, "Failed to cleanup expired owner auth rows on startup");
@@ -184,9 +186,7 @@ if ((process.env.STRICT_PRODUCTION_BOOT ?? "").trim() === "1") {
 }
 
 if (!rawPort) {
-  throw new Error(
-    "PORT environment variable is required but was not provided.",
-  );
+  throw new Error("PORT environment variable is required but was not provided.");
 }
 
 const port = Number(rawPort);
@@ -195,21 +195,38 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-app.listen(port, (err) => {
-  if (err) {
-    logger.error({ err }, "Error listening on port");
-    process.exit(1);
-  }
+if (process.env.GLIMPSE_WORKER === "1") {
+  const drain = startFittingWorker(renderFitting);
+  process.once("SIGTERM", drain);
+  process.once("disconnect", drain);
+} else {
+  const server = app.listen(port, (err) => {
+    if (err) {
+      logger.error({ err }, "Error listening on port");
+      process.exit(1);
+    }
 
-  logger.info({ port, appBaseUrl: getAppBaseUrl() }, "Server listening");
-  if (!process.env.DATABASE_URL) return;
-  void cleanupOrphanedSessions();
-  setInterval(() => void cleanupOrphanedSessions(), 10 * 60_000).unref();
-  void cleanupExpiredUploadIntents();
-  setInterval(() => void cleanupExpiredUploadIntents(), 15 * 60_000).unref();
-  void cleanupExpiredOwnerAuth();
-  setInterval(() => void cleanupExpiredOwnerAuth(), 15 * 60_000).unref();
-  startSessionWorker();
-  startRetentionPurgeSweeper();
-  setInterval(() => void deliverDue().catch(() => logger.error("Reminder delivery unavailable")), 60_000).unref();
-});
+    logger.info({ port, appBaseUrl: getAppBaseUrl() }, "Server listening");
+    if (!process.env.DATABASE_URL) return;
+    if (process.env.DATABASE_SCHEMA === "aislework") {
+      const stop = superviseWorkers();
+      process.once("SIGTERM", () => {
+        stop();
+        server.close();
+        setTimeout(() => process.exit(0), 25000).unref();
+      });
+    }
+    void cleanupOrphanedSessions();
+    setInterval(() => void cleanupOrphanedSessions(), 10 * 60_000).unref();
+    void cleanupExpiredUploadIntents();
+    setInterval(() => void cleanupExpiredUploadIntents(), 15 * 60_000).unref();
+    void cleanupExpiredOwnerAuth();
+    setInterval(() => void cleanupExpiredOwnerAuth(), 15 * 60_000).unref();
+    startSessionWorker();
+    startRetentionPurgeSweeper();
+    setInterval(
+      () => void deliverDue().catch(() => logger.error("Reminder delivery unavailable")),
+      60_000,
+    ).unref();
+  });
+}

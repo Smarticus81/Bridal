@@ -191,6 +191,7 @@ export function ShopPasswordPage({ register }: { register: boolean }) {
                   <ArrowRight size={18} />
                 </button>
                 {error && <p role="alert">{error}</p>}
+                {register && <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-sm underline">How we protect your shop and customer photos</a>}
               </form>
               <a className="shop-switch" href={register ? "/login" : "/create-venue"}>
                 {register ? "Already have a shop? Sign in" : "New to Glimpse? Create a shop"}

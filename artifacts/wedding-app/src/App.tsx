@@ -3,6 +3,7 @@ import { Switch, Route, Router as WouterRouter, Redirect, useParams } from "wout
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 
+const PrivacyPage=lazyRoute(()=>import("./pages/PrivacyPage"));
 const queryClient = new QueryClient();
 
 const CHUNK_RELOAD_KEY = "glimpse:chunk-reloaded";
@@ -62,6 +63,7 @@ function Router() {
       <Switch>
         {/* Venue-facing main site */}
         <Route path="/">{() => <VenueLandingPage />}</Route>
+        <Route path="/privacy">{()=><PrivacyPage/>}</Route>
         <Route path="/bride-guide">{() => <BrideGuidePage />}</Route>
         <Route path="/demo">{() => <ShopDemoPage />}</Route>
         <Route path="/couple">{() => <LandingPage />}</Route>
