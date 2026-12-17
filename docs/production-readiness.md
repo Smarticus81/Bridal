@@ -1,6 +1,6 @@
 # Glimpse production readiness
 
-Use this checklist before onboarding bridal shops.
+For the current Glimpse Bridal application, use [Bridal release and recovery](bridal-release.md) and [Shop operations](retail-operations.md). See [Install private shop accounts](#install-private-shop-accounts) for provisioning. The runtime and gallery quality gates on this page describe the earlier venue gallery. Its public schema and gallery evidence are separate from the private Bridal installation. Pass `--legacy-gallery` to the verifier only when checking that earlier system.
 
 ## Build Gate
 

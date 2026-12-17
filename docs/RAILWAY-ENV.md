@@ -129,4 +129,12 @@ For a single paid attempt, use `pnpm run tryon:qa -- --single`. A rejected synth
 
 Gemini compares five features each for facial likeness, garment detail, body proportions and composition. The server assigns one point for a match, half for a cosmetic variation and zero for a mismatch or uncertainty. It divides each total by five and applies that axis's minimum. Any mismatch, uncertain feature, integrity failure or reviewer veto blocks publication regardless of score. Compare the feature codes in the report to the source photos. These are checklist scores, not calibrated probabilities.
 
-The browser starts a render at `POST /api/try/{lookbookToken}/jobs` and polls the returned private session. The original synchronous endpoint is also supported. Each completed look consumes one credit. A render failure releases the reservation, and a below-target image stays out of the bride’s gallery. The API service serves the frontend and workers from one container.
+The browser starts a render at `POST /api/try/{lookbookToken}/jobs` and polls the returned private session. The original synchronous endpoint is also supported. Each completed look consumes one credit. A render failure releases the reservation, and a below-target image stays out of the bride’s gallery. Each replica serves the frontend and runs generation in separate worker processes.
+
+## Capacity and rollout
+
+The service uses two replicas. Each replica keeps a worker warm and can start another when jobs are waiting. `FITTING_WORKERS` sets the maximum per replica (default 2, range 1–4). `FITTING_CONCURRENCY` sets the number of simultaneous render jobs per worker (default 2, range 1–8). The queue persists in PostgreSQL. Each worker renews its lease while rendering. A lost lease can be reclaimed after 90 seconds, and the previous worker cannot publish or issue a second refund.
+
+At the defaults the database pools can use up to 12 connections, excluding rollout overlap. Check the application role and pooler limits, memory, provider quotas, cost and local failure recovery before changing these settings. Theoretical worker concurrency is not a throughput measurement.
+
+Configure routing to check `/api/readyz`. Check recent errors separately at `/api/readyz?scope=operations` and follow the [release and recovery runbook](bridal-release.md). The integration tests cover failure handling and credit accounting. The synthetic fitting command alone does not establish retail acceptance.

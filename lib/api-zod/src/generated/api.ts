@@ -1053,11 +1053,31 @@ export const ListGalleryStylesResponse = zod.object({
 /**
  * @summary List the caller's organization catalog
  */
+export const listDressesQueryPageMin = 0;
+export const listDressesQueryPageMax = 100000;
+
+export const listDressesQuerySearchMax = 128;
+
 export const listDressesQueryMinPriceCentsMin = 0;
 
 export const listDressesQueryMaxPriceCentsMin = 0;
 
 export const ListDressesQueryParams = zod.object({
+  page: zod.coerce
+    .number()
+    .min(listDressesQueryPageMin)
+    .max(listDressesQueryPageMax)
+    .optional()
+    .describe(
+      "Zero-based page of 24 gowns. Omit when matching the entire catalog for import.",
+    ),
+  search: zod.coerce
+    .string()
+    .max(listDressesQuerySearchMax)
+    .optional()
+    .describe(
+      "Literal, case-insensitive match in the gown name, SKU or designer.",
+    ),
   status: zod.enum(["in_stock", "special_order", "discontinued"]).optional(),
   silhouette: zod.coerce.string().optional(),
   neckline: zod.coerce.string().optional(),
@@ -1076,6 +1096,44 @@ export const ListDressesQueryParams = zod.object({
 });
 
 export const ListDressesResponse = zod.object({
+  catalog: zod
+    .object({
+      total: zod.number(),
+      pageSize: zod.number(),
+      missingFront: zod.number(),
+      ownGowns: zod.number(),
+      ownReady: zod.number(),
+      samples: zod.array(
+        zod.object({
+          id: zod.number(),
+          sku: zod.string(),
+          designer: zod.string().nullish(),
+          styleName: zod.string(),
+          silhouette: zod.string().nullish(),
+          neckline: zod.string().nullish(),
+          sleeve: zod.string().nullish(),
+          trainLength: zod.string().nullish(),
+          fabric: zod.string().nullish(),
+          color: zod.string().nullish(),
+          sizeRange: zod.string().nullish(),
+          priceCents: zod.number().nullish(),
+          isConsignment: zod.boolean(),
+          status: zod.enum(["in_stock", "special_order", "discontinued"]),
+          shopIds: zod.array(zod.number()),
+          frontImageObjectKey: zod.string().nullish(),
+          tryOnReady: zod
+            .boolean()
+            .describe(
+              "True when the dress has a validated front reference image.",
+            ),
+          createdAt: zod.coerce.date(),
+        }),
+      ),
+      hasLookbook: zod.boolean(),
+      hasSlot: zod.boolean(),
+      published: zod.boolean(),
+    })
+    .optional(),
   dresses: zod.array(
     zod.object({
       id: zod.number(),

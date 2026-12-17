@@ -1,3 +1,4 @@
+import type { ListDressesResponseCatalog } from "@workspace/api-client-react";
 import { useState, useEffect } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { ArrowUpRight, CalendarDays, ChevronRight, Check, Heart } from "lucide-react";
@@ -260,22 +261,17 @@ function Leads({ d: initial }: { d: Overview }) {
     </>
   );
 }
-export function Setup({ ready, total }: { ready: number; total: number }) {
-  const { data } = useOverview();
+export function Setup({ catalog }: { catalog: ListDressesResponseCatalog }) {
   const steps: [string, string, boolean][] = [
-    ["Add a gown", "/catalog#add", total > 0],
-    ["Add a front photo", "/catalog#rack", ready > 0],
-    ["Build a lookbook", "/lookbooks", !!data?.books.length],
-    ["Post fitting times", "/calendar", !!data?.slots.length],
-    [
-      "Publish collection",
-      "/storefront",
-      !!data?.stores.some((s) => s.book && data.books.some((b) => b.id === s.book && b.active)),
-    ],
+    ["Add a gown", "/catalog#add", catalog.ownGowns > 0],
+    ["Add a front photo", "/catalog#rack", catalog.ownReady > 0],
+    ["Build a lookbook", "/lookbooks", catalog.hasLookbook],
+    ["Post fitting times", "/calendar", catalog.hasSlot],
+    ["Publish collection", "/storefront", catalog.published],
   ];
   const count = steps.filter((s) => s[2]).length;
   const next = steps.find(([, , done]) => !done);
-  if (!data || !next) return null;
+  if (!next) return null;
   return (
     <section className="gr gr-setup">
       <div className="gr-between">

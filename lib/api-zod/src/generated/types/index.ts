@@ -44,6 +44,7 @@ export * from "./leadResponse";
 export * from "./leadSummary";
 export * from "./listDressesParams";
 export * from "./listDressesResponse";
+export * from "./listDressesResponseCatalog";
 export * from "./listDressesStatus";
 export * from "./listGalleryStylesResponse";
 export * from "./listLeadsResponse";

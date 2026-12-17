@@ -6,7 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { DressResponse } from "./dressResponse";
+import type { ListDressesResponseCatalog } from "./listDressesResponseCatalog";
 
 export interface ListDressesResponse {
+  catalog?: ListDressesResponseCatalog;
   dresses: DressResponse[];
 }

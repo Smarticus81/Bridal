@@ -8,6 +8,17 @@
 import type { ListDressesStatus } from "./listDressesStatus";
 
 export type ListDressesParams = {
+  /**
+   * Zero-based page of 24 gowns. Omit when matching the entire catalog for import.
+   * @minimum 0
+   * @maximum 100000
+   */
+  page?: number;
+  /**
+   * Literal, case-insensitive match in the gown name, SKU or designer.
+   * @maxLength 128
+   */
+  search?: string;
   status?: ListDressesStatus;
   silhouette?: string;
   neckline?: string;

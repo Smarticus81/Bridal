@@ -1,5 +1,18 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, gte, inArray, isNull } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  getTableColumns,
+  lte,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import {
   db,
   dressesTable,
@@ -16,8 +29,6 @@ import {
   ListDressesQueryParams,
 } from "@workspace/api-zod";
 import { requireOrg, requireOwnerMutationOrigin } from "../lib/orgAuth.js";
-import { dressCoverageStatus } from "../lib/dressCoverage.js";
-import { filterDresses } from "../lib/dressFilters.js";
 import { mimeTypeFromObjectPath, ObjectNotFoundError, ObjectStorageService } from "../lib/objectStorage.js";
 import { assertReferenceImageQuality, MIN_REFERENCE_EDGE_PX } from "../lib/referenceImageQuality.js";
 
@@ -92,65 +103,88 @@ function toDressResponse(row: DressRow, tryOnReady: boolean) {
   };
 }
 
-// GET /dresses — the caller's organization catalog, with try-on readiness.
+// GET /dresses. Only import, lookbook and legacy callers need all the rows.
 router.get("/dresses", async (req, res): Promise<void> => {
   const ctx = await requireOrg(req, res);
   if (!ctx) return;
-
-  const query = ListDressesQueryParams.safeParse(req.query);
-  const status = query.success ? query.data.status : undefined;
-
-  const rows = await db
-    .select()
-    .from(dressesTable)
-    .where(
-      status
-        ? and(eq(dressesTable.organizationId, ctx.org.id), eq(dressesTable.status, status))
-        : eq(dressesTable.organizationId, ctx.org.id),
-    )
-    .orderBy(desc(dressesTable.createdAt));
-
-  const ids = rows.map((row) => row.id);
-  const media = ids.length
-    ? await db
-        .select({
-          dressId: dressMediaTable.dressId,
-          coverage: dressMediaTable.coverage,
-          objectKey: dressMediaTable.objectKey,
-        })
-        .from(dressMediaTable)
-        .where(inArray(dressMediaTable.dressId, ids))
-        .orderBy(dressMediaTable.id)
-    : [];
-
-  const coverageByDress = new Map<number, typeof media>();
-  for (const item of media) {
-    const list = coverageByDress.get(item.dressId) ?? [];
-    list.push(item);
-    coverageByDress.set(item.dressId, list);
+  const raw = req.query.tryOnReadyOnly;
+  const parsed = ListDressesQueryParams.safeParse({
+    ...req.query,
+    tryOnReadyOnly: raw === "false" ? false : raw,
+  });
+  if (
+    !parsed.success ||
+    (parsed.data.page !== undefined && !Number.isInteger(parsed.data.page)) ||
+    (raw !== undefined && raw !== "true" && raw !== "false")
+  ) {
+    res.status(400).json({ error: "Please check the catalog filters." });
+    return;
   }
-
-  const allDresses = rows.map((row) => {
-    const views = coverageByDress.get(row.id) ?? [];
-    return {
-      ...toDressResponse(row, dressCoverageStatus(views).tryOnReady),
-      frontImageObjectKey: views.find((view) => view.coverage === "front")?.objectKey ?? null,
-    };
+  const q = parsed.data;
+  const org = ctx.org.id;
+  const pageSize = 24;
+  const front = sql<string | null>`(select m.object_key from dress_media m where m.dress_id=dresses.id
+    and m.coverage='front' order by m.id limit 1)`;
+  const sample = sql`coalesce(${front} like '/objects/starter-gowns/%',false)`;
+  const ready = sql`${front} is not null`;
+  const contains = (field: SQL, term: string) => sql`strpos(lower(${field}),lower(${term}::text))>0`;
+  const d = dressesTable;
+  const search = q.search?.trim();
+  const scope = eq(d.organizationId, org);
+  const where = and(
+    scope,
+    q.status ? eq(d.status, q.status) : undefined,
+    search
+      ? or(
+          contains(sql`${d.styleName}`, search),
+          contains(sql`${d.sku}`, search),
+          contains(sql`${d.designer}`, search),
+        )
+      : undefined,
+    q.silhouette ? sql`lower(${d.silhouette})=lower(${q.silhouette}::text)` : undefined,
+    q.neckline ? sql`lower(${d.neckline})=lower(${q.neckline}::text)` : undefined,
+    q.sleeve ? sql`lower(${d.sleeve})=lower(${q.sleeve}::text)` : undefined,
+    q.sizeRange ? contains(sql`${d.sizeRange}`, q.sizeRange) : undefined,
+    q.minPriceCents !== undefined ? gte(d.priceCents, q.minPriceCents) : undefined,
+    q.maxPriceCents !== undefined ? lte(d.priceCents, q.maxPriceCents) : undefined,
+    q.shopId !== undefined ? sql`${q.shopId}=any(${d.shopIds})` : undefined,
+    q.tryOnReadyOnly ? ready : undefined,
+  );
+  const select = (condition: SQL | undefined) =>
+    db
+      .select({ ...getTableColumns(d), frontImageObjectKey: front })
+      .from(d)
+      .where(condition)
+      .orderBy(desc(d.createdAt), desc(d.id));
+  const format = (row: DressRow & { frontImageObjectKey: string | null }) => ({
+    ...toDressResponse(row, !!row.frontImageObjectKey),
+    frontImageObjectKey: row.frontImageObjectKey,
   });
-
-  // Consultant browse filters (§7), applied over the org-scoped catalog.
-  const q = query.success ? query.data : {};
-  const dresses = filterDresses(allDresses, {
-    silhouette: q.silhouette,
-    neckline: q.neckline,
-    sleeve: q.sleeve,
-    sizeRange: q.sizeRange,
-    minPriceCents: q.minPriceCents,
-    maxPriceCents: q.maxPriceCents,
-    shopId: q.shopId,
-    tryOnReadyOnly: q.tryOnReadyOnly,
-  });
-  res.json({ dresses });
+  if (q.page === undefined) {
+    res.json({ dresses: (await select(where)).map(format) });
+    return;
+  }
+  const [rows, [summary], samples] = await Promise.all([
+    select(where)
+      .limit(pageSize)
+      .offset(q.page * pageSize),
+    db
+      .select({
+        total: sql<number>`count(*)::int`,
+        missingFront: sql<number>`count(*) filter (where not (${ready}))::int`,
+        ownGowns: sql<number>`count(*) filter (where not (${sample}))::int`,
+        ownReady: sql<number>`count(*) filter (where ${ready} and not (${sample}) and status<>'discontinued')::int`,
+        hasLookbook: sql<boolean>`exists(select from lookbooks where organization_id=${org} and status in ('active','exhausted') and expires_at>now())`,
+        hasSlot: sql<boolean>`exists(select from retail_slots s join venues v on v.id=s.shop_id
+        where v.organization_id=${org} and s.starts>now() and s.lead_id is null)`,
+        published: sql<boolean>`exists(select from retail_stores st join lookbooks b on b.id=st.book_id and b.shop_id=st.shop_id
+        where b.organization_id=${org} and b.status in ('active','exhausted') and b.expires_at>now())`,
+      })
+      .from(d)
+      .where(where),
+    select(and(scope, sample, ne(d.status, "discontinued"))).limit(2),
+  ]);
+  res.json({ dresses: rows.map(format), catalog: { ...summary, pageSize, samples: samples.map(format) } });
 });
 
 // POST /dresses — add a dress to the catalog (SKU unique per organization).
