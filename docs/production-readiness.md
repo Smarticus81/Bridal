@@ -1,19 +1,20 @@
-# glimpse Production Readiness
+# Glimpse production readiness
 
-Use this checklist before calling a glimpse deployment production-ready.
+For the current Glimpse Bridal application, use [Bridal release and recovery](bridal-release.md) and [Shop operations](retail-operations.md). See [Install private shop accounts](#install-private-shop-accounts) for provisioning. The runtime and gallery quality gates on this page describe the earlier venue gallery. Its public schema and gallery evidence are separate from the private Bridal installation. Pass `--legacy-gallery` to the verifier only when checking that earlier system.
 
 ## Build Gate
 
 ```bash
 pnpm install
 pnpm run smoke:security
+pnpm run test:shop-onboarding
 pnpm run typecheck
 pnpm run build
 ```
 
 ## Runtime Gate
 
-For an existing database, first run `supabase/production-v1-preflight.sql` in
+For the legacy public schema, first run `supabase/production-v1-preflight.sql` in
 the Supabase SQL editor. Every `row_count` should be `0` before applying the V1
 schema contract because production now requires venue owner emails, couple
 emails, share tokens, venue media coverage metadata, and unique generated
@@ -69,12 +70,12 @@ test. It degrades if launch-critical schema items are missing or nullable,
 including owner magic-link/session columns, generated-asset quality metadata
 columns, venue media coverage metadata, venue slug and share-token uniqueness,
 upload intent uniqueness, owner auth token/session uniqueness, and the partial
-unique `stripe_event_id` index that prevents billing webhook replay (Clerk svix message ids) from
-duplicating credits.
+unique `stripe_event_id` index that prevents duplicate grants on Stripe retries.
 
-Railway is configured to use `/api/readyz` as the deploy health check, so a
-deployment with missing DB/storage/Gemini/Stripe/Clerk/email/ffmpeg readiness should
-not be treated as healthy.
+Railway uses `/api/healthz` to check that the process is serving traffic during
+setup. Gate customer launch on `/api/readyz` returning 200 and passing the live
+checks below. The readiness endpoint checks configuration and database structure.
+It cannot establish successful delivery by an external provider.
 
 ## Gallery Quality Gate
 
@@ -118,8 +119,8 @@ readiness.
 
 Production startup refuses:
 
-- image model chains that do not start with `gemini-3-pro-image`
-- image model chains that include non-Gemini-3 image models, because every
+- image model chains that do not start with Nano Banana 3 or Gemini 3 Pro Image
+- image model chains that include unsupported image models, because every
   production frame must preserve all couple references and strong venue context
 - disabled gallery quality review
 - lowered likeness, per-partner likeness, venue, or composition thresholds
@@ -132,7 +133,7 @@ Production startup refuses:
 - generated image minimum edge below 1024px
 - generated image local contrast or sharpness floors below the production
   defaults
-- non-Pro quality judge models
+- quality reviewers outside Gemini 4 Carbon, Gemini 3.8 Flash and the supported Gemini Pro family
 - Gemini `v1` API base URLs (image generation config requires `v1beta`)
 
 Manual review is still required before launch: both partners must be instantly
@@ -140,11 +141,65 @@ recognizable as two distinct real identities in all four stills, the venue must
 remain the uploaded venue, and the motion reel must be suitable for venue sales
 follow-up.
 
-The default image model chain uses Gemini 3 Pro Image (Nano Banana Pro) first
-and Gemini 3.1 Flash Image (Nano Banana 2) as the fallback, matching the current
-Gemini native image generation guidance for professional asset production,
-high-resolution output, and multi-reference workflows. If Google reports a
+Nano Banana 3 renders by default, with Gemini 3 Pro Image and Nano Banana 2.1 as availability fallbacks. Gemini 4 Carbon checks the results. If Google reports a
 temporary resolution-specific quality incident, keep the AI quality gate enabled
 and use
 `GEMINI_IMAGE_SIZE=1K` only as a temporary operational mitigation after running
 the gallery QA harness with real references.
+
+## Direct shop signup
+
+Use one provider for each deployment. Clerk is the default for existing teams.
+It requires the live key pair, the registered domain and Organizations enabled.
+Keep existing Clerk deployments on that provider to preserve their memberships.
+
+Both private providers create a shop, first location and trial balance in one
+transaction. They do not adopt an organization by matching contact details.
+Keep the provider stable after launch. Switching providers requires an explicit
+identity migration to preserve access to existing shops.
+
+- With `SHOP_AUTH_PROVIDER=password`, the owner supplies a shop name, login email
+  and a passphrase of at least 15 characters. The login address is unverified.
+  It stays separate from public contact information and billing. The owner must
+  save the one-time recovery key. Resetting the password invalidates previous
+  sessions and issues a replacement key. Support cannot restore access from
+  an email address alone. Rotating the session secret invalidates sessions.
+- With `SHOP_AUTH_PROVIDER=email`, the owner confirms a single-use link before
+  the account is created. Each verified email owns one business.
+
+### Install private shop accounts
+
+1. Generate the migration with `node scripts/shop-schema.cjs > shop-install.sql`.
+   Review it and apply it once in a single database transaction on an authorized
+   project. The migration creates the `aislework` schema and the `aislework_api`
+   role. The deployment never runs this migration automatically. Keep the schema
+   outside the Supabase Data API. Existing public tables and grants are untouched.
+   Apply `supabase/shop-credentials.sql` once for password authentication. This
+   migration expects an empty private credentials table.
+2. Provision the new role with a random SCRAM password and LOGIN via the database
+   administrator. Use its session pooler URI on port 5432 as `DATABASE_URL`.
+   Set `DATABASE_SCHEMA=aislework` and select the provider above. TLS peer
+   verification is required. Set `DATABASE_CA_CERT` to the trusted CA bundle
+   when the certificate chain requires a custom root.
+3. Set `SESSION_SECRET` to a high-entropy secret of at least 32 characters.
+   Set the HTTPS origin. For outbound mail, configure `RESEND_API_KEY` and a
+   verified `EMAIL_FROM`.
+   Disable email click tracking on authentication links. Each link expires after
+   15 minutes. Sessions last seven days and are revoked on sign-out.
+4. Register a test account and sign in from a second device. Verify one-time
+   recovery and rejection of the old password for password accounts. Confirm
+   delivery and one-time link expiry for email accounts. Add a gown with a front
+   photo, share a lookbook, generate a synthetic fitting and verify the inquiry
+   reaches only the correct shop. Verify Checkout and portal access in a separate
+   Stripe test environment before enabling live purchases. A signed duplicate
+   webhook must grant credits once.
+
+The isolated test uses local Postgres, a simulated email outbox and signed
+synthetic Stripe events. It never contacts the payment or email provider.
+
+## Setup mode
+
+When no provider is configured, the site accepts inquiries at
+`/create-venue`. The server stores them under `shop-access/` in the private
+Supabase bucket. They require manual follow-up and do not provision accounts,
+send email or start a subscription. A working demo is available at `/demo`.

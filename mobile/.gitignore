@@ -1,0 +1,15 @@
+/ios/
+/android/
+/dist/
+/.expo/
+node_modules/
+.env*
+credentials.json
+*.mobileprovision
+*.p8
+*.p12
+*.ipa
+*.cer
+*.pem
+*.key
+*.xcarchive

@@ -27,6 +27,7 @@ export const ReadinessCheckState = {
 
 export type ReadinessStatusChecks = {
   env: ReadinessCheckState;
+  auth: ReadinessCheckState;
   database: ReadinessCheckState;
   storage: ReadinessCheckState;
   ai: ReadinessCheckState;
@@ -34,6 +35,13 @@ export type ReadinessStatusChecks = {
   email: ReadinessCheckState;
   qualityGate: ReadinessCheckState;
   imageModel: ReadinessCheckState;
+  leases?: ReadinessCheckState;
+  refunds?: ReadinessCheckState;
+  renders?: ReadinessCheckState;
+  webhooks?: ReadinessCheckState;
+  reminders?: ReadinessCheckState;
+  erasure?: ReadinessCheckState;
+  fittings?: ReadinessCheckState;
   ffmpeg: ReadinessCheckState;
 };
 
@@ -168,6 +176,7 @@ export type OrganizationResponseOrganization = {
   id: number;
   name: string;
   plan: OrganizationResponseOrganizationPlan;
+  packCredits?: number;
   creditsBalance: number;
   billingPeriodEnd?: string | null;
   clerkOrgId: string;
@@ -478,6 +487,7 @@ export type UploadUrlRequestPurpose =
 export const UploadUrlRequestPurpose = {
   couple: "couple",
   venue: "venue",
+  dress: "dress",
 } as const;
 
 export interface UploadUrlRequest {
@@ -493,7 +503,7 @@ export interface UploadUrlRequest {
   purpose: UploadUrlRequestPurpose;
   /** @minLength 1 */
   venueSlug: string;
-  /** Required for couple uploads. Venue media uploads use the owner session cookie instead. */
+  /** Required for couple uploads. Venue and dress media uploads use the owner session cookie instead. */
   uploadToken?: string;
 }
 
@@ -502,6 +512,609 @@ export interface UploadUrlResponse {
   objectPath: string;
   metadata?: UploadUrlRequest;
 }
+
+export type DressStatus = (typeof DressStatus)[keyof typeof DressStatus];
+
+export const DressStatus = {
+  in_stock: "in_stock",
+  special_order: "special_order",
+  discontinued: "discontinued",
+} as const;
+
+export type DressMediaCoverage =
+  (typeof DressMediaCoverage)[keyof typeof DressMediaCoverage];
+
+export const DressMediaCoverage = {
+  front: "front",
+  back: "back",
+  detail: "detail",
+  fabric: "fabric",
+  on_model: "on_model",
+} as const;
+
+export interface CreateDressBody {
+  /** @minLength 1 */
+  sku: string;
+  /** @minLength 1 */
+  styleName: string;
+  designer?: string;
+  silhouette?: string;
+  neckline?: string;
+  sleeve?: string;
+  trainLength?: string;
+  fabric?: string;
+  color?: string;
+  sizeRange?: string;
+  /** @minimum 0 */
+  priceCents?: number;
+  isConsignment?: boolean;
+  status?: DressStatus;
+  shopIds?: number[];
+}
+
+export interface DressResponse {
+  id: number;
+  sku: string;
+  designer?: string | null;
+  styleName: string;
+  silhouette?: string | null;
+  neckline?: string | null;
+  sleeve?: string | null;
+  trainLength?: string | null;
+  fabric?: string | null;
+  color?: string | null;
+  sizeRange?: string | null;
+  priceCents?: number | null;
+  isConsignment: boolean;
+  status: DressStatus;
+  shopIds: number[];
+  frontImageObjectKey?: string | null;
+  /** True when the dress has a validated front reference image. */
+  tryOnReady: boolean;
+  createdAt: string;
+}
+
+export type ListDressesResponseCatalog = {
+  total: number;
+  pageSize: number;
+  missingFront: number;
+  ownGowns: number;
+  ownReady: number;
+  samples: DressResponse[];
+  hasLookbook: boolean;
+  hasSlot: boolean;
+  published: boolean;
+};
+
+export interface ListDressesResponse {
+  catalog?: ListDressesResponseCatalog;
+  dresses: DressResponse[];
+}
+
+export interface ImportDressRow {
+  sku: string;
+  styleName: string;
+  designer?: string;
+  silhouette?: string;
+  neckline?: string;
+  sleeve?: string;
+  trainLength?: string;
+  fabric?: string;
+  color?: string;
+  sizeRange?: string;
+  priceCents?: number;
+  status?: DressStatus;
+}
+
+export interface ImportDressesBody {
+  rows: ImportDressRow[];
+  /** Mark existing dresses absent from the import as discontinued. */
+  archiveMissing?: boolean;
+  /** When true, execute the diff (create/update/archive) transactionally and return the applied counts. When false or omitted, this is a dry-run preview that writes nothing. */
+  apply?: boolean;
+}
+
+export type ImportDressesDiffResponseInvalidItem = {
+  rowIndex: number;
+  errors: string[];
+};
+
+export interface ImportDressesDiffResponse {
+  /** Human-readable "will create N, update M, archive K". */
+  summary: string;
+  /** True when the diff was written; false for a dry-run preview. */
+  applied: boolean;
+  createCount: number;
+  updateCount: number;
+  archiveCount: number;
+  unchangedCount: number;
+  invalidCount: number;
+  invalid?: ImportDressesDiffResponseInvalidItem[];
+}
+
+export type LookbookPurpose =
+  (typeof LookbookPurpose)[keyof typeof LookbookPurpose];
+
+export const LookbookPurpose = {
+  pre_appointment: "pre_appointment",
+  post_appointment: "post_appointment",
+  open_catalog: "open_catalog",
+} as const;
+
+export interface CreateLookbookBody {
+  /** The storefront (shop/venue id) this lookbook belongs to. */
+  shopId: number;
+  purpose: LookbookPurpose;
+  brideName?: string;
+  brideEmail?: string;
+  /**
+   * Days until the link expires. Never unexpiring.
+   * @minimum 1
+   * @maximum 365
+   */
+  expiresInDays: number;
+  /** @minItems 1 */
+  dressIds: number[];
+}
+
+export interface LookbookResponse {
+  id: number;
+  token: string;
+  /** The public /try/:lookbookToken URL. */
+  url: string;
+  purpose: LookbookPurpose;
+  brideName?: string | null;
+  brideEmail?: string | null;
+  creditsUsed: number;
+  expiresAt: string;
+  status: string;
+  dressCount: number;
+}
+
+export interface LookbookSummary {
+  id: number;
+  token: string;
+  purpose: LookbookPurpose;
+  creditsUsed: number;
+  expiresAt: string;
+  status: string;
+  /** Whether the link can still generate a look right now. */
+  usable: boolean;
+}
+
+export interface ListLookbooksResponse {
+  lookbooks: LookbookSummary[];
+}
+
+export interface TryDress {
+  id: number;
+  styleName: string;
+  designer?: string | null;
+  silhouette?: string | null;
+  neckline?: string | null;
+  fabric?: string | null;
+  priceCents?: number | null;
+  /** Object key of the dress's front reference image, if present. */
+  frontImageObjectKey?: string | null;
+}
+
+/**
+ * Why the link is not usable, when usable is false.
+ */
+export type TryLookbookResponseReason =
+  | (typeof TryLookbookResponseReason)[keyof typeof TryLookbookResponseReason]
+  | null;
+
+export const TryLookbookResponseReason = {
+  expired: "expired",
+  revoked: "revoked",
+} as const;
+
+export interface TryLookbookResponse {
+  usable: boolean;
+  /** Why the link is not usable, when usable is false. */
+  reason?: TryLookbookResponseReason;
+  purpose: LookbookPurpose;
+  shopName: string;
+  /** The shop's slug, used to authorize the bride's photo upload. */
+  shopSlug: string;
+  /** Short-lived token authorizing the bride photo upload for this shop. */
+  uploadToken: string;
+  /** The visualization-only disclaimer shown on every look surface. */
+  disclaimer: string;
+  dresses: TryDress[];
+}
+
+export type ReactionKind = (typeof ReactionKind)[keyof typeof ReactionKind];
+
+export const ReactionKind = {
+  love: "love",
+  maybe: "maybe",
+  pass: "pass",
+} as const;
+
+export interface CreateReactionBody {
+  generatedAssetId: number;
+  /** @minLength 8 */
+  voterToken: string;
+  kind: ReactionKind;
+  /** Optional, captured post-vote only — never a wall before the gallery. */
+  voterEmail?: string;
+}
+
+export type LookTallyItemByKind = { [key: string]: number };
+
+export interface LookTallyItem {
+  generatedAssetId: number;
+  total: number;
+  byKind: LookTallyItemByKind;
+  /** True once the look crosses the fitting-booking vote threshold. */
+  bookFitting: boolean;
+}
+
+export type ReactionResponseByKind = { [key: string]: number };
+
+export interface ReactionResponse {
+  generatedAssetId: number;
+  kind: ReactionKind;
+  total: number;
+  byKind: ReactionResponseByKind;
+  bookFitting: boolean;
+}
+
+export interface SessionReactionsResponse {
+  looks: LookTallyItem[];
+}
+
+export interface CreateLeadBody {
+  /** The /try link token; the org and shop are derived from it. */
+  lookbookToken: string;
+  /**
+   * The ready or failed try-on identifying the gown. Requesting a fitting never shares a rejected image.
+   * @minLength 16
+   * @maxLength 128
+   */
+  shareToken?: string;
+  email: string;
+  name?: string;
+  phone?: string;
+}
+
+export interface LeadResponse {
+  id: number;
+  email: string;
+  createdAt: string;
+}
+
+export interface LeadSummary {
+  gown?: string | null;
+  sku?: string | null;
+  id: number;
+  email: string;
+  name?: string | null;
+  phone?: string | null;
+  source: string;
+  shopId?: number;
+  lookbookId?: number | null;
+  createdAt: string;
+}
+
+export interface ListLeadsResponse {
+  leads: LeadSummary[];
+}
+
+export interface AddDressMediaBody {
+  objectKey: string;
+  coverage: DressMediaCoverage;
+  /** @minimum 0 */
+  displayOrder?: number;
+}
+
+export interface DressMediaResponse {
+  id: number;
+  dressId: number;
+  objectKey: string;
+  coverage: DressMediaCoverage;
+  displayOrder: number;
+  createdAt: string;
+}
+
+export interface GenerateTryonLookBody {
+  dressId: number;
+  /** @pattern ^[a-f0-9]{64}$ */
+  roomKey?: string;
+  /** Object key of the bride's uploaded, gated photo. */
+  bridePhotoObjectKey: string;
+  brideEmail: string;
+  /** Must be true — the bride's own affirmative action. */
+  consent: boolean;
+}
+
+export interface TryonLookResponse {
+  /** Storage object key of the generated look. */
+  objectKey: string;
+  /** Token authorizing the bride to view this look's image. */
+  shareToken: string;
+  disclaimer: string;
+  /** True when the look is held for consultant review rather than shown as final. */
+  consultantReview: boolean;
+  brideLikenessScore?: number;
+  garmentFidelityScore?: number;
+  bodyProportionScore?: number;
+}
+
+export interface ForgetLookResponse {
+  /** True once the bride's try-on imagery is removed (or was already gone). */
+  deleted: boolean;
+}
+
+export type RetailShopBodyAction =
+  (typeof RetailShopBodyAction)[keyof typeof RetailShopBodyAction];
+
+export const RetailShopBodyAction = {
+  overview: "overview",
+  store: "store",
+  slot: "slot",
+  removeSlot: "removeSlot",
+  release: "release",
+  deal: "deal",
+  usage: "usage",
+  invite: "invite",
+  tags: "tags",
+  editGown: "editGown",
+  revoke: "revoke",
+} as const;
+
+export type RetailShopBody = {
+  action: RetailShopBodyAction;
+  [key: string]: unknown;
+};
+
+export type RetailShop200 = { [key: string]: unknown };
+
+export type RetailRoomBodyAction =
+  (typeof RetailRoomBodyAction)[keyof typeof RetailRoomBodyAction];
+
+export const RetailRoomBodyAction = {
+  open: "open",
+  save: "save",
+  rank: "rank",
+  share: "share",
+  request: "request",
+  book: "book",
+  cancel: "cancel",
+} as const;
+
+export type RetailRoomBody = {
+  action: RetailRoomBodyAction;
+  [key: string]: unknown;
+};
+
+export type RetailRoom200 = { [key: string]: unknown };
+
+export type RetailBallotBodyAction =
+  (typeof RetailBallotBodyAction)[keyof typeof RetailBallotBodyAction];
+
+export const RetailBallotBodyAction = {
+  read: "read",
+  vote: "vote",
+} as const;
+
+export type RetailBallotBody = {
+  action: RetailBallotBodyAction;
+  [key: string]: unknown;
+};
+
+export type RetailBallot200 = { [key: string]: unknown };
+
+export type RetailSubscriptionBodyAction =
+  (typeof RetailSubscriptionBodyAction)[keyof typeof RetailSubscriptionBodyAction];
+
+export const RetailSubscriptionBodyAction = {
+  confirm: "confirm",
+  stop: "stop",
+} as const;
+
+export type RetailSubscriptionBody = {
+  action: RetailSubscriptionBodyAction;
+  [key: string]: unknown;
+};
+
+export type RetailSubscription200 = { [key: string]: unknown };
+
+export type RetailStore200 = {
+  token: string;
+};
+
+export type ReadinessCheckParams = {
+  /**
+   * Include recent service incidents for alerting independently of deployment readiness.
+   */
+  scope?: ReadinessCheckScope;
+};
+
+export type ReadinessCheckScope =
+  (typeof ReadinessCheckScope)[keyof typeof ReadinessCheckScope];
+
+export const ReadinessCheckScope = {
+  operations: "operations",
+} as const;
+
+export type RegisterShopBody = {
+  /**
+   * @minLength 1
+   * @maxLength 120
+   */
+  shopName: string;
+  /**
+   * @minLength 1
+   * @maxLength 254
+   */
+  email: string;
+  /**
+   * @minLength 15
+   * @maxLength 256
+   */
+  password: string;
+};
+
+export type RegisterShop200 = {
+  recoveryKey: string;
+};
+
+export type SignInShopBody = {
+  /**
+   * @minLength 1
+   * @maxLength 254
+   */
+  email: string;
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  password: string;
+};
+
+export type RecoverShopBody = {
+  /**
+   * @minLength 1
+   * @maxLength 254
+   */
+  email: string;
+  /**
+   * @minLength 15
+   * @maxLength 256
+   */
+  password: string;
+  /**
+   * @minLength 32
+   * @maxLength 32
+   */
+  recoveryKey: string;
+};
+
+export type RecoverShop200 = {
+  recoveryKey: string;
+};
+
+export type SendShopLinkBody = {
+  /**
+   * @minLength 1
+   * @maxLength 254
+   */
+  email: string;
+  /**
+   * @minLength 1
+   * @maxLength 120
+   */
+  shopName?: string;
+};
+
+export type VerifyShopLinkBody = {
+  /** @maxLength 254 */
+  email?: string;
+  /**
+   * @minLength 43
+   * @maxLength 43
+   */
+  token: string;
+  /**
+   * @minLength 1
+   * @maxLength 120
+   */
+  shopName?: string;
+};
+
+export type VerifyShopLink200 = {
+  email: string;
+  shopName: string;
+};
+
+export type DeleteShopAccountBodyConfirmation =
+  (typeof DeleteShopAccountBodyConfirmation)[keyof typeof DeleteShopAccountBodyConfirmation];
+
+export const DeleteShopAccountBodyConfirmation = {
+  DELETE: "DELETE",
+} as const;
+
+export type DeleteShopAccountBody = {
+  /**
+   * @minLength 1
+   * @maxLength 512
+   */
+  password: string;
+  confirmation: DeleteShopAccountBodyConfirmation;
+};
+
+export type GetShopSession200 = {
+  email: string;
+  shopName: string;
+};
+
+export type RequestShopAccessBodyPlan =
+  (typeof RequestShopAccessBodyPlan)[keyof typeof RequestShopAccessBodyPlan];
+
+export const RequestShopAccessBodyPlan = {
+  starter: "starter",
+  growth: "growth",
+} as const;
+
+export type RequestShopAccessBody = {
+  /**
+   * @minLength 1
+   * @maxLength 120
+   */
+  shopName: string;
+  /** @maxLength 254 */
+  email: string;
+  plan?: RequestShopAccessBodyPlan;
+};
+
+export type ListDressesParams = {
+  /**
+   * Zero-based page of 24 gowns. Omit when matching the entire catalog for import.
+   * @minimum 0
+   * @maximum 100000
+   */
+  page?: number;
+  /**
+   * Literal, case-insensitive match in the gown name, SKU or designer.
+   * @maxLength 128
+   */
+  search?: string;
+  status?: ListDressesStatus;
+  silhouette?: string;
+  neckline?: string;
+  sleeve?: string;
+  sizeRange?: string;
+  /**
+   * @minimum 0
+   */
+  minPriceCents?: number;
+  /**
+   * @minimum 0
+   */
+  maxPriceCents?: number;
+  shopId?: number;
+  tryOnReadyOnly?: boolean;
+};
+
+export type ListDressesStatus =
+  (typeof ListDressesStatus)[keyof typeof ListDressesStatus];
+
+export const ListDressesStatus = {
+  in_stock: "in_stock",
+  special_order: "special_order",
+  discontinued: "discontinued",
+} as const;
+
+export type GenerateTryonLook202 = {
+  shareToken: string;
+};
+
+export type StartTryonJob202 = {
+  shareToken: string;
+};
 
 export type GetStorageObjectParams = {
   /**

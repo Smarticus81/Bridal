@@ -2,13 +2,15 @@ import { createRoot } from "react-dom/client";
 import { ClerkProvider } from "@clerk/clerk-react";
 import App from "./App";
 import "./index.css";
+import "./retail/glimpse.css";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import { clearLegacySavedSessions } from "./lib/savedSessions";
 import {
   CLERK_PUBLISHABLE_KEY,
   clerkExpectedDomain,
   clerkStatus,
-  darkroomAppearance,
+  shopSignIn,
+  studioAppearance,
 } from "./lib/clerk";
 
 clearLegacySavedSessions();
@@ -20,7 +22,7 @@ if (CLERK_PUBLISHABLE_KEY) {
     <AppErrorBoundary>
       <ClerkProvider
         publishableKey={CLERK_PUBLISHABLE_KEY}
-        appearance={darkroomAppearance}
+        appearance={studioAppearance}
         afterSignOutUrl="/"
       >
         <App />
@@ -31,7 +33,7 @@ if (CLERK_PUBLISHABLE_KEY) {
   // Couple-facing routes work without Clerk; owner routes show a setup notice
   // explaining exactly what is wrong (missing key, malformed key, or a
   // production key served from the wrong domain).
-  if (clerkStatus === "missing") {
+  if (!shopSignIn && clerkStatus === "missing") {
     console.warn("VITE_CLERK_PUBLISHABLE_KEY is not set — owner sign-in is disabled.");
   } else if (clerkStatus === "invalid-key") {
     console.error(

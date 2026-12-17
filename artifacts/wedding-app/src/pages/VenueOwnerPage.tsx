@@ -1,3 +1,6 @@
+import {AccountPrivacy} from "../retail/AccountPrivacy";
+import {passwordSignIn as passwordShop} from "@/lib/clerk";
+import { BoutiqueNav } from "@/components/layout/BoutiqueNav";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   useAddVenueMedia,
@@ -9,6 +12,9 @@ import {
   useGetOrganization,
   useGetVenueDashboard,
   useListVenueMedia,
+  useListDresses,
+  useListLookbooks,
+  useListLeads,
   useUpdateVenue,
   getGetOrganizationQueryKey,
   getGetVenueDashboardQueryKey,
@@ -17,8 +23,9 @@ import {
   type ErrorType,
 } from "@workspace/api-client-react";
 import { useClerk, useUser } from "@clerk/clerk-react";
-import { ClerkSetupNotice, OrgGate } from "@/components/auth/OrgGate";
-import { clerkConfigured } from "@/lib/clerk";
+import { signOutShop } from "@workspace/api-client-react";
+import { useShopAccount, OrgGate } from "@/components/auth/OrgGate";
+import { shopSignIn, passwordSignIn } from "@/lib/clerk";
 
 type BillingProductId = "starter" | "growth" | "credit_pack";
 
@@ -32,25 +39,25 @@ const BILLING_PRODUCTS: Array<{
 }> = [
   {
     id: "starter",
-    kicker: "Plan 01",
+    kicker: "USD $149 / month",
     title: "Starter",
-    description: "For a single active venue building post-tour follow-up into the sales flow.",
+    description: "For occasional lookbooks.",
     credits: "25 credits / month",
     cta: "Subscribe to Starter",
   },
   {
     id: "growth",
-    kicker: "Plan 02",
+    kicker: "USD $399 / month",
     title: "Growth",
-    description: "For organizations running several venues or a full tour calendar.",
+    description: "For busy fitting calendars.",
     credits: "100 credits / month",
     cta: "Subscribe to Growth",
   },
   {
     id: "credit_pack",
-    kicker: "Top-up",
+    kicker: "USD $49 once",
     title: "Credit pack",
-    description: "One-off boost when a busy weekend outruns the monthly allowance.",
+    description: "Extra try-ons for a busy week.",
     credits: "+10 credits, one time",
     cta: "Buy credit pack",
   },
@@ -76,7 +83,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { FrameTicks } from "@/components/motion";
 import { useToast } from "@/hooks/use-toast";
 import { GlimpseLogo } from "@/components/brand/GlimpseLogo";
 
@@ -129,20 +135,29 @@ function ownerAssetUrl(objectKey: string): string {
 }
 
 export default function VenueOwnerPage() {
-  if (!clerkConfigured) return <ClerkSetupNotice />;
   return (
     <OrgGate>
-      <DashboardInner />
+      {shopSignIn ? <ShopDashboard /> : <ClerkDashboard />}
     </OrgGate>
   );
 }
 
-function DashboardInner() {
+function ClerkDashboard() {
+  const { user } = useUser();
+  const { signOut } = useClerk();
+  return <DashboardInner email={user?.primaryEmailAddress?.emailAddress} signOut={() => signOut()} />;
+}
+
+function ShopDashboard() {
+  const { data } = useShopAccount();
+  return <DashboardInner email={data?.email} signOut={() => signOutShop()} />;
+}
+
+function DashboardInner({ email, signOut }: { email?: string; signOut: () => Promise<unknown> }) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { user } = useUser();
-  const { signOut } = useClerk();
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const coupleFileInputRef = useRef<HTMLInputElement>(null);
   const [selectedSlug, setSelectedSlug] = useState<string>("");
@@ -162,10 +177,20 @@ function DashboardInner() {
 
   // The organization is the tenant: it carries billing (plan + shared
   // credits) and the list of venues the member can manage.
+  const [refreshUntil] = useState(() =>
+    new URLSearchParams(window.location.search).get("billing") === "success" ? Date.now() + 60_000 : 0,
+  );
   const orgQuery = useGetOrganization({
-    query: { queryKey: getGetOrganizationQueryKey() },
+    query: {
+      queryKey: getGetOrganizationQueryKey(),
+      refetchInterval: () => Date.now() < refreshUntil ? 5_000 : false,
+    },
   });
+  const catalog = useListDresses();
+  const books = useListLookbooks();
+  const inbox = useListLeads();
   const organization = orgQuery.data?.organization;
+  const hasSubscription = organization?.plan === "starter" || organization?.plan === "growth";
   const orgVenues = orgQuery.data?.venues ?? [];
 
   useEffect(() => {
@@ -239,7 +264,7 @@ function DashboardInner() {
     if (!venue) return;
     setProfile({
       name: venue.name ?? "",
-      contactEmail: venue.contactEmail ?? venue.ownerEmail ?? "",
+      contactEmail: venue.contactEmail ?? (passwordSignIn ? "" : venue.ownerEmail ?? ""),
       bookingUrl: venue.bookingUrl ?? "",
     });
   }, [venue?.id]);
@@ -315,7 +340,7 @@ function DashboardInner() {
       },
       {
         onSuccess: () => {
-          toast({ title: "Venue details saved" });
+          toast({ title: "Shop details saved" });
           void queryClient.invalidateQueries({
             queryKey: getGetVenueDashboardQueryKey(selectedSlug),
           });
@@ -529,8 +554,13 @@ function DashboardInner() {
   };
 
   const handleLogout = async () => {
-    await signOut();
-    setLocation("/login");
+    try {
+      await signOut();
+      queryClient.clear();
+      window.location.replace("/login");
+    } catch {
+      toast({ title: "Couldn’t sign out. Please try again.", variant: "destructive" });
+    }
   };
 
   const startCheckout = useCreateOrgBillingCheckout();
@@ -572,18 +602,22 @@ function DashboardInner() {
     });
   };
 
-  // Returning from Stripe Checkout: refresh org billing state and confirm.
+  // A Checkout redirect can arrive before the signed webhook updates the ledger.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const billing = params.get("billing");
-    if (!billing) return;
-    window.history.replaceState(null, "", window.location.pathname);
+    if (billing !== "success" && billing !== "cancel") return;
+    params.delete("billing");
+    const query = params.toString();
+    window.history.replaceState(window.history.state, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
     void queryClient.invalidateQueries({ queryKey: getGetOrganizationQueryKey() });
     if (billing === "success") {
       toast({
-        title: "Billing updated",
-        description: "Credits apply as soon as Stripe confirms the payment.",
+        title: "Back from checkout",
+        description: "Your balance updates when Stripe confirms payment.",
       });
+    } else {
+      toast({ title: "Checkout canceled", description: "You can resume from Manage plan." });
     }
   }, [queryClient, toast]);
 
@@ -600,11 +634,11 @@ function DashboardInner() {
       <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-4">
-            <GlimpseLogo className="h-12" />
+            <GlimpseLogo />
             <div className="hidden h-4 w-px bg-border sm:block"></div>
             <p className="mono-label hidden normal-case tracking-normal text-muted-foreground sm:block">
               {organization?.name ?? ""}
-              {user?.primaryEmailAddress ? ` · ${user.primaryEmailAddress.emailAddress}` : ""}
+              {email ? ` · ${email}` : ""}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -612,8 +646,8 @@ function DashboardInner() {
               <select
                 value={selectedSlug}
                 onChange={(e) => setSelectedSlug(e.target.value)}
-                className="h-9 rounded-md border border-border bg-background px-4 text-sm font-medium outline-none focus:border-rose focus:ring-1 focus:ring-ring"
-                aria-label="Switch venue"
+                className="h-9 max-w-[25vw] rounded-md border border-border bg-background px-2 text-sm font-medium outline-none focus:border-rose focus:ring-1 focus:ring-ring"
+                aria-label="Switch shop"
               >
                 {orgVenues.map((ownedVenue) => (
                   <option key={ownedVenue.id} value={ownedVenue.slug}>
@@ -628,7 +662,7 @@ function DashboardInner() {
               onClick={() => setLocation("/create-venue")}
               className="hidden text-muted-foreground hover:text-foreground sm:inline-flex"
             >
-              Add venue
+              Add shop
             </Button>
             <Button
               variant="ghost"
@@ -642,6 +676,7 @@ function DashboardInner() {
           </div>
         </div>
       </header>
+      <div className="px-5 pt-4"><BoutiqueNav showBrand={false} /></div>
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-12 space-y-14">
         <section className="grid gap-10 lg:grid-cols-[1fr_360px]">
@@ -651,28 +686,25 @@ function DashboardInner() {
             transition={{ duration: 0.45 }}
             className="flex flex-col justify-between border-t border-border pt-6"
           >
-            <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-              <div>
-                <p className="mono-label mb-4 text-rose">001 — Venue dashboard</p>
-                <h1 className="font-display text-3xl md:text-4xl font-medium tracking-tight text-foreground">
-                  {venue?.name ?? "Your venue"}
-                </h1>
-                <p className="mt-3 max-w-xl text-base font-light leading-relaxed text-muted-foreground">
-                  Manage branded, true-to-space preview galleries that help prospects
-                  visualize their event and move toward an inquiry.
-                </p>
+            <div>
+              <p className="mono-label mb-4 text-rose">Shop account</p>
+              <h1 className="font-display text-4xl tracking-tight text-foreground md:text-6xl">
+                {venue?.name ?? "Your shop"}
+              </h1>
+              <div className="mt-6 flex flex-wrap gap-5 text-sm text-rose underline underline-offset-4">
+                <a href="#billing">Manage plan</a>
+                <a href="/create-venue">Add shop</a>
+                <a href="/bride-guide">Bride guides</a>
               </div>
-              <p className={venueReady ? "mono-label shrink-0 inline-flex items-center gap-2 text-emerald-400" : "mono-label shrink-0 inline-flex items-center gap-2 text-rose"}>
-                <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                {venueReady ? "Ready for tours" : "Needs photos"}
-              </p>
             </div>
-
-            <div className="mt-10 grid gap-6 sm:grid-cols-4">
-              <Metric label="Org credits" value={organization?.creditsBalance ?? 0} hero />
-              <Metric label="Approved" value={readySessions} />
-              <Metric label="In production" value={processingSessions} />
-              <Metric label="Venue refs" value={media.length} />
+            <div className="mt-10">
+              <p className="mb-4 text-sm text-muted-foreground">Across all shops</p>
+              <div className="grid grid-cols-2 gap-6">
+                <a href="/catalog"><Metric label="Ready gowns ↗" value={catalog.data?.dresses.filter(g => g.tryOnReady).length ?? "—"} hero /></a>
+                <a href="/lookbooks"><Metric label="Active links ↗" value={books.data?.lookbooks.filter(b => b.usable).length ?? "—"} hero /></a>
+                <a href="/leads"><Metric label="Fitting requests ↗" value={inbox.data?.leads.length ?? "—"} hero /></a>
+                <a href="#billing"><Metric label="Available credits ↓" value={organization?.creditsBalance ?? "—"} hero /></a>
+              </div>
             </div>
           </motion.div>
 
@@ -685,11 +717,11 @@ function DashboardInner() {
           >
             <div className="mb-6">
               <p className="mono-label mb-3 text-rose">Settings</p>
-              <h2 className="font-display text-2xl font-medium text-foreground">Inquiry details</h2>
+              <h2 className="font-display text-2xl font-medium text-foreground">Shop details</h2>
             </div>
             <div className="space-y-5">
               <div className="space-y-2">
-                <Label htmlFor="venue-name" className="mono-label text-muted-foreground">Venue name</Label>
+                <Label htmlFor="venue-name" className="mono-label text-muted-foreground">Shop name</Label>
                 <Input
                   id="venue-name"
                   value={profile.name}
@@ -708,13 +740,13 @@ function DashboardInner() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="booking-url" className="mono-label text-muted-foreground">Tour booking link</Label>
+                <Label htmlFor="booking-url" className="mono-label text-muted-foreground">Fitting booking link</Label>
                 <Input
                   id="booking-url"
                   value={profile.bookingUrl}
                   onChange={(e) => setProfile((prev) => ({ ...prev, bookingUrl: e.target.value }))}
                   className="bg-background border-border h-11 px-4"
-                  placeholder="https://yourvenue.com/tours"
+                  placeholder="https://yourshop.com/fittings"
                 />
               </div>
               <Button type="submit" variant="outline" disabled={saving} className="w-full h-11 font-medium">
@@ -725,6 +757,100 @@ function DashboardInner() {
           </motion.form>
         </section>
 
+        <section id="billing" className="scroll-mt-24 border-t border-border pt-6">
+          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="mono-label mb-4 text-rose">Billing</p>
+              <h2 className="font-display text-2xl md:text-3xl font-medium text-foreground">
+                {organization?.name ?? "Your organization"}
+              </h2>
+            </div>
+            <div className="flex items-end gap-10">
+              <div>
+                <p className="mono-label text-muted-foreground">Plan</p>
+                <p className="mt-2 font-mono text-2xl uppercase tracking-tight text-foreground">
+                  {organization?.plan ?? "trial"}
+                </p>
+              </div>
+              <div>
+                <p className="mono-label text-muted-foreground">Credits</p>
+                <p className="mt-2 font-display text-4xl font-medium tracking-tight text-rose">
+                  {organization?.creditsBalance ?? 0}
+                </p>
+              </div>
+              {!!organization?.packCredits && <div><p className="mono-label text-muted-foreground">Included pack credits</p><p>{organization.packCredits}</p></div>}
+              {organization?.billingPeriodEnd ? (
+                <div>
+                  <p className="mono-label text-muted-foreground">Renews</p>
+                  <p className="mt-2 font-mono text-sm text-foreground">
+                    {new Date(organization.billingPeriodEnd).toLocaleDateString()}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="mt-10 grid gap-px overflow-hidden border border-border bg-border md:grid-cols-3">
+            {BILLING_PRODUCTS.map((product) => (
+              <div key={product.id} className="flex flex-col bg-background p-6 md:p-8">
+                <p className="mono-label text-rose">{product.kicker}</p>
+                <h3 className="mt-3 font-display text-2xl font-medium text-foreground">
+                  {product.title}
+                </h3>
+                <p className="mt-2 flex-1 text-sm font-light leading-relaxed text-muted-foreground">
+                  {product.description}
+                </p>
+                <p className="mt-6 font-mono text-sm text-muted-foreground">
+                  {product.credits}
+                </p>
+                <Button
+                  variant={organization?.plan === product.id ? "outline" : "rose"}
+                  disabled={
+                    organization?.role !== "org:admin" || !organization?.billingConfigured || startCheckout.isPending || openPortal.isPending || organization.plan === product.id
+                  }
+                  onClick={() => hasSubscription && product.id !== "credit_pack" ? handleOpenPortal() : handleCheckout(product.id)}
+                  className="mt-4 w-full rounded-none"
+                  data-testid={`billing-${product.id}`}
+                >
+                  {startCheckout.isPending && checkoutProduct === product.id ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : null}
+                  {organization?.plan === product.id ? "Current plan" : hasSubscription && product.id !== "credit_pack" ? "Manage subscription" : product.cta}
+                </Button>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="mono-label normal-case tracking-[0.08em] text-muted-foreground/70">
+              {organization && organization.role !== "org:admin"
+                ? "Your shop administrator manages billing."
+                : organization?.billingConfigured
+                ? "Monthly credits renew first. Unused pack credits carry over. New credits cover any outstanding balance."
+                : "Billing is currently unavailable."}
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={organization?.role !== "org:admin" || !organization?.billingConfigured || openPortal.isPending}
+              onClick={handleOpenPortal}
+              className="text-muted-foreground hover:text-foreground"
+              data-testid="billing-portal"
+            >
+              {openPortal.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Manage billing in Stripe
+            </Button>
+          </div>
+        </section>
+
+        {organization?.role==="org:admin" && <AccountPrivacy subscribed={hasSubscription}/>}
+        <details hidden={passwordShop} className="space-y-10 border-t border-border pt-6">
+          <summary className="font-display text-2xl">Venue galleries</summary>
+          <div className="grid grid-cols-3 gap-6">
+            <Metric label="Approved" value={readySessions} />
+            <Metric label="In production" value={processingSessions} />
+            <Metric label="Venue photos" value={media.length} />
+          </div>
         <section className="border-t border-border pt-6">
           <div className="mb-8 flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
             <div className="max-w-2xl">
@@ -736,7 +862,7 @@ function DashboardInner() {
               </p>
             </div>
             <p className={venueReady ? "mono-label shrink-0 inline-flex items-center gap-2 text-emerald-400" : "mono-label shrink-0 inline-flex items-center gap-2 text-rose"}>
-              <span className="h-1.5 w-1.5 rounded-full bg-current" />
+              <span className="h-1.5 w-1.5 rounded-none bg-current" />
               {venueReady ? "Owner approval enabled" : "Venue setup needed"}
             </p>
           </div>
@@ -796,7 +922,7 @@ function DashboardInner() {
                       {preview ? (
                         <>
                           <img src={preview} alt={`Couple reference ${slot + 1}`} className="h-full w-full object-cover" />
-                          <FrameTicks size={14} className="text-foreground/40" />
+
                           <span
                             role="button"
                             tabIndex={0}
@@ -903,7 +1029,7 @@ function DashboardInner() {
                     {complete ? (
                       <Check className="h-4 w-4 shrink-0 text-rose" />
                     ) : (
-                      <span className="h-4 w-4 shrink-0 rounded-full border border-border" />
+                      <span className="h-4 w-4 shrink-0 rounded-none border border-border" />
                     )}
                   </div>
                 );
@@ -930,7 +1056,7 @@ function DashboardInner() {
                 ) : (
                   <Upload className="mr-2 h-4 w-4" />
                 )}
-                {isUploadingVenue ? `Uploading ${venueUploadProgress}%` : "Add venue photo"}
+                {isUploadingVenue ? `Uploading ${venueUploadProgress}%` : "Add shop photo"}
               </Button>
             </div>
           </div>
@@ -966,7 +1092,7 @@ function DashboardInner() {
                       }}
                       className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                     />
-                    <FrameTicks size={14} className="text-foreground/40" />
+
                     <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
                     <button
                       type="button"
@@ -1027,7 +1153,7 @@ function DashboardInner() {
                           <ImageIcon className="h-6 w-6" />
                         </div>
                       )}
-                      <FrameTicks size={14} className="text-foreground/40" />
+
                     </div>
                     <div>
                       <div className="flex flex-wrap items-center gap-3 mb-1">
@@ -1089,94 +1215,7 @@ function DashboardInner() {
           </div>
         </section>
 
-        {/* Billing lives on the organization: one plan and one credit pool
-            shared by every venue. Checkout + payment methods are Clerk
-            Billing; credits are granted server-side by the Clerk webhook. */}
-        <section className="border-t border-border pt-6">
-          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-            <div>
-              <p className="mono-label mb-4 text-rose">006 — Organization billing</p>
-              <h2 className="font-display text-2xl md:text-3xl font-medium text-foreground">
-                {organization?.name ?? "Your organization"}
-              </h2>
-              <p className="mt-3 max-w-xl text-base font-light leading-relaxed text-muted-foreground">
-                One subscription covers every venue in your organization. Each
-                couple gallery uses one credit from the shared balance.
-              </p>
-            </div>
-            <div className="flex items-end gap-10">
-              <div>
-                <p className="mono-label text-muted-foreground">Plan</p>
-                <p className="mt-2 font-mono text-2xl uppercase tracking-tight text-foreground">
-                  {organization?.plan ?? "trial"}
-                </p>
-              </div>
-              <div>
-                <p className="mono-label text-muted-foreground">Credits</p>
-                <p className="mt-2 font-display text-4xl font-medium tracking-tight text-rose">
-                  {organization?.creditsBalance ?? 0}
-                </p>
-              </div>
-              {organization?.billingPeriodEnd ? (
-                <div>
-                  <p className="mono-label text-muted-foreground">Renews</p>
-                  <p className="mt-2 font-mono text-sm text-foreground">
-                    {new Date(organization.billingPeriodEnd).toLocaleDateString()}
-                  </p>
-                </div>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="mt-10 grid gap-px overflow-hidden border border-border bg-border md:grid-cols-3">
-            {BILLING_PRODUCTS.map((product) => (
-              <div key={product.id} className="flex flex-col bg-background p-6 md:p-8">
-                <p className="mono-label text-rose">{product.kicker}</p>
-                <h3 className="mt-3 font-display text-2xl font-medium text-foreground">
-                  {product.title}
-                </h3>
-                <p className="mt-2 flex-1 text-sm font-light leading-relaxed text-muted-foreground">
-                  {product.description}
-                </p>
-                <p className="mt-6 font-mono text-sm text-muted-foreground">
-                  {product.credits}
-                </p>
-                <Button
-                  variant={organization?.plan === product.id ? "outline" : "rose"}
-                  disabled={
-                    startCheckout.isPending || organization?.plan === product.id
-                  }
-                  onClick={() => handleCheckout(product.id)}
-                  className="mt-4 w-full rounded-none"
-                  data-testid={`billing-${product.id}`}
-                >
-                  {startCheckout.isPending && checkoutProduct === product.id ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : null}
-                  {organization?.plan === product.id ? "Current plan" : product.cta}
-                </Button>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="mono-label normal-case tracking-[0.08em] text-muted-foreground/70">
-              Stripe billing, owned by the organization · renewals refresh the
-              shared credit pool · 1 credit = 1 couple's complete gallery
-            </p>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={openPortal.isPending}
-              onClick={handleOpenPortal}
-              className="text-muted-foreground hover:text-foreground"
-              data-testid="billing-portal"
-            >
-              {openPortal.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              Manage billing in Stripe
-            </Button>
-          </div>
-        </section>
+        </details>
       </main>
     </div>
   );
@@ -1205,7 +1244,7 @@ function StatusBadge({ status }: { status: string }) {
 
   return (
     <span className={`mono-label inline-flex items-center gap-1.5 ${color}`}>
-      <span className="h-1.5 w-1.5 rounded-full bg-current"></span>
+      <span className="h-1.5 w-1.5 rounded-none bg-current"></span>
       {status}
     </span>
   );

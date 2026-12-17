@@ -1,3 +1,5 @@
+import { configuredImageModels, imageThinking, supportsReferences } from "./imageModels.js";
+export { configuredImageModels } from "./imageModels.js";
 import sharp from "sharp";
 import type { ReferenceAspectRatio } from "./referenceImage.js";
 import { logger } from "./logger.js";
@@ -15,10 +17,6 @@ import {
 const DEFAULT_GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta";
 const GEMINI_INTERACTIONS_API_REVISION =
   process.env.GEMINI_INTERACTIONS_API_REVISION ?? "2026-05-20";
-const DEFAULT_IMAGE_MODELS = [
-  "gemini-3-pro-image",
-  "gemini-3.1-flash-image",
-];
 const MAX_TOTAL_REFERENCE_IMAGES = 14;
 const MAX_COUPLE_REFERENCES = 3;
 const GENERATED_MIN_EDGE_PX = Number(process.env.GENERATED_IMAGE_MIN_EDGE_PX ?? "1024");
@@ -108,19 +106,15 @@ function findTextNote(json: GeminiResponse): string {
   return "";
 }
 
-function isGemini3ImageModel(model: string): boolean {
-  return /^gemini-3(?:\.\d+)?-(?:pro|flash|flash-lite)-image$/i.test(model);
-}
-
 function useInteractionsApiForImageGeneration(model: string): boolean {
-  return isGemini3ImageModel(model) && process.env.GEMINI_USE_INTERACTIONS_API === "true";
+  return supportsReferences(model) && process.env.GEMINI_USE_INTERACTIONS_API === "true";
 }
 
 function referenceLimitsForModel(model: string): { couple: number; venue: number } {
   if (model === "gemini-3-pro-image") {
     return { couple: 3, venue: 6 };
   }
-  if (model === "gemini-3.1-flash-image") {
+  if (model.startsWith("gemini-nano-banana-") || model === "gemini-3.1-flash-image") {
     return { couple: 3, venue: 10 };
   }
   if (model === "gemini-2.5-flash-image") {
@@ -257,26 +251,6 @@ function expectedRatio(ratio: StillAspectRatio): number {
   }
 }
 
-export function configuredImageModels(): string[] {
-  const explicit = process.env.GEMINI_IMAGE_MODELS;
-  if (explicit) {
-    return explicit
-      .split(",")
-      .map((model) => model.trim())
-      .filter(Boolean);
-  }
-
-  const primary =
-    process.env.GEMINI_IMAGE_MODEL ??
-    process.env.NANO_BANANA_MODEL ??
-    DEFAULT_IMAGE_MODELS[0]!;
-  const fallbacks = (process.env.GEMINI_IMAGE_FALLBACK_MODELS ?? DEFAULT_IMAGE_MODELS.slice(1).join(","))
-    .split(",")
-    .map((model) => model.trim())
-    .filter(Boolean);
-  return [...new Set([primary, ...fallbacks])];
-}
-
 function imageSizeForModel(model: string): string | undefined {
   if (process.env.GEMINI_IMAGE_SIZE) return process.env.GEMINI_IMAGE_SIZE;
   return model.includes("2.5") ? undefined : "2K";
@@ -329,7 +303,7 @@ function laplacianVariance(pixels: Buffer, width: number, height: number): numbe
   return sumSquares / count - mean * mean;
 }
 
-async function validateGeneratedStill(buffer: Buffer, aspectRatio: StillAspectRatio): Promise<void> {
+export async function validateGeneratedStill(buffer: Buffer, aspectRatio: StillAspectRatio): Promise<void> {
   if (buffer.length < 40_000) {
     throw new Error(`Generated still is unusably small (${buffer.length} bytes).`);
   }
@@ -482,7 +456,7 @@ export async function generateCinematicStillWithMetadata(params: {
           aspectRatio,
           ...(imageSize ? { imageSize } : {}),
         },
-        temperature: 0.25,
+        ...(model.startsWith("gemini-nano-banana-") ? imageThinking(model) : { temperature: 0.25 }),
       },
       safetySettings: [
         { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_ONLY_HIGH" },

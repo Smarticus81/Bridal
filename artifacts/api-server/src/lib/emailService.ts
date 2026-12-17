@@ -3,7 +3,7 @@ import { logger } from "./logger.js";
 import { getAppBaseUrl, shareUrlForToken } from "./appUrl.js";
 
 const resendApiKey = process.env.RESEND_API_KEY;
-const fromEmail = process.env.EMAIL_FROM ?? "glimpse <onboarding@resend.dev>";
+const fromEmail = process.env.EMAIL_FROM ?? "Glimpse <onboarding@resend.dev>";
 
 const resend = resendApiKey ? new Resend(resendApiKey) : null;
 
@@ -15,7 +15,7 @@ function escapeHtml(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
-function emailLayout(title: string, bodyHtml: string): string {
+export function emailLayout(title: string, bodyHtml: string): string {
   const site = getAppBaseUrl();
   return `<!DOCTYPE html>
 <html lang="en">
@@ -24,25 +24,25 @@ function emailLayout(title: string, bodyHtml: string): string {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escapeHtml(title)}</title>
 </head>
-<body style="margin:0;padding:0;background-color:#f7f4ef;font-family:Georgia,'Times New Roman',serif;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f7f4ef;padding:32px 16px;">
+<body style="margin:0;padding:0;background-color:#fcf8f1;font-family:Arial,Helvetica,sans-serif;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#fcf8f1;padding:32px 16px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#fffdf9;border:1px solid #e8e0d4;border-radius:12px;overflow:hidden;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#ffffff;border:1px solid #ded4c8;border-radius:0;overflow:hidden;">
           <tr>
             <td style="padding:28px 32px 8px;text-align:center;">
-              <p style="margin:0;font-size:13px;letter-spacing:0.28em;text-transform:uppercase;color:#9a8b6e;">glimpse</p>
-              <h1 style="margin:12px 0 0;font-size:26px;font-weight:500;color:#1f1f1f;line-height:1.3;">${escapeHtml(title)}</h1>
+              <img src="${escapeHtml(site)}/glimpse/atelier-email.png" width="168" height="49" alt="Glimpse Bridal" style="display:block;margin:0 auto 20px;border:0;color:#12243d;" />
+              <h1 style="margin:12px 0 0;font-size:26px;font-weight:500;color:#12243d;line-height:1.3;">${escapeHtml(title)}</h1>
             </td>
           </tr>
           <tr>
-            <td style="padding:8px 32px 28px;font-family:system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.6;color:#3d3d3d;">
+            <td style="padding:8px 32px 28px;font-family:system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.6;color:#364759;">
               ${bodyHtml}
             </td>
           </tr>
           <tr>
-            <td style="padding:16px 32px 24px;border-top:1px solid #efe9df;text-align:center;font-family:system-ui,sans-serif;font-size:11px;color:#8a8278;">
-              <a href="${escapeHtml(site)}" style="color:#8a8278;text-decoration:none;">${escapeHtml(site)}</a>
+            <td style="padding:16px 32px 24px;border-top:1px solid #ded4c8;text-align:center;font-family:system-ui,sans-serif;font-size:11px;color:#4b5d72;">
+              <a href="${escapeHtml(site)}" style="color:#4b5d72;text-decoration:none;">${escapeHtml(site)}</a>
             </td>
           </tr>
         </table>
@@ -58,13 +58,13 @@ function ctaButton(href: string, label: string): string {
   const safeLabel = escapeHtml(label);
   return `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:24px auto 8px;">
     <tr>
-      <td style="border-radius:999px;background:#b8955a;">
-        <a href="${safeHref}" style="display:inline-block;padding:14px 28px;font-family:system-ui,sans-serif;font-size:15px;font-weight:600;color:#fffdf9;text-decoration:none;">${safeLabel}</a>
+      <td style="border-radius:0;background:#12243d;">
+        <a href="${safeHref}" style="display:inline-block;padding:14px 28px;font-family:system-ui,sans-serif;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;">${safeLabel}</a>
       </td>
     </tr>
   </table>
-  <p style="margin:12px 0 0;font-size:12px;color:#8a8278;text-align:center;word-break:break-all;">
-    <a href="${safeHref}" style="color:#8a8278;">${safeHref}</a>
+  <p style="margin:12px 0 0;font-size:12px;color:#4b5d72;text-align:center;word-break:break-all;">
+    <a href="${safeHref}" style="color:#4b5d72;">${safeHref}</a>
   </p>`;
 }
 
@@ -91,7 +91,8 @@ export async function sendSessionCreatedNotification(
   session: { id: number; coupleName?: string | null },
   venue: { name: string },
 ): Promise<void> {
-  if (!ownerEmail) return;
+  // A password login identifies a shop but does not prove mailbox control.
+  if (!ownerEmail || process.env.SHOP_AUTH_PROVIDER === "password") return;
   const couple = session.coupleName ? ` (${session.coupleName})` : "";
   const body = `<p>A new couple just started a session at <strong>${escapeHtml(venue.name)}</strong>${escapeHtml(couple)}.</p>
     <p>Session #${session.id} is now processing.</p>`;
@@ -107,7 +108,8 @@ export async function sendGalleryReadyNotification(
   session: { id: number; coupleName?: string | null; shareToken?: string | null },
   venue: { name: string },
 ): Promise<void> {
-  if (!ownerEmail) return;
+  // A password login identifies a shop but does not prove mailbox control.
+  if (!ownerEmail || process.env.SHOP_AUTH_PROVIDER === "password") return;
   const couple = session.coupleName ?? "A couple";
   const url = shareUrlForToken(session.shareToken);
   const body = `<p>The gallery for <strong>${escapeHtml(couple)}</strong> at ${escapeHtml(venue.name)} is ready.</p>
@@ -115,7 +117,7 @@ export async function sendGalleryReadyNotification(
   await sendEmail(
     ownerEmail,
     `Gallery ready - ${venue.name}`,
-    emailLayout("A glimpse gallery is ready", body),
+    emailLayout("A Glimpse gallery is ready", body),
   );
 }
 
@@ -129,13 +131,13 @@ export async function sendGalleryToCouple(
     ? escapeHtml(session.coupleName)
     : "there";
   const body = `<p>Hi ${greeting},</p>
-    <p>Your glimpse gallery at <strong>${escapeHtml(venue.name)}</strong> is ready to view.</p>
+    <p>Your Glimpse gallery at <strong>${escapeHtml(venue.name)}</strong> is ready to view.</p>
     ${ctaButton(url, "Open your gallery")}
-    <p style="margin-top:20px;font-size:13px;color:#8a8278;">Bookmark this email - the button above is your private link to view again anytime.</p>`;
+    <p style="margin-top:20px;font-size:13px;color:#4b5d72;">Bookmark this email - the button above is your private link to view again anytime.</p>`;
   return sendEmail(
     coupleEmail,
-    `Your glimpse at ${venue.name} is ready`,
-    emailLayout("Your glimpse is ready", body),
+    `Your Glimpse gallery at ${venue.name} is ready`,
+    emailLayout("Your Glimpse gallery is ready", body),
   );
 }
 
@@ -158,17 +160,17 @@ export async function sendRecoveryEmail(
       const when = new Date(s.createdAt).toLocaleDateString();
       const label = escapeHtml(s.coupleName || `Gallery #${s.id}`);
       return `<tr>
-        <td style="padding:10px 8px;border-bottom:1px solid #efe9df;">${label}</td>
-        <td style="padding:10px 8px;border-bottom:1px solid #efe9df;color:#666;">${escapeHtml(s.venueName)}</td>
-        <td style="padding:10px 8px;border-bottom:1px solid #efe9df;color:#666;">${when}</td>
-        <td style="padding:10px 8px;border-bottom:1px solid #efe9df;">
-          <a href="${escapeHtml(url)}" style="color:#b8955a;font-weight:600;text-decoration:none;">Open gallery</a>
+        <td style="padding:10px 8px;border-bottom:1px solid #ded4c8;">${label}</td>
+        <td style="padding:10px 8px;border-bottom:1px solid #ded4c8;color:#666;">${escapeHtml(s.venueName)}</td>
+        <td style="padding:10px 8px;border-bottom:1px solid #ded4c8;color:#666;">${when}</td>
+        <td style="padding:10px 8px;border-bottom:1px solid #ded4c8;">
+          <a href="${escapeHtml(url)}" style="color:#12243d;font-weight:600;text-decoration:none;">Open gallery</a>
         </td>
       </tr>`;
     })
     .join("");
 
-  const body = `<p>Here are the glimpse galleries we found for this email address:</p>
+  const body = `<p>Here are the Glimpse galleries we found for this email address:</p>
      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:16px 0;font-family:system-ui,sans-serif;font-size:14px;">
        <thead>
          <tr style="text-align:left;color:#666;">
@@ -180,12 +182,31 @@ export async function sendRecoveryEmail(
        </thead>
        <tbody>${rows}</tbody>
      </table>
-     <p style="color:#8a8278;font-size:12px;">These links are private. If you did not request this email, you can ignore it.</p>`;
+     <p style="color:#4b5d72;font-size:12px;">These links are private. If you did not request this email, you can ignore it.</p>`;
 
   return sendEmail(
     email,
-    "Your glimpse gallery links",
+    "Your Glimpse gallery links",
     emailLayout("Find your galleries", body),
   );
 }
 
+
+export async function sendShopSignInLink(email: string, token: string): Promise<boolean> {
+  // A URL fragment keeps the credential out of HTTP requests and access logs.
+  const link = getAppBaseUrl() + "/login#verify=" + token;
+  const subject = "Your Glimpse sign-in link";
+  const html = emailLayout("Open your bridal shop", `
+    <p>Confirm your email to open your shop workspace. This link works once and expires in 15 minutes.</p>
+    ${ctaButton(link, "Continue to Glimpse")}
+    <p>If you didn’t request this link, ignore this email. Keep the link private.</p>
+  `);
+  if (!resend) return false;
+  try {
+    const { data, error } = await resend.emails.send({ from: fromEmail, to: email, subject, html });
+    return Boolean(data?.id && !error);
+  } catch {
+    // Provider errors can contain the raw message and sign-in link.
+    return false;
+  }
+}

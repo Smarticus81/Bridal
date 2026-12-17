@@ -8,6 +8,82 @@
 import * as zod from "zod";
 
 /**
+ * Dispatch a validated shop command. See retail route schemas for per-action fields.
+ * @summary Glimpse shop operations
+ */
+export const RetailShopBody = zod.object({
+  action: zod.enum([
+    "overview",
+    "store",
+    "slot",
+    "removeSlot",
+    "release",
+    "deal",
+    "usage",
+    "invite",
+    "tags",
+    "editGown",
+    "revoke",
+  ]),
+});
+
+export const RetailShopResponse = zod.record(zod.string(), zod.unknown());
+
+/**
+ * Dispatch a validated room command. See retail route schemas for per-action fields.
+ * @summary Glimpse room operations
+ */
+export const RetailRoomBody = zod.object({
+  action: zod.enum([
+    "open",
+    "save",
+    "rank",
+    "share",
+    "request",
+    "book",
+    "cancel",
+  ]),
+});
+
+export const RetailRoomResponse = zod.record(zod.string(), zod.unknown());
+
+/**
+ * Dispatch a validated ballot command. See retail route schemas for per-action fields.
+ * @summary Glimpse ballot operations
+ */
+export const RetailBallotBody = zod.object({
+  action: zod.enum(["read", "vote"]),
+});
+
+export const RetailBallotResponse = zod.record(zod.string(), zod.unknown());
+
+/**
+ * Dispatch a validated subscription command. See retail route schemas for per-action fields.
+ * @summary Glimpse subscription operations
+ */
+export const RetailSubscriptionBody = zod.object({
+  action: zod.enum(["confirm", "stop"]),
+});
+
+export const RetailSubscriptionResponse = zod.record(
+  zod.string(),
+  zod.unknown(),
+);
+
+export const RetailStoreParams = zod.object({
+  slug: zod.coerce.string(),
+});
+
+export const RetailStoreResponse = zod.object({
+  token: zod.string(),
+});
+
+export const RetailPhotoParams = zod.object({
+  key: zod.coerce.string(),
+  sessionId: zod.coerce.number(),
+});
+
+/**
  * Returns server health status
  * @summary Health check
  */
@@ -19,10 +95,20 @@ export const HealthCheckResponse = zod.object({
  * Returns non-secret production readiness checks for deploy monitors.
  * @summary Readiness check
  */
+export const ReadinessCheckQueryParams = zod.object({
+  scope: zod
+    .enum(["operations"])
+    .optional()
+    .describe(
+      "Include recent service incidents for alerting independently of deployment readiness.",
+    ),
+});
+
 export const ReadinessCheckResponse = zod.object({
   status: zod.enum(["ok", "degraded"]),
   checks: zod.object({
     env: zod.enum(["ok", "degraded"]),
+    auth: zod.enum(["ok", "degraded"]),
     database: zod.enum(["ok", "degraded"]),
     storage: zod.enum(["ok", "degraded"]),
     ai: zod.enum(["ok", "degraded"]),
@@ -30,8 +116,144 @@ export const ReadinessCheckResponse = zod.object({
     email: zod.enum(["ok", "degraded"]),
     qualityGate: zod.enum(["ok", "degraded"]),
     imageModel: zod.enum(["ok", "degraded"]),
+    leases: zod.enum(["ok", "degraded"]).optional(),
+    refunds: zod.enum(["ok", "degraded"]).optional(),
+    renders: zod.enum(["ok", "degraded"]).optional(),
+    webhooks: zod.enum(["ok", "degraded"]).optional(),
+    reminders: zod.enum(["ok", "degraded"]).optional(),
+    erasure: zod.enum(["ok", "degraded"]).optional(),
+    fittings: zod.enum(["ok", "degraded"]).optional(),
     ffmpeg: zod.enum(["ok", "degraded"]),
   }),
+});
+
+/**
+ * @summary Create a new shop and return a one-time recovery key
+ */
+export const registerShopBodyShopNameMax = 120;
+
+export const registerShopBodyEmailMax = 254;
+
+export const registerShopBodyPasswordMin = 15;
+export const registerShopBodyPasswordMax = 256;
+
+export const RegisterShopBody = zod.object({
+  shopName: zod.string().min(1).max(registerShopBodyShopNameMax),
+  email: zod.string().email().min(1).max(registerShopBodyEmailMax),
+  password: zod
+    .string()
+    .min(registerShopBodyPasswordMin)
+    .max(registerShopBodyPasswordMax),
+});
+
+export const RegisterShopResponse = zod.object({
+  recoveryKey: zod.string(),
+});
+
+/**
+ * @summary Start a shop session
+ */
+export const signInShopBodyEmailMax = 254;
+
+export const signInShopBodyPasswordMax = 256;
+
+export const SignInShopBody = zod.object({
+  email: zod.string().email().min(1).max(signInShopBodyEmailMax),
+  password: zod.string().min(1).max(signInShopBodyPasswordMax),
+});
+
+/**
+ * @summary Reset the shop password and replace the recovery key
+ */
+export const recoverShopBodyEmailMax = 254;
+
+export const recoverShopBodyPasswordMin = 15;
+export const recoverShopBodyPasswordMax = 256;
+
+export const recoverShopBodyRecoveryKeyMin = 32;
+export const recoverShopBodyRecoveryKeyMax = 32;
+
+export const RecoverShopBody = zod.object({
+  email: zod.string().email().min(1).max(recoverShopBodyEmailMax),
+  password: zod
+    .string()
+    .min(recoverShopBodyPasswordMin)
+    .max(recoverShopBodyPasswordMax),
+  recoveryKey: zod
+    .string()
+    .min(recoverShopBodyRecoveryKeyMin)
+    .max(recoverShopBodyRecoveryKeyMax),
+});
+
+export const RecoverShopResponse = zod.object({
+  recoveryKey: zod.string(),
+});
+
+/**
+ * @summary Email a one-time shop sign-in or registration link
+ */
+export const sendShopLinkBodyEmailMax = 254;
+
+export const sendShopLinkBodyShopNameMax = 120;
+
+export const SendShopLinkBody = zod.object({
+  email: zod.string().email().min(1).max(sendShopLinkBodyEmailMax),
+  shopName: zod.string().min(1).max(sendShopLinkBodyShopNameMax).optional(),
+});
+
+/**
+ * @summary Verify the email and open or create the shop
+ */
+export const verifyShopLinkBodyEmailMax = 254;
+
+export const verifyShopLinkBodyTokenMin = 43;
+export const verifyShopLinkBodyTokenMax = 43;
+
+export const verifyShopLinkBodyShopNameMax = 120;
+
+export const VerifyShopLinkBody = zod.object({
+  email: zod.string().email().max(verifyShopLinkBodyEmailMax).optional(),
+  token: zod
+    .string()
+    .min(verifyShopLinkBodyTokenMin)
+    .max(verifyShopLinkBodyTokenMax),
+  shopName: zod.string().min(1).max(verifyShopLinkBodyShopNameMax).optional(),
+});
+
+export const VerifyShopLinkResponse = zod.object({
+  email: zod.string(),
+  shopName: zod.string(),
+});
+
+/**
+ * @summary Permanently close the signed-in owner's shop after reauthentication
+ */
+export const deleteShopAccountBodyPasswordMax = 512;
+
+export const DeleteShopAccountBody = zod.object({
+  password: zod.string().min(1).max(deleteShopAccountBodyPasswordMax),
+  confirmation: zod.enum(["DELETE"]),
+});
+
+/**
+ * @summary Get the active shop session
+ */
+export const GetShopSessionResponse = zod.object({
+  email: zod.string(),
+  shopName: zod.string(),
+});
+
+/**
+ * @summary Request Glimpse access for a bridal shop
+ */
+export const requestShopAccessBodyShopNameMax = 120;
+
+export const requestShopAccessBodyEmailMax = 254;
+
+export const RequestShopAccessBody = zod.object({
+  shopName: zod.string().min(1).max(requestShopAccessBodyShopNameMax),
+  email: zod.string().email().max(requestShopAccessBodyEmailMax),
+  plan: zod.enum(["starter", "growth"]).optional(),
 });
 
 /**
@@ -214,6 +436,7 @@ export const GetOrganizationResponse = zod.object({
     id: zod.number(),
     name: zod.string(),
     plan: zod.enum(["trial", "starter", "growth", "none"]),
+    packCredits: zod.number().optional(),
     creditsBalance: zod.number(),
     billingPeriodEnd: zod.coerce.date().nullish(),
     clerkOrgId: zod.string(),
@@ -828,6 +1051,454 @@ export const ListGalleryStylesResponse = zod.object({
 });
 
 /**
+ * @summary List the caller's organization catalog
+ */
+export const listDressesQueryPageMin = 0;
+export const listDressesQueryPageMax = 100000;
+
+export const listDressesQuerySearchMax = 128;
+
+export const listDressesQueryMinPriceCentsMin = 0;
+
+export const listDressesQueryMaxPriceCentsMin = 0;
+
+export const ListDressesQueryParams = zod.object({
+  page: zod.coerce
+    .number()
+    .min(listDressesQueryPageMin)
+    .max(listDressesQueryPageMax)
+    .optional()
+    .describe(
+      "Zero-based page of 24 gowns. Omit when matching the entire catalog for import.",
+    ),
+  search: zod.coerce
+    .string()
+    .max(listDressesQuerySearchMax)
+    .optional()
+    .describe(
+      "Literal, case-insensitive match in the gown name, SKU or designer.",
+    ),
+  status: zod.enum(["in_stock", "special_order", "discontinued"]).optional(),
+  silhouette: zod.coerce.string().optional(),
+  neckline: zod.coerce.string().optional(),
+  sleeve: zod.coerce.string().optional(),
+  sizeRange: zod.coerce.string().optional(),
+  minPriceCents: zod.coerce
+    .number()
+    .min(listDressesQueryMinPriceCentsMin)
+    .optional(),
+  maxPriceCents: zod.coerce
+    .number()
+    .min(listDressesQueryMaxPriceCentsMin)
+    .optional(),
+  shopId: zod.coerce.number().optional(),
+  tryOnReadyOnly: zod.coerce.boolean().optional(),
+});
+
+export const ListDressesResponse = zod.object({
+  catalog: zod
+    .object({
+      total: zod.number(),
+      pageSize: zod.number(),
+      missingFront: zod.number(),
+      ownGowns: zod.number(),
+      ownReady: zod.number(),
+      samples: zod.array(
+        zod.object({
+          id: zod.number(),
+          sku: zod.string(),
+          designer: zod.string().nullish(),
+          styleName: zod.string(),
+          silhouette: zod.string().nullish(),
+          neckline: zod.string().nullish(),
+          sleeve: zod.string().nullish(),
+          trainLength: zod.string().nullish(),
+          fabric: zod.string().nullish(),
+          color: zod.string().nullish(),
+          sizeRange: zod.string().nullish(),
+          priceCents: zod.number().nullish(),
+          isConsignment: zod.boolean(),
+          status: zod.enum(["in_stock", "special_order", "discontinued"]),
+          shopIds: zod.array(zod.number()),
+          frontImageObjectKey: zod.string().nullish(),
+          tryOnReady: zod
+            .boolean()
+            .describe(
+              "True when the dress has a validated front reference image.",
+            ),
+          createdAt: zod.coerce.date(),
+        }),
+      ),
+      hasLookbook: zod.boolean(),
+      hasSlot: zod.boolean(),
+      published: zod.boolean(),
+    })
+    .optional(),
+  dresses: zod.array(
+    zod.object({
+      id: zod.number(),
+      sku: zod.string(),
+      designer: zod.string().nullish(),
+      styleName: zod.string(),
+      silhouette: zod.string().nullish(),
+      neckline: zod.string().nullish(),
+      sleeve: zod.string().nullish(),
+      trainLength: zod.string().nullish(),
+      fabric: zod.string().nullish(),
+      color: zod.string().nullish(),
+      sizeRange: zod.string().nullish(),
+      priceCents: zod.number().nullish(),
+      isConsignment: zod.boolean(),
+      status: zod.enum(["in_stock", "special_order", "discontinued"]),
+      shopIds: zod.array(zod.number()),
+      frontImageObjectKey: zod.string().nullish(),
+      tryOnReady: zod
+        .boolean()
+        .describe("True when the dress has a validated front reference image."),
+      createdAt: zod.coerce.date(),
+    }),
+  ),
+});
+
+/**
+ * @summary Add a dress to the catalog
+ */
+
+export const createDressBodyPriceCentsMin = 0;
+
+export const CreateDressBody = zod.object({
+  sku: zod.string().min(1),
+  styleName: zod.string().min(1),
+  designer: zod.string().optional(),
+  silhouette: zod.string().optional(),
+  neckline: zod.string().optional(),
+  sleeve: zod.string().optional(),
+  trainLength: zod.string().optional(),
+  fabric: zod.string().optional(),
+  color: zod.string().optional(),
+  sizeRange: zod.string().optional(),
+  priceCents: zod.number().min(createDressBodyPriceCentsMin).optional(),
+  isConsignment: zod.boolean().optional(),
+  status: zod.enum(["in_stock", "special_order", "discontinued"]).optional(),
+  shopIds: zod.array(zod.number()).optional(),
+});
+
+/**
+ * Returns "will create N, update M, archive K" for the supplied rows against the caller's existing catalog. This is a dry run: it never writes. Commit is a separate, explicit step.
+ * @summary Dry-run diff of a bulk catalog import
+ */
+export const ImportDressesBody = zod.object({
+  rows: zod.array(
+    zod.object({
+      sku: zod.string(),
+      styleName: zod.string(),
+      designer: zod.string().optional(),
+      silhouette: zod.string().optional(),
+      neckline: zod.string().optional(),
+      sleeve: zod.string().optional(),
+      trainLength: zod.string().optional(),
+      fabric: zod.string().optional(),
+      color: zod.string().optional(),
+      sizeRange: zod.string().optional(),
+      priceCents: zod.number().optional(),
+      status: zod
+        .enum(["in_stock", "special_order", "discontinued"])
+        .optional(),
+    }),
+  ),
+  archiveMissing: zod
+    .boolean()
+    .optional()
+    .describe("Mark existing dresses absent from the import as discontinued."),
+  apply: zod
+    .boolean()
+    .optional()
+    .describe(
+      "When true, execute the diff (create\/update\/archive) transactionally and return the applied counts. When false or omitted, this is a dry-run preview that writes nothing.",
+    ),
+});
+
+export const ImportDressesResponse = zod.object({
+  summary: zod
+    .string()
+    .describe('Human-readable \"will create N, update M, archive K\".'),
+  applied: zod
+    .boolean()
+    .describe("True when the diff was written; false for a dry-run preview."),
+  createCount: zod.number(),
+  updateCount: zod.number(),
+  archiveCount: zod.number(),
+  unchangedCount: zod.number(),
+  invalidCount: zod.number(),
+  invalid: zod
+    .array(
+      zod.object({
+        rowIndex: zod.number(),
+        errors: zod.array(zod.string()),
+      }),
+    )
+    .optional(),
+});
+
+/**
+ * The photo must first be uploaded via /storage/uploads/request-url with purpose "dress". A validated front image makes the dress try-on ready.
+ * @summary Attach a coverage-tagged reference photo to a dress
+ */
+export const AddDressMediaParams = zod.object({
+  dressId: zod.coerce.number(),
+});
+
+export const addDressMediaBodyDisplayOrderMin = 0;
+
+export const AddDressMediaBody = zod.object({
+  objectKey: zod.string(),
+  coverage: zod.enum(["front", "back", "detail", "fabric", "on_model"]),
+  displayOrder: zod.number().min(addDressMediaBodyDisplayOrderMin).optional(),
+});
+
+/**
+ * @summary List the caller's organization lookbooks with burn meter
+ */
+export const ListLookbooksResponse = zod.object({
+  lookbooks: zod.array(
+    zod.object({
+      id: zod.number(),
+      token: zod.string(),
+      purpose: zod.enum([
+        "pre_appointment",
+        "post_appointment",
+        "open_catalog",
+      ]),
+      creditsUsed: zod.number(),
+      expiresAt: zod.coerce.date(),
+      status: zod.string(),
+      usable: zod
+        .boolean()
+        .describe("Whether the link can still generate a look right now."),
+    }),
+  ),
+});
+
+/**
+ * @summary Create a curated, expiring lookbook link
+ */
+export const createLookbookBodyExpiresInDaysMax = 365;
+
+export const CreateLookbookBody = zod.object({
+  shopId: zod
+    .number()
+    .describe("The storefront (shop\/venue id) this lookbook belongs to."),
+  purpose: zod.enum(["pre_appointment", "post_appointment", "open_catalog"]),
+  brideName: zod.string().optional(),
+  brideEmail: zod.string().email().optional(),
+  expiresInDays: zod
+    .number()
+    .min(1)
+    .max(createLookbookBodyExpiresInDaysMax)
+    .describe("Days until the link expires. Never unexpiring."),
+  dressIds: zod.array(zod.number()).min(1),
+});
+
+/**
+ * The bride selects a dress from the lookbook and supplies her uploaded photo and explicit consent. Uses one credit from the shop’s balance. Runs the garment-fidelity gate; a below-target look is withheld and the credit refunded.
+ * @summary Generate a try-on look for a chosen dress (public, no account)
+ */
+export const GenerateTryonLookParams = zod.object({
+  lookbookToken: zod.coerce.string(),
+});
+
+export const generateTryonLookBodyRoomKeyRegExp = new RegExp("^[a-f0-9]{64}$");
+
+export const GenerateTryonLookBody = zod.object({
+  dressId: zod.number(),
+  roomKey: zod.string().regex(generateTryonLookBodyRoomKeyRegExp).optional(),
+  bridePhotoObjectKey: zod
+    .string()
+    .describe("Object key of the bride's uploaded, gated photo."),
+  brideEmail: zod.string().email(),
+  consent: zod
+    .boolean()
+    .describe("Must be true — the bride's own affirmative action."),
+});
+
+/**
+ * The bride selects a dress from the lookbook and supplies her uploaded photo and explicit consent. Uses one credit from the shop’s balance. Runs the garment-fidelity gate; a below-target look is withheld and the credit refunded.
+ * @summary Start a try-on and return a token for polling the existing session endpoint
+ */
+export const StartTryonJobParams = zod.object({
+  lookbookToken: zod.coerce.string(),
+});
+
+export const startTryonJobBodyRoomKeyRegExp = new RegExp("^[a-f0-9]{64}$");
+
+export const StartTryonJobBody = zod.object({
+  dressId: zod.number(),
+  roomKey: zod.string().regex(startTryonJobBodyRoomKeyRegExp).optional(),
+  bridePhotoObjectKey: zod
+    .string()
+    .describe("Object key of the bride's uploaded, gated photo."),
+  brideEmail: zod.string().email(),
+  consent: zod
+    .boolean()
+    .describe("Must be true — the bride's own affirmative action."),
+});
+
+/**
+ * Public entry for /try/:lookbookToken. Returns the shop's curated dresses to try. When the link is expired or revoked it returns a calm unusable state rather than an error.
+ * @summary Resolve a lookbook for the remote bride flow (public, no account)
+ */
+export const GetLookbookByTokenParams = zod.object({
+  lookbookToken: zod.coerce.string(),
+});
+
+export const GetLookbookByTokenResponse = zod.object({
+  usable: zod.boolean(),
+  reason: zod
+    .enum(["expired", "revoked"])
+    .nullish()
+    .describe("Why the link is not usable, when usable is false."),
+  purpose: zod.enum(["pre_appointment", "post_appointment", "open_catalog"]),
+  shopName: zod.string(),
+  shopSlug: zod
+    .string()
+    .describe("The shop's slug, used to authorize the bride's photo upload."),
+  uploadToken: zod
+    .string()
+    .describe(
+      "Short-lived token authorizing the bride photo upload for this shop.",
+    ),
+  disclaimer: zod
+    .string()
+    .describe("The visualization-only disclaimer shown on every look surface."),
+  dresses: zod.array(
+    zod.object({
+      id: zod.number(),
+      styleName: zod.string(),
+      designer: zod.string().nullish(),
+      silhouette: zod.string().nullish(),
+      neckline: zod.string().nullish(),
+      fabric: zod.string().nullish(),
+      priceCents: zod.number().nullish(),
+      frontImageObjectKey: zod
+        .string()
+        .nullish()
+        .describe(
+          "Object key of the dress's front reference image, if present.",
+        ),
+    }),
+  ),
+});
+
+/**
+ * The bride's "delete everything about me" from her share link. The share token is the capability — no account. Immediately hard-deletes her look imagery from storage and scrubs the consent fingerprint. Idempotent.
+ * @summary Delete everything about a bride's try-on (public, no account)
+ */
+export const ForgetTryonLookParams = zod.object({
+  shareToken: zod.coerce.string(),
+});
+
+export const ForgetTryonLookResponse = zod.object({
+  deleted: zod
+    .boolean()
+    .describe(
+      "True once the bride's try-on imagery is removed (or was already gone).",
+    ),
+});
+
+/**
+ * One reaction per viewer per look. A viewer who reacts again updates their existing reaction. Viewers never sign in; the voterToken is an anonymous per-viewer token minted client-side.
+ * @summary Cast a reaction on a shared look (public, no account)
+ */
+export const createReactionBodyVoterTokenMin = 8;
+
+export const CreateReactionBody = zod.object({
+  generatedAssetId: zod.number(),
+  voterToken: zod.string().min(createReactionBodyVoterTokenMin),
+  kind: zod.enum(["love", "maybe", "pass"]),
+  voterEmail: zod
+    .string()
+    .email()
+    .optional()
+    .describe(
+      "Optional, captured post-vote only — never a wall before the gallery.",
+    ),
+});
+
+export const CreateReactionResponse = zod.object({
+  generatedAssetId: zod.number(),
+  kind: zod.enum(["love", "maybe", "pass"]),
+  total: zod.number(),
+  byKind: zod.record(zod.string(), zod.number()),
+  bookFitting: zod.boolean(),
+});
+
+/**
+ * @summary Live per-look vote tally for a shared gallery (tokenized)
+ */
+export const GetSessionReactionsParams = zod.object({
+  shareToken: zod.coerce.string(),
+});
+
+export const GetSessionReactionsResponse = zod.object({
+  looks: zod.array(
+    zod.object({
+      generatedAssetId: zod.number(),
+      total: zod.number(),
+      byKind: zod.record(zod.string(), zod.number()),
+      bookFitting: zod
+        .boolean()
+        .describe(
+          "True once the look crosses the fitting-booking vote threshold.",
+        ),
+    }),
+  ),
+});
+
+/**
+ * @summary List the caller's organization leads (console)
+ */
+export const ListLeadsResponse = zod.object({
+  leads: zod.array(
+    zod.object({
+      gown: zod.string().nullish(),
+      sku: zod.string().nullish(),
+      id: zod.number(),
+      email: zod.string(),
+      name: zod.string().nullish(),
+      phone: zod.string().nullish(),
+      source: zod.string(),
+      shopId: zod.number().optional(),
+      lookbookId: zod.number().nullish(),
+      createdAt: zod.coerce.date(),
+    }),
+  ),
+});
+
+/**
+ * Public. The organization and shop are derived from the lookbook token, so a caller cannot attribute a lead to an org they don't belong to.
+ * @summary Request an in-store fitting through an active shop invitation
+ */
+export const createLeadBodyShareTokenMin = 16;
+export const createLeadBodyShareTokenMax = 128;
+
+export const CreateLeadBody = zod.object({
+  lookbookToken: zod
+    .string()
+    .describe("The \/try link token; the org and shop are derived from it."),
+  shareToken: zod
+    .string()
+    .min(createLeadBodyShareTokenMin)
+    .max(createLeadBodyShareTokenMax)
+    .optional()
+    .describe(
+      "The ready or failed try-on identifying the gown. Requesting a fitting never shares a rejected image.",
+    ),
+  email: zod.string().email(),
+  name: zod.string().optional(),
+  phone: zod.string().optional(),
+});
+
+/**
  * @summary Request a presigned URL for file upload
  */
 
@@ -841,13 +1512,13 @@ export const RequestUploadUrlBody = zod.object({
     .max(requestUploadUrlBodySizeMax)
     .describe("Maximum upload size is 50MB."),
   contentType: zod.enum(["image/jpeg", "image/png", "image/webp"]),
-  purpose: zod.enum(["couple", "venue"]),
+  purpose: zod.enum(["couple", "venue", "dress"]),
   venueSlug: zod.string().min(1),
   uploadToken: zod
     .string()
     .optional()
     .describe(
-      "Required for couple uploads. Venue media uploads use the owner session cookie instead.",
+      "Required for couple uploads. Venue and dress media uploads use the owner session cookie instead.",
     ),
 });
 
@@ -865,13 +1536,13 @@ export const RequestUploadUrlResponse = zod.object({
         .max(requestUploadUrlResponseMetadataSizeMax)
         .describe("Maximum upload size is 50MB."),
       contentType: zod.enum(["image/jpeg", "image/png", "image/webp"]),
-      purpose: zod.enum(["couple", "venue"]),
+      purpose: zod.enum(["couple", "venue", "dress"]),
       venueSlug: zod.string().min(1),
       uploadToken: zod
         .string()
         .optional()
         .describe(
-          "Required for couple uploads. Venue media uploads use the owner session cookie instead.",
+          "Required for couple uploads. Venue and dress media uploads use the owner session cookie instead.",
         ),
     })
     .optional(),

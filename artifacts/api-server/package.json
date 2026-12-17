@@ -23,11 +23,13 @@
     "pino": "^9",
     "pino-http": "^10",
     "resend": "^4.0.0",
-    "sharp": "^0.35.2",
+    "sharp": "^0.35.5",
     "stripe": "^17.7.0",
-    "svix": "^1.96.1"
+    "svix": "^1.96.1",
+    "zod": "catalog:"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
