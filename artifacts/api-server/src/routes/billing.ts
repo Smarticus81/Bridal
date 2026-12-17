@@ -1,3 +1,4 @@
+import { matchesCheckout } from "../lib/stripeOffers.js";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { Webhook } from "svix";
 import Stripe from "stripe";
@@ -151,7 +152,12 @@ router.post("/org/billing/checkout", async (req, res): Promise<void> => {
     const base = getAppBaseUrl();
 
     const isSubscription = product === "starter" || product === "growth";
-    const next = await prepareCheckout(stripe, customerId, ctx.org.id, product, priceId);
+    const next = await prepareCheckout(stripe, customerId, ctx.org.id, product, priceId, async (sub) => {
+      const [receipt] = await db.select({ id: creditTransactionsTable.id }).from(creditTransactionsTable)
+        .where(and(eq(creditTransactionsTable.organizationId, ctx.org.id),
+          eq(creditTransactionsTable.stripeEventId, `bridal:cancel:${sub}`)));
+      return Boolean(receipt);
+    });
     if (next.kind === "subscribed") {
       res.status(409).json({ error: "A subscription is already active or pending. Open Manage billing to check it." });
       return;
@@ -173,6 +179,10 @@ router.post("/org/billing/checkout", async (req, res): Promise<void> => {
         : undefined,
     }, { idempotencyKey: next.key });
 
+    if (!matchesCheckout(session, product, customerId)) {
+      await stripe.checkout.sessions.expire(session.id);
+      throw new Error("Stripe checkout does not match the selected offer");
+    }
     if (!session.url) {
       res.status(500).json({ error: "Failed to create checkout session" });
       return;

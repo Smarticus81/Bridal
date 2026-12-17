@@ -1,3 +1,4 @@
+import { permissionDenied, matchesCheckout } from "./stripeOffers.js";
 import type Stripe from "stripe";
 import type { BillingProduct } from "./stripe.js";
 
@@ -10,6 +11,7 @@ export async function prepareCheckout(
   org: number,
   product: BillingProduct,
   price: string,
+  canceled?: (subscription: string) => Promise<boolean>,
 ) {
   const mode = product === "credit_pack" ? "payment" : "subscription";
   const sessions = await stripe.checkout.sessions.list({
@@ -31,6 +33,7 @@ export async function prepareCheckout(
     if (
       !reuse &&
       session.url &&
+      matchesCheckout(session, product, customer) &&
       session.metadata?.bridalPrice === price &&
       session.metadata.bridalProduct === product
     ) {
@@ -42,16 +45,30 @@ export async function prepareCheckout(
     }
   }
   if (mode === "subscription") {
-    const subscriptions = await stripe.subscriptions.list({
-      customer,
-      status: "all",
-      limit: 100,
-    });
-    if (
-      subscriptions.data.some((s) => s.status !== "canceled" && s.status !== "incomplete_expired") ||
-      subscriptions.has_more
-    ) {
-      return { kind: "subscribed" } as const;
+    try {
+      const subscriptions = await stripe.subscriptions.list({
+        customer,
+        status: "all",
+        limit: 100,
+      });
+      if (
+        subscriptions.data.some((s) => s.status !== "canceled" && s.status !== "incomplete_expired") ||
+        subscriptions.has_more
+      ) {
+        return { kind: "subscribed" } as const;
+      }
+    } catch (error) {
+      if (!permissionDenied(error) || !canceled) throw error;
+      // An invoice can arrive after the customer returns. The shop already
+      // has a local subscription guard. For the delivery gap, also require
+      // signed cancellation receipts for every prior completed checkout.
+      if (sessions.has_more) throw error;
+      for (const session of own) {
+        if (session.status !== "complete") continue;
+        const sub =
+          typeof session.subscription === "string" ? session.subscription : session.subscription?.id;
+        if (!sub || !(await canceled(sub))) return { kind: "subscribed" } as const;
+      }
     }
   }
   if (reuse) return { kind: "resume", url: reuse } as const;
