@@ -165,7 +165,7 @@ const external = createServer(async (req, res) => {
   };
   if (req.method === "GET" && req.url === "/health") return reply(200, { testOnly: true, ready });
   if (Date.now() - start > 2 * 3600000) return reply(410);
-  if (req.method === "GET" && req.url === "/results")
+  if (req.method === "GET" && req.url.split("?")[0] === "/results")
     return reply(200, { testOnly: true, run, ready, state, accepted });
   if (req.method !== "POST" || req.url !== path) return reply(404);
   if (!ready) return reply(503);
