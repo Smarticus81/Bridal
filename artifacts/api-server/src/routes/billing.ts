@@ -1,6 +1,7 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { Webhook } from "svix";
 import Stripe from "stripe";
+import { prepareCheckout } from "../lib/checkoutGuard.js";
 import { bridalMetadata, bridalBillingAction } from "../lib/bridalBilling.js";
 import { and, desc, eq, sql } from "drizzle-orm";
 import {
@@ -15,6 +16,7 @@ import {
 } from "@workspace/db";
 import {
   requireStripe,
+  offers,
   isStripeConfigured,
   STRIPE_PRICES,
   getAppBaseUrl,
@@ -124,7 +126,7 @@ router.post("/org/billing/checkout", async (req, res): Promise<void> => {
   }
 
   const product = req.body?.product as BillingProduct;
-  if (!product || !Object.hasOwn(STRIPE_PRICES, product)) {
+  if (typeof product !== "string" || !Object.hasOwn(STRIPE_PRICES, product)) {
     res.status(400).json({ error: "product must be starter, growth, or credit_pack" });
     return;
   }
@@ -140,22 +142,36 @@ router.post("/org/billing/checkout", async (req, res): Promise<void> => {
   }
 
   try {
+    if (!(await offers?.price(product))) {
+      res.status(503).json({ error: "We couldn’t verify this price. Try again shortly." });
+      return;
+    }
     const stripe = requireStripe();
     const customerId = await ensureStripeCustomer(ctx.org, ctx.clerkUserId, ctx.verifiedEmail);
     const base = getAppBaseUrl();
 
     const isSubscription = product === "starter" || product === "growth";
+    const next = await prepareCheckout(stripe, customerId, ctx.org.id, product, priceId);
+    if (next.kind === "subscribed") {
+      res.status(409).json({ error: "A subscription is already active or pending. Open Manage billing to check it." });
+      return;
+    }
+    if (next.kind === "resume") {
+      res.json({ url: next.url });
+      return;
+    }
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
+      automatic_tax: { enabled: false },
       mode: isSubscription ? "subscription" : "payment",
       line_items: [{ price: priceId, quantity: 1 }],
       success_url: `${base}/dashboard?billing=success`,
       cancel_url: `${base}/dashboard?billing=cancel`,
-      metadata: bridalMetadata(ctx.org.id, product),
+      metadata: { ...bridalMetadata(ctx.org.id, product), bridalPrice: priceId },
       subscription_data: isSubscription
         ? { metadata: bridalMetadata(ctx.org.id, product) }
         : undefined,
-    }, { idempotencyKey: `bridal:${ctx.org.id}:${priceId}:${Math.floor(Date.now() / 60000)}` });
+    }, { idempotencyKey: next.key });
 
     if (!session.url) {
       res.status(500).json({ error: "Failed to create checkout session" });
@@ -164,7 +180,7 @@ router.post("/org/billing/checkout", async (req, res): Promise<void> => {
 
     res.json({ url: session.url });
   } catch (err) {
-    logger.error({ err, orgId: ctx.org.id, product }, "Stripe checkout failed");
+    logger.error({ errorType: err instanceof Stripe.errors.StripeError ? err.type : "unknown", orgId: ctx.org.id, product }, "Stripe checkout failed");
     res.status(500).json({ error: "Could not start checkout" });
   }
 });
@@ -194,7 +210,7 @@ router.post("/org/billing/portal", async (req, res): Promise<void> => {
     });
     res.json({ url: portal.url });
   } catch (err) {
-    logger.error({ err, orgId: ctx.org.id }, "Stripe portal failed");
+    logger.error({ errorType: err instanceof Stripe.errors.StripeError ? err.type : "unknown", orgId: ctx.org.id }, "Stripe portal failed");
     res.status(500).json({ error: "Could not open billing portal" });
   }
 });
@@ -260,7 +276,11 @@ export async function handleStripeWebhook(req: Request, res: Response): Promise<
         const [canceled] = await tx.select({ id: creditTransactionsTable.id })
           .from(creditTransactionsTable)
           .where(eq(creditTransactionsTable.stripeEventId, `bridal:cancel:${action.subscription}`));
-        if (canceled || (org.billingPeriodEnd && org.billingPeriodEnd >= action.periodEnd)) return;
+        if (canceled) return;
+        if (org.stripeSubscriptionId && org.stripeSubscriptionId !== action.subscription) {
+          throw new Error("Conflicting Bridal subscriptions");
+        }
+        if (org.billingPeriodEnd && org.billingPeriodEnd >= action.periodEnd) return;
       }
 
       // Spend the expiring monthly allowance first. Packs survive renewal,
