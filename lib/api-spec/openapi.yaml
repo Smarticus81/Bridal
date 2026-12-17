@@ -181,6 +181,13 @@ paths:
       tags: [health]
       summary: Readiness check
       description: Returns non-secret production readiness checks for deploy monitors.
+      parameters:
+        - in: query
+          name: scope
+          description: Include recent service incidents for alerting independently of deployment readiness.
+          schema:
+            type: string
+            enum: [operations]
       responses:
         "200":
           description: Ready
@@ -1828,6 +1835,18 @@ components:
             qualityGate:
               $ref: "#/components/schemas/ReadinessCheckState"
             imageModel:
+              $ref: "#/components/schemas/ReadinessCheckState"
+            leases:
+              $ref: "#/components/schemas/ReadinessCheckState"
+            refunds:
+              $ref: "#/components/schemas/ReadinessCheckState"
+            renders:
+              $ref: "#/components/schemas/ReadinessCheckState"
+            webhooks:
+              $ref: "#/components/schemas/ReadinessCheckState"
+            reminders:
+              $ref: "#/components/schemas/ReadinessCheckState"
+            erasure:
               $ref: "#/components/schemas/ReadinessCheckState"
             fittings:
               $ref: "#/components/schemas/ReadinessCheckState"

@@ -399,7 +399,7 @@ function TryOnPanel({
             </h3>
             <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">
               {jobToken
-                ? "Feel free to explore more gowns. Your preview will appear in this dressing room."
+                ? "This can take a few minutes. Keep exploring gowns and return here for your preview."
                 : "Keep this window open until your photo is saved."}
             </p>
             {jobToken && (

@@ -95,6 +95,15 @@ export const HealthCheckResponse = zod.object({
  * Returns non-secret production readiness checks for deploy monitors.
  * @summary Readiness check
  */
+export const ReadinessCheckQueryParams = zod.object({
+  scope: zod
+    .enum(["operations"])
+    .optional()
+    .describe(
+      "Include recent service incidents for alerting independently of deployment readiness.",
+    ),
+});
+
 export const ReadinessCheckResponse = zod.object({
   status: zod.enum(["ok", "degraded"]),
   checks: zod.object({
@@ -107,6 +116,12 @@ export const ReadinessCheckResponse = zod.object({
     email: zod.enum(["ok", "degraded"]),
     qualityGate: zod.enum(["ok", "degraded"]),
     imageModel: zod.enum(["ok", "degraded"]),
+    leases: zod.enum(["ok", "degraded"]).optional(),
+    refunds: zod.enum(["ok", "degraded"]).optional(),
+    renders: zod.enum(["ok", "degraded"]).optional(),
+    webhooks: zod.enum(["ok", "degraded"]).optional(),
+    reminders: zod.enum(["ok", "degraded"]).optional(),
+    erasure: zod.enum(["ok", "degraded"]).optional(),
     fittings: zod.enum(["ok", "degraded"]).optional(),
     ffmpeg: zod.enum(["ok", "degraded"]),
   }),

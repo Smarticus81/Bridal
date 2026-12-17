@@ -66,6 +66,8 @@ export * from "./ownerSessionDetailResponse";
 export * from "./reactionKind";
 export * from "./reactionResponse";
 export * from "./reactionResponseByKind";
+export * from "./readinessCheckParams";
+export * from "./readinessCheckScope";
 export * from "./readinessCheckState";
 export * from "./readinessStatus";
 export * from "./readinessStatusChecks";

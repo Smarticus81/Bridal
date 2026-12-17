@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { ArrowUpRight, CalendarDays, ChevronRight, Check, Heart } from "lucide-react";
 import { OrgGate } from "@/components/auth/OrgGate";
 import { ShopWorkspace } from "@/components/layout/ShopWorkspace";
 import {
   useOverview,
+  call,
   useCommand,
   time,
   money,
@@ -180,14 +182,42 @@ function Editor({ lead: l, data: d }: { lead: Lead; data: Overview }) {
     </details>
   );
 }
-function Leads({ d }: { d: Overview }) {
-  const [search, setSearch] = useState("");
-  const [stage, setStage] = useState("");
-  const matches = d.leads.filter(
-    (l) =>
-      (!stage || l.stage === stage) &&
-      [l.name, l.gown, l.sku, l.email].join(" ").toLowerCase().includes(search.toLowerCase()),
+function Pager({ page, more, change }: { page: number; more: boolean; change: (n: number) => void }) {
+  if (!page && !more) return null;
+  return (
+    <nav className="gr-between my-4" aria-label="Pages">
+      <button className="gr-link" disabled={!page} onClick={() => change(page - 1)}>
+        ← Previous
+      </button>
+      <span>Page {page + 1}</span>
+      <button className="gr-link" disabled={!more} onClick={() => change(page + 1)}>
+        Next →
+      </button>
+    </nav>
   );
+}
+function Leads({ d: initial }: { d: Overview }) {
+  const [search, setSearch] = useState("");
+  const [term, setTerm] = useState("");
+  const [stage, setStage] = useState("");
+  const [page, setPage] = useState(0);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setTerm(search);
+      setPage(0);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+  const filtered = Boolean(page || term || stage);
+  const query = useQuery({
+    queryKey: ["retail", "requests", page, term, stage],
+    enabled: filtered,
+    queryFn: () => call<Overview>("shop", { action: "overview", page, search: term, stage }),
+    placeholderData: keepPreviousData,
+    refetchInterval: 45000,
+  });
+  const d = filtered ? (query.data ?? initial) : initial;
+  const matches = d.leads;
   return (
     <>
       <div className="gr-row">
@@ -195,9 +225,17 @@ function Leads({ d }: { d: Overview }) {
           aria-label="Find bride or gown"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
+          maxLength={128}
           placeholder="Find bride, gown or SKU"
         />
-        <select aria-label="Filter stage" value={stage} onChange={(e) => setStage(e.target.value)}>
+        <select
+          aria-label="Filter stage"
+          value={stage}
+          onChange={(e) => {
+            setStage(e.target.value);
+            setPage(0);
+          }}
+        >
           <option value="">All stages</option>
           {states.map((s) => (
             <option key={s} value={s}>
@@ -206,12 +244,15 @@ function Leads({ d }: { d: Overview }) {
           ))}
         </select>
       </div>
+      {query.isError && filtered && <p role="alert">Unable to refresh requests. Please try again.</p>}
+      {(query.isFetching || search !== term) && <p role="status">Finding requests…</p>}
       {matches.map((l) => (
         <Editor key={l.id + ":" + l.stage + ":" + l.amount} lead={l} data={d} />
       ))}
+      <Pager page={page} more={d.moreLeads} change={setPage} />
       {!matches.length && (
         <p className="gr-empty">
-          {d.leads.length
+          {(d.totals?.[0]?.total ?? d.leads.length)
             ? "No matches. Try another name or stage."
             : "Fitting requests and online bookings will appear here."}
         </p>
@@ -233,29 +274,43 @@ export function Setup({ ready, total }: { ready: number; total: number }) {
     ],
   ];
   const count = steps.filter((s) => s[2]).length;
-  if (!data || count === steps.length) return null;
+  const next = steps.find(([, , done]) => !done);
+  if (!data || !next) return null;
   return (
     <section className="gr gr-setup">
       <div className="gr-between">
-        <strong>Open your virtual boutique</strong>
+        <a
+          className="gr-next"
+          href={next[1]}
+          onClick={() => {
+            if (next[1].endsWith("#add")) document.querySelector("details#add")?.setAttribute("open", "");
+          }}
+        >
+          {next[0]} <ArrowUpRight size={16} />
+        </a>
         <small>
-          {count} of {steps.length}
+          Boutique setup · {count} of {steps.length}
         </small>
       </div>
-      <progress value={count} max={steps.length} />
-      <div className="gr-row">
-        {steps.map(([name, url, done], i) => (
-          <a key={name} href={url} data-done={done}>
-            {done ? <Check size={14} /> : i + 1} {name}
-          </a>
-        ))}
-      </div>
+      <progress aria-label="Boutique setup" value={count} max={steps.length} />
+      <details>
+        <summary>All setup steps</summary>
+        <div className="gr-row">
+          {steps.map(([name, url, done], i) => (
+            <a key={name} href={url} data-done={done}>
+              {done ? <Check size={14} /> : i + 1} {name}
+            </a>
+          ))}
+        </div>
+      </details>
     </section>
   );
 }
 function ClientLine({ c, d }: { c: Client; d: Overview }) {
   const p = { ...empty, ...c.preferences };
-  const related = d.leads.find((l) => l.book === c.book && l.email === c.email);
+  const related = c.stage
+    ? { stage: c.stage }
+    : d.leads.find((l) => l.book === c.book && l.email === c.email);
   const matches = d.inventory
     .filter((g) => g.status !== "discontinued")
     .map((g) => ({ ...g, score: score({ ...g, priceCents: g.price }, p) }))
@@ -311,41 +366,62 @@ function ClientLine({ c, d }: { c: Client; d: Overview }) {
   );
 }
 function Dashboard({ d }: { d: Overview }) {
-  const won = d.leads.filter((l) => l.stage === "won");
-  const active = d.leads.filter((l) => l.stage === "requested");
-  const sold = won.reduce((s, l) => s + l.amount, 0);
+  const { active, booked, won, sold, total } = d.totals?.[0] ?? {
+    total: d.leads.length,
+    active: d.leads.filter((l) => l.stage === "requested").length,
+    booked: d.leads.filter((l) => l.slot || ["booked", "visited", "won"].includes(l.stage)).length,
+    won: d.leads.filter((l) => l.stage === "won").length,
+    sold: d.leads.reduce((n, l) => n + (l.stage === "won" ? l.amount : 0), 0),
+  };
   const upcoming = d.slots.filter((s) => s.lead);
-  const booked = d.leads.filter((l) => l.slot || ["booked", "visited", "won"].includes(l.stage));
   const [metric, setMetric] = useState("tried");
-  const sales = d.inventory.map((g) => ({
-    ...g,
-    revenue: won.filter((l) => l.product === g.id).reduce((a, l) => a + l.amount, 0),
-  }));
+  const [gownPage, setGownPage] = useState(0);
+  const [clientsPage, setClientsPage] = useState(0);
+  const briefing = useQuery({
+    queryKey: ["retail", "clients", clientsPage],
+    enabled: !!clientsPage,
+    queryFn: () => call<Overview>("shop", { action: "overview", clientsPage }),
+    placeholderData: keepPreviousData,
+  });
+  const briefingData = clientsPage ? (briefing.data ?? d) : d;
+  const amounts = new Map((d.revenue ?? []).map((r) => [r.product, r.amount]));
+  const sales = d.inventory.map((g) => ({ ...g, revenue: amounts.get(g.id) ?? 0 }));
   const u = d.usage[0];
+  const firstVisit = !total && !d.books.length;
   return (
     <>
       <div className="gr-banner">
         <div>
           <span className="gr-kicker">Your next move</span>
           <h2>
-            {active.length
-              ? active.length + " new fitting " + (active.length === 1 ? "request" : "requests")
+            {active
+              ? active + " new fitting " + (active === 1 ? "request" : "requests")
               : upcoming.length
                 ? "Prepare the fitting room"
-                : "Invite a bride"}
+                : firstVisit
+                  ? "Explore your sample gowns"
+                  : "Invite a bride"}
           </h2>
-          <a href={active.length ? "/leads" : upcoming.length ? "/calendar" : "/lookbooks"}>
-            {active.length ? "Open requests" : upcoming.length ? "See appointments" : "Build a lookbook"}{" "}
+          <a
+            href={active ? "/leads" : upcoming.length ? "/calendar" : firstVisit ? "/catalog" : "/lookbooks"}
+          >
+            {active
+              ? "Open requests"
+              : upcoming.length
+                ? "See appointments"
+                : firstVisit
+                  ? "Open catalog"
+                  : "Build a lookbook"}{" "}
             <ArrowUpRight size={16} />
           </a>
         </div>
       </div>
       <div className="gr-metrics">
         {[
-          ["Fitting leads", d.leads.length],
-          ["Booked or further", booked.length],
-          ["Lead to sale", d.leads.length ? Math.round((100 * won.length) / d.leads.length) + "%" : "—"],
-          ["Sales · " + won.length, money(sold)],
+          ["Fitting leads", total],
+          ["Booked or further", booked],
+          ["Lead to sale", total ? Math.round((100 * won) / total) + "%" : "—"],
+          ["Sales · " + won, money(sold)],
         ].map(([title, value]) => (
           <div key={title}>
             <small>{title}</small>
@@ -373,15 +449,16 @@ function Dashboard({ d }: { d: Overview }) {
         upcoming.slice(0, 4).map((s) => (
           <div className="gr-row gr-line" key={s.id}>
             <CalendarDays size={18} />
-            {time(s.starts)} · {s.email} · {d.leads.find((l) => l.id === s.lead)?.gown}
+            {time(s.starts)} · Room {s.fittingRoom} · {s.email} · {s.gown}
           </div>
         ))
       )}
       <h2>Stylist briefing</h2>
       <p>Only brides who chose to share their activity appear here. Contact them only with permission.</p>
-      {d.clients.map((c) => (
+      {briefingData.clients.map((c) => (
         <ClientLine key={c.room} c={c} d={d} />
       ))}
+      <Pager page={clientsPage} more={briefingData.moreClients} change={setClientsPage} />
       <h2>Where brides find you</h2>
       {d.funnel.map((f) => (
         <div className="gr-line" key={f.source}>
@@ -392,7 +469,14 @@ function Dashboard({ d }: { d: Overview }) {
       {!d.funnel.length && <p>Publish your store link or QR code to see visits by channel.</p>}
       <div className="gr-between">
         <h2>Gown performance</h2>
-        <select aria-label="Sort gowns" value={metric} onChange={(e) => setMetric(e.target.value)}>
+        <select
+          aria-label="Sort gowns"
+          value={metric}
+          onChange={(e) => {
+            setMetric(e.target.value);
+            setGownPage(0);
+          }}
+        >
           <option value="tried">Most tried</option>
           <option value="revenue">Revenue</option>
           <option value="saves">Favorites</option>
@@ -406,6 +490,7 @@ function Dashboard({ d }: { d: Overview }) {
               ? b.saves - a.saves
               : b.revenue - a.revenue,
         )
+        .slice(gownPage * 20, (gownPage + 1) * 20)
         .map((g) => (
           <div key={g.id} className="gr-between gr-line">
             <span>
@@ -416,6 +501,7 @@ function Dashboard({ d }: { d: Overview }) {
             </span>
           </div>
         ))}
+      <Pager page={gownPage} more={(gownPage + 1) * 20 < sales.length} change={setGownPage} />
     </>
   );
 }

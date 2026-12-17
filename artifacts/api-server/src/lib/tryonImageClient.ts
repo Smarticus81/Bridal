@@ -106,8 +106,8 @@ async function callImageModel(
 
 /**
  * Build the engine's `generate(prompt)` function bound to this look's bride and
- * dress references. Give the primary model a correction pass before trying
- * another configured renderer on quality failures. Within a single attempt,
+ * dress references. Apply the correction on a different renderer
+ * immediately after a quality failure. Within a single attempt,
  * only availability errors may fall through to another model.
  */
 export function createTryonGenerator(params: {
@@ -122,9 +122,8 @@ export function createTryonGenerator(params: {
     if (!apiKey) throw new Error("Gemini API key is required for try-on generation.");
     const parts = buildTryonImageParts(prompt, params.brideReferences, params.dressReferences);
     let lastError: Error | null = null;
-    // Attempts 1 and 2 use the primary. Each subsequent quality retry
-    // prefers the next configured model. Never increase the attempt budget.
-    const start = models.length > 1 ? Math.max(0, attempt - 2) % models.length : 0;
+    // Rotate without increasing the attempt budget.
+    const start = models.length > 1 ? Math.max(0, attempt - 1) % models.length : 0;
     for (const model of [...models.slice(start), ...models.slice(0, start)]) {
       try {
         return await callImageModel(model, apiKey, parts);
@@ -132,7 +131,7 @@ export function createTryonGenerator(params: {
         lastError = err instanceof Error ? err : new Error(String(err));
         const availability = (lastError as Error & { availability?: boolean }).availability;
         if (!availability) throw lastError;
-        logger.warn({ model, attempt, err: lastError.message }, "Try-on image model unavailable; trying fallback");
+        logger.warn({ model, attempt, reason: "availability" }, "Try-on image model unavailable; trying fallback");
       }
     }
     throw lastError ?? new Error("All try-on image models failed.");

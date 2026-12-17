@@ -75,7 +75,7 @@ test("try-ons use high-thinking Nano Banana 3 and preserve 2K references on avai
   assert.equal(result.buffer.toString(), "result");
 });
 
-test("quality retries give the primary a correction before rotating through configured models", async t => {
+test("quality retries immediately rotate through configured models", async t => {
   const env = process.env;
   process.env = { ...env, GEMINI_IMAGE_MODELS: "first,second,third" };
   t.after(() => { process.env = env; });
@@ -86,5 +86,5 @@ test("quality retries give the primary a correction before rotating through conf
   const generate = createTryonGenerator({ apiKey: "fixture", brideReferences: [ref("b")], dressReferences: [ref("d")] });
   const order: string[] = [];
   for (let attempt = 1; attempt <= 4; attempt++) order.push((await generate("try", attempt)).model);
-  assert.deepEqual(order, ["first", "first", "second", "third"]);
+  assert.deepEqual(order, ["first", "second", "third", "first"]);
 });

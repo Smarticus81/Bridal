@@ -144,9 +144,9 @@ export async function room(raw: unknown) {
       );
     }
     const slots = (
-      await tx.execute(sql`select sl.id,sl.starts,sl.minutes,sl.lead_id is not null mine from retail_slots sl
+      await tx.execute(sql`select distinct on(sl.starts,sl.minutes) sl.id,sl.starts,sl.minutes,sl.lead_id is not null mine from retail_slots sl
  left join leads e on e.id=sl.lead_id left join retail_looks l on l.session_id=e.session_id
- where sl.shop_id=${book.shop_id} and sl.starts>now() and (sl.lead_id is null or l.room_id=${r.id}) order by sl.starts`)
+ where sl.shop_id=${book.shop_id} and sl.starts>now() and (sl.lead_id is null or l.room_id=${r.id}) order by sl.starts,sl.minutes,mine desc,sl.id`)
     ).rows;
     return { ...profile, looks, slots, shopAddress: book.address, followAvailable: book.follow_up };
   });

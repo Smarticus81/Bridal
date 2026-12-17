@@ -2,7 +2,7 @@ import { Router, type IRouter, type Request, type Response } from "express";
 import { Webhook } from "svix";
 import Stripe from "stripe";
 import { bridalMetadata, bridalBillingAction } from "../lib/bridalBilling.js";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import {
   db,
   organizationsTable,
@@ -155,7 +155,7 @@ router.post("/org/billing/checkout", async (req, res): Promise<void> => {
       subscription_data: isSubscription
         ? { metadata: bridalMetadata(ctx.org.id, product) }
         : undefined,
-    });
+    }, { idempotencyKey: `bridal:${ctx.org.id}:${priceId}:${Math.floor(Date.now() / 60000)}` });
 
     if (!session.url) {
       res.status(500).json({ error: "Failed to create checkout session" });
@@ -232,6 +232,9 @@ export async function handleStripeWebhook(req: Request, res: Response): Promise<
       return;
     }
 
+    if (event.created && Date.now()/1000 - event.created > 300) {
+      await noteBillingIncident("delayed");
+    }
     // Concurrent notifications for a boutique settle in one ledger transaction.
     await db.transaction(async tx => {
       const [org] = await tx.select().from(organizationsTable).where(and(
@@ -283,7 +286,8 @@ export async function handleStripeWebhook(req: Request, res: Response): Promise<
         .where(eq(organizationsTable.id, org.id));
     });
   } catch (err) {
-    logger.error({ err, type: event.type }, "Stripe webhook handler error");
+    logger.error({ type: event.type }, "Stripe webhook handler error");
+    await noteBillingIncident("failed");
     res.status(500).send("Webhook handler failed");
     return;
   }
@@ -356,3 +360,11 @@ export async function handleClerkWebhook(req: Request, res: Response): Promise<v
 }
 
 export default router;
+
+async function noteBillingIncident(kind: "delayed" | "failed") {
+  if (process.env.DATABASE_SCHEMA !== "aislework") return;
+  logger.warn({ kind }, "Bridal webhook incident");
+  await db.execute(sql`insert into service_incidents(kind) values(${kind})
+    on conflict(kind) do update set last_seen=now()`)
+    .catch(() => logger.error("Webhook incident recording unavailable"));
+}

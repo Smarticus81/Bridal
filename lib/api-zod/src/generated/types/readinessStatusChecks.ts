@@ -17,6 +17,12 @@ export type ReadinessStatusChecks = {
   email: ReadinessCheckState;
   qualityGate: ReadinessCheckState;
   imageModel: ReadinessCheckState;
+  leases?: ReadinessCheckState;
+  refunds?: ReadinessCheckState;
+  renders?: ReadinessCheckState;
+  webhooks?: ReadinessCheckState;
+  reminders?: ReadinessCheckState;
+  erasure?: ReadinessCheckState;
   fittings?: ReadinessCheckState;
   ffmpeg: ReadinessCheckState;
 };

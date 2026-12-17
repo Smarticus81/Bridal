@@ -35,6 +35,12 @@ export type ReadinessStatusChecks = {
   email: ReadinessCheckState;
   qualityGate: ReadinessCheckState;
   imageModel: ReadinessCheckState;
+  leases?: ReadinessCheckState;
+  refunds?: ReadinessCheckState;
+  renders?: ReadinessCheckState;
+  webhooks?: ReadinessCheckState;
+  reminders?: ReadinessCheckState;
+  erasure?: ReadinessCheckState;
   fittings?: ReadinessCheckState;
   ffmpeg: ReadinessCheckState;
 };
@@ -906,6 +912,20 @@ export type RetailSubscription200 = { [key: string]: unknown };
 export type RetailStore200 = {
   token: string;
 };
+
+export type ReadinessCheckParams = {
+  /**
+   * Include recent service incidents for alerting independently of deployment readiness.
+   */
+  scope?: ReadinessCheckScope;
+};
+
+export type ReadinessCheckScope =
+  (typeof ReadinessCheckScope)[keyof typeof ReadinessCheckScope];
+
+export const ReadinessCheckScope = {
+  operations: "operations",
+} as const;
 
 export type RegisterShopBody = {
   /**

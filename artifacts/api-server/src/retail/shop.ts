@@ -8,7 +8,13 @@ import { sendInvite } from "./delivery";
 import { rateLimit } from "../lib/rateLimit";
 
 const command = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("overview") }),
+  z.object({
+    action: z.literal("overview"),
+    page: z.number().int().min(0).max(100000).default(0),
+    clientsPage: z.number().int().min(0).max(100000).default(0),
+    search: z.string().trim().max(128).default(""),
+    stage: z.enum(["", "requested", "contacted", "booked", "visited", "won", "lost"]).default(""),
+  }),
   z.object({
     action: z.literal("store"),
     shop: id,
@@ -21,6 +27,7 @@ const command = z.discriminatedUnion("action", [
     action: z.literal("slot"),
     shop: id,
     starts: z.string().datetime(),
+    fittingRoom: z.number().int().min(1).max(32).default(1),
     minutes: z.number().int().min(15).max(240),
     count: z.number().int().min(1).max(12),
   }),
@@ -57,11 +64,11 @@ const command = z.discriminatedUnion("action", [
 ]);
 export async function shop(raw: unknown, org: number, admin: boolean) {
   const c = command.parse(raw);
-  if (c.action === "overview") return overview(org);
+  if (c.action === "overview") return overview(org, c);
   if (c.action === "usage" || c.action === "store")
     ensure(admin, "Your shop administrator manages these settings.", 403);
   if (c.action === "tags") {
-    if (!await rateLimit("tag:" + org, 300, 3600000)) throw new Problem("Try again later.", 429);
+    if (!(await rateLimit("tag:" + org, 300, 3600000))) throw new Problem("Try again later.", 429);
     const [row] = (
       await db.execute<{ object_key: string }>(
         sql`select m.object_key from dresses d join dress_media m on m.dress_id=d.id where d.organization_id=${org} and d.id=${c.dress} and m.coverage='front' order by m.id limit 1`,
@@ -94,11 +101,12 @@ export async function shop(raw: unknown, org: number, admin: boolean) {
     } else if (c.action === "slot") {
       if (Date.parse(c.starts) <= Date.now()) throw new Problem("Choose a future time.");
       const overlap = await tx.execute(
-        sql`select from retail_slots where shop_id=${c.shop} and starts < ${c.starts}::timestamptz+${c.minutes * c.count}*interval '1 minute' and starts+minutes*interval '1 minute'>${c.starts}::timestamptz limit 1`,
+        sql`select from retail_slots where shop_id=${c.shop} and fitting_room=${c.fittingRoom} and starts < ${c.starts}::timestamptz+${c.minutes * c.count}*interval '1 minute' and starts+minutes*interval '1 minute'>${c.starts}::timestamptz limit 1`,
       );
-      if (overlap.rows.length) throw new Problem("A fitting already occupies part of this time.", 409);
+      if (overlap.rows.length)
+        throw new Problem("This room is already in use. Choose a different room or time.", 409);
       await tx.execute(
-        sql`insert into retail_slots(shop_id,starts,minutes) select ${c.shop},${c.starts}::timestamptz+i*${c.minutes}*interval '1 minute',${c.minutes} from generate_series(0,${c.count - 1}) i`,
+        sql`insert into retail_slots(shop_id,fitting_room,starts,minutes) select ${c.shop},${c.fittingRoom},${c.starts}::timestamptz+i*${c.minutes}*interval '1 minute',${c.minutes} from generate_series(0,${c.count - 1}) i`,
       );
     } else if (c.action === "removeSlot" || c.action === "release") {
       const [slot] = (

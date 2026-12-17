@@ -54,6 +54,7 @@ import type {
   OrganizationResponse,
   OwnerSessionDetailResponse,
   ReactionResponse,
+  ReadinessCheckParams,
   ReadinessStatus,
   RecoverSessionsBody,
   RecoverSessionsResponse,
@@ -695,41 +696,57 @@ export function useHealthCheck<
  * Returns non-secret production readiness checks for deploy monitors.
  * @summary Readiness check
  */
-export const getReadinessCheckUrl = () => {
-  return `/api/readyz`;
+export const getReadinessCheckUrl = (params?: ReadinessCheckParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/readyz?${stringifiedParams}`
+    : `/api/readyz`;
 };
 
 export const readinessCheck = async (
+  params?: ReadinessCheckParams,
   options?: RequestInit,
 ): Promise<ReadinessStatus> => {
-  return customFetch<ReadinessStatus>(getReadinessCheckUrl(), {
+  return customFetch<ReadinessStatus>(getReadinessCheckUrl(params), {
     ...options,
     method: "GET",
   });
 };
 
-export const getReadinessCheckQueryKey = () => {
-  return [`/api/readyz`] as const;
+export const getReadinessCheckQueryKey = (params?: ReadinessCheckParams) => {
+  return [`/api/readyz`, ...(params ? [params] : [])] as const;
 };
 
 export const getReadinessCheckQueryOptions = <
   TData = Awaited<ReturnType<typeof readinessCheck>>,
   TError = ErrorType<ReadinessStatus>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof readinessCheck>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}) => {
+>(
+  params?: ReadinessCheckParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof readinessCheck>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getReadinessCheckQueryKey();
+  const queryKey = queryOptions?.queryKey ?? getReadinessCheckQueryKey(params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof readinessCheck>>> = ({
     signal,
-  }) => readinessCheck({ signal, ...requestOptions });
+  }) => readinessCheck(params, { signal, ...requestOptions });
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
     Awaited<ReturnType<typeof readinessCheck>>,
@@ -750,15 +767,18 @@ export type ReadinessCheckQueryError = ErrorType<ReadinessStatus>;
 export function useReadinessCheck<
   TData = Awaited<ReturnType<typeof readinessCheck>>,
   TError = ErrorType<ReadinessStatus>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof readinessCheck>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getReadinessCheckQueryOptions(options);
+>(
+  params?: ReadinessCheckParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof readinessCheck>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getReadinessCheckQueryOptions(params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

@@ -2,7 +2,7 @@ import { isStarterGown, SampleAvailability, StarterGowns } from "../retail/Start
 import { Bulk, GownEditor } from "../retail/Inventory";
 import { Setup } from "../retail/Sales";
 import { ShopWorkspace } from "@/components/layout/ShopWorkspace";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useListDresses,
@@ -32,6 +32,8 @@ function CatalogContent() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(0);
   const [shortlist, setShortlist] = useState<number[]>([]);
   const [filterStatus, setFilterStatus] = useState<"" | (typeof STATUSES)[number]>("");
   const [filterSilhouette, setFilterSilhouette] = useState("");
@@ -43,10 +45,11 @@ function CatalogContent() {
     ...(filterSilhouette.trim() ? { silhouette: filterSilhouette.trim() } : {}),
     ...(tryOnReadyOnly ? { tryOnReadyOnly: true } : {}),
   };
-  const hasFilters = Object.keys(params).length > 0;
+  const serverFilters = Object.keys(params).length > 0;
+  const hasFilters = serverFilters || Boolean(query.trim());
 
-  const dressesQuery = useListDresses(hasFilters ? params : undefined, {
-    query: { queryKey: getListDressesQueryKey(hasFilters ? params : undefined) },
+  const dressesQuery = useListDresses(serverFilters ? params : undefined, {
+    query: { queryKey: getListDressesQueryKey(serverFilters ? params : undefined) },
   });
   const createDress = useCreateDress();
   const addDressMedia = useAddDressMedia();
@@ -84,7 +87,30 @@ function CatalogContent() {
   const [styleName, setStyleName] = useState("");
   const [status, setStatus] = useState<(typeof STATUSES)[number]>("in_stock");
 
-  const dresses = dressesQuery.data?.dresses ?? [];
+  const all = dressesQuery.data?.dresses ?? [];
+  const needle = query.trim().toLowerCase();
+  const dresses = needle
+    ? all.filter((g) =>
+        [g.sku, g.styleName, g.designer].some((value) => value?.toLowerCase().includes(needle)),
+      )
+    : all;
+  const pageSize = 24;
+  const pages = Math.ceil(dresses.length / pageSize);
+  const displayedPage = Math.max(0, Math.min(page, pages - 1));
+  useEffect(() => setPage(0), [filterStatus, filterSilhouette, tryOnReadyOnly, query]);
+  useEffect(() => {
+    const open = () => {
+      const panel = document.getElementById("add");
+      if (location.hash === "#add" && panel instanceof HTMLDetailsElement) {
+        panel.open = true;
+        panel.scrollIntoView({ block: "start" });
+        document.getElementById("sku")?.focus({ preventScroll: true });
+      }
+    };
+    open();
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
+  }, []);
   const ownGowns = dresses.filter((dress) => !isStarterGown(dress));
   const ownReady = ownGowns.filter((d) => d.tryOnReady && d.status !== "discontinued").length;
   const samples = dresses.filter((d) => isStarterGown(d) && d.tryOnReady && d.status !== "discontinued");
@@ -99,6 +125,11 @@ function CatalogContent() {
       {
         onSuccess: () => {
           toast({ title: "Dress added", description: `${styleName} is in your catalog.` });
+          setQuery("");
+          setFilterStatus("");
+          setTryOnReadyOnly(false);
+          setFilterSilhouette("");
+          setPage(0);
           setSku("");
           setStyleName("");
           queryClient.invalidateQueries({ queryKey: getListDressesQueryKey() });
@@ -146,6 +177,14 @@ function CatalogContent() {
       <Bulk slug={shopSlug} />
 
       <div className="mb-6 flex flex-wrap items-center gap-3">
+        <Input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          aria-label="Search gowns"
+          placeholder="Gown, SKU or designer"
+          className="h-10 min-w-48 flex-1"
+        />
         <select
           aria-label="Filter by status"
           value={filterStatus}
@@ -179,6 +218,7 @@ function CatalogContent() {
             type="button"
             className="text-sm text-muted-foreground underline"
             onClick={() => {
+              setQuery("");
               setFilterStatus("");
               setFilterSilhouette("");
               setTryOnReadyOnly(false);
@@ -265,7 +305,7 @@ function CatalogContent() {
         </div>
       )}
       <ul id="rack" className="stock-list">
-        {dresses.map((dress) => (
+        {dresses.slice(displayedPage * pageSize, (displayedPage + 1) * pageSize).map((dress) => (
           <li key={dress.id} className={shortlist.includes(dress.id) ? "stock-selected" : ""}>
             <label className="stock-front">
               {dress.frontImageObjectKey ? (
@@ -344,6 +384,35 @@ function CatalogContent() {
           </li>
         ))}
       </ul>
+      {pages > 1 && (
+        <nav aria-label="Gown pages" className="gr gr-between my-8">
+          <button
+            type="button"
+            className="gr-link"
+            disabled={!displayedPage}
+            onClick={() => {
+              setPage(displayedPage - 1);
+              document.getElementById("rack")?.scrollIntoView();
+            }}
+          >
+            ← Previous
+          </button>
+          <span aria-live="polite">
+            {displayedPage + 1} / {pages}
+          </span>
+          <button
+            type="button"
+            className="gr-link"
+            disabled={displayedPage + 1 >= pages}
+            onClick={() => {
+              setPage(displayedPage + 1);
+              document.getElementById("rack")?.scrollIntoView();
+            }}
+          >
+            Next →
+          </button>
+        </nav>
+      )}
     </ShopWorkspace>
   );
 }
