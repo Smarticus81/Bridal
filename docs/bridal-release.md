@@ -30,3 +30,13 @@ Railway gates rollout on `/api/readyz`. The extended operations check includes r
 ## TestFlight and store release
 
 Use the device checklist in mobile/README.md with one shop device and a second guest device. Exercise guest voting, booking and cancellation, sale, account deletion, guest isolation and sign-out. Verify deletion and retention against the privacy notice. Review the native handoff to Stripe and the business-only purchase rules for the intended storefronts with the Apple account holder. Complete App Privacy, screenshots, review credentials and legal disclosures before a public submission. TestFlight distribution is separate.
+
+## Billing before accepting paid shops
+
+The operational readiness probe checks each configured Stripe price and the active customer portal. It caches success for five minutes and failures for 30 seconds. Routing health stays independent of provider availability. A failed price check stops Checkout for that offer. Keep the portal available for existing customers to cancel or update their card.
+
+- Use the $149 and $399 monthly USD prices and the $49 **one-time** USD price. The shared merchant also has a recurring $49 price. Leave unrelated prices untouched.
+- The portal must allow payment method updates, cancellation and changes between only the two monthly prices, with no proration or quantity changes. A plan change affects the allowance on the next paid cycle.
+- When using restricted keys, allow the server to read prices, portal configurations, Checkout sessions and subscriptions, create customers and portal sessions, and create or expire Checkout sessions. Keep test and live accounts, webhook signing secrets and databases separate.
+- Subscribe the Bridal endpoint to checkout.session.completed, checkout.session.async_payment_succeeded, invoice.paid and customer.subscription.deleted. Keep its pinned API version. An active second subscription for one shop triggers a retry and an operational alert. Review that shop in Stripe before resolving any duplicate charge.
+- For sandbox acceptance, open each offer from an isolated shop, cancel and resume Checkout, switch tiers, try a declined card and finish a successful payment. Compare the signed event, single ledger entry and shop balance. Exercise renewal, portal cancellation, a replay and a second shop. Never send test events to live.

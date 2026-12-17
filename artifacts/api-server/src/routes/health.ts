@@ -7,7 +7,7 @@ import { clerkDomainMismatch, clerkFrontendApiOrigin } from "../lib/clerkEnv.js"
 import { shopAuthEnabled } from "../lib/shopAuth.js";
 import { clerkEnabled, clerkPublishableKey } from "../lib/orgAuth.js";
 import { getAppBaseUrl } from "../lib/appUrl.js";
-import { isStripeConfigured } from "../lib/stripe.js";
+import { isStripeConfigured, offers } from "../lib/stripe.js";
 import { configuredImageModels, supportsPrimary, supportsReferences } from "../lib/imageModels.js";
 import { checkFfmpegAvailable } from "../lib/motionReel.js";
 import { missingRequiredDatabaseSchema } from "../lib/databaseReadiness.js";
@@ -85,6 +85,10 @@ router.get("/readyz", async (_req, res) => {
     checks.database = missingSchema.length === 0 ? "ok" : "degraded";
   } catch {
     checks.database = "degraded";
+  }
+
+  if (_req.query.scope === "operations" && isStripeConfigured()) {
+    checks.billing = (await offers?.ready()) ? "ok" : "degraded";
   }
 
   const clerkReady =

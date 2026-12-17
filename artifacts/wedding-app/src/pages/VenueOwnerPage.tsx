@@ -177,8 +177,14 @@ function DashboardInner({ email, signOut }: { email?: string; signOut: () => Pro
 
   // The organization is the tenant: it carries billing (plan + shared
   // credits) and the list of venues the member can manage.
+  const [refreshUntil] = useState(() =>
+    new URLSearchParams(window.location.search).get("billing") === "success" ? Date.now() + 60_000 : 0,
+  );
   const orgQuery = useGetOrganization({
-    query: { queryKey: getGetOrganizationQueryKey() },
+    query: {
+      queryKey: getGetOrganizationQueryKey(),
+      refetchInterval: () => Date.now() < refreshUntil ? 5_000 : false,
+    },
   });
   const catalog = useListDresses();
   const books = useListLookbooks();
@@ -596,18 +602,22 @@ function DashboardInner({ email, signOut }: { email?: string; signOut: () => Pro
     });
   };
 
-  // Returning from Stripe Checkout: refresh org billing state and confirm.
+  // A Checkout redirect can arrive before the signed webhook updates the ledger.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const billing = params.get("billing");
-    if (!billing) return;
-    window.history.replaceState(null, "", window.location.pathname);
+    if (billing !== "success" && billing !== "cancel") return;
+    params.delete("billing");
+    const query = params.toString();
+    window.history.replaceState(window.history.state, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
     void queryClient.invalidateQueries({ queryKey: getGetOrganizationQueryKey() });
     if (billing === "success") {
       toast({
-        title: "Checkout complete",
-        description: "Credits apply as soon as Stripe confirms the payment.",
+        title: "Back from checkout",
+        description: "Your balance updates when Stripe confirms payment.",
       });
+    } else {
+      toast({ title: "Checkout canceled", description: "You can resume from Manage plan." });
     }
   }, [queryClient, toast]);
 

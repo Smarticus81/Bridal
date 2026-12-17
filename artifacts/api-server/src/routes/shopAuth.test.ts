@@ -20,8 +20,8 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
     DATABASE_SCHEMA: "aislework",
     SESSION_SECRET: "synthetic-secret-only-for-local-integration-testing",
     UPLOAD_TOKEN_SECRET: "another-synthetic-secret-for-local-integration-testing",
-    STRIPE_SECRET_KEY: "",
-    STRIPE_WEBHOOK_SECRET: "whsec_syntheticshop",
+    STRIPE_SECRET_KEY: "sk_test_local_fixture",
+    STRIPE_WEBHOOK_SECRET: "",
     STRIPE_PRICE_STARTER_MONTHLY: "price_starter",
     STRIPE_PRICE_GROWTH_MONTHLY: "price_growth",
     STRIPE_PRICE_CREDIT_PACK_10: "price_syntheticpack",
@@ -520,14 +520,78 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
     neckline: "",
     fabric: "",
   });
-  // Signed webhook delivery is independent of the Checkout API key. Test the
-  // raw-body verification and the actual unique ledger index with a retry.
-  await request("/org/billing/checkout", 503, owner.cookie, {
-    product: "credit_pack",
+  await request("/org/billing/checkout", 503, owner.cookie, { product: "credit_pack" });
+  process.env.STRIPE_WEBHOOK_SECRET = "whsec_syntheticshop";
+  await t.test("Checkout and portal bind each offer to the admin's own Stripe customer", async (ctx) => {
+    const { requireStripe, STRIPE_PRICES } = await import("../lib/stripe.js");
+    const stripe = requireStripe();
+    ctx.mock.method(stripe.prices, "retrieve", async (id: string) => ({
+      id,
+      active: true,
+      livemode: true,
+      billing_scheme: "per_unit",
+      currency: "usd",
+      unit_amount: id === STRIPE_PRICES.starter ? 14900 : id === STRIPE_PRICES.growth ? 39900 : 4900,
+      type: id === STRIPE_PRICES.credit_pack ? "one_time" : "recurring",
+      recurring:
+        id === STRIPE_PRICES.credit_pack
+          ? null
+          : { interval: "month", interval_count: 1, usage_type: "licensed" },
+    }));
+    let customerCount = 0;
+    ctx.mock.method(stripe.customers, "create", async (params: Stripe.CustomerCreateParams) => {
+      customerCount++;
+      assert.equal(params.metadata && params.metadata.bridalOrg, String(org.organization.id));
+      assert.equal(params.email, workEmail);
+      return { id: "cus_simulated" };
+    });
+    ctx.mock.method(stripe.checkout.sessions, "list", async () => ({ data: [] }));
+    ctx.mock.method(stripe.subscriptions, "list", async () => ({ data: [] }));
+    const checkouts: Stripe.Checkout.SessionCreateParams[] = [];
+    ctx.mock.method(
+      stripe.checkout.sessions,
+      "create",
+      async (params: Stripe.Checkout.SessionCreateParams) => {
+        checkouts.push(params);
+        return { url: "https://checkout.stripe.com/fixture" };
+      },
+    );
+    ctx.mock.method(
+      stripe.billingPortal.sessions,
+      "create",
+      async (params: Stripe.BillingPortal.SessionCreateParams) => {
+        assert.equal(params.customer, "cus_simulated");
+        assert.equal(params.return_url, origin + "/dashboard");
+        return { url: "https://billing.stripe.com/fixture" };
+      },
+    );
+    const endpoint = "/org/billing/checkout";
+    await request(endpoint, 400, owner.cookie, { product: ["starter"] });
+    await request(endpoint, 403, owner.cookie, { product: "starter" }, "https://cross-site.invalid");
+    await request(endpoint, 401, "", { product: "starter" });
+    for (const product of ["starter", "growth", "credit_pack"] as const) {
+      const response = await request(endpoint, 200, owner.cookie, { product, customer: "cus_spoof" });
+      assert.equal(response.data.url, "https://checkout.stripe.com/fixture");
+      const session = checkouts.at(-1)!;
+      assert.equal(session.mode, product === "credit_pack" ? "payment" : "subscription");
+      assert.equal(session.customer, "cus_simulated");
+      assert.deepEqual(session.line_items, [{ price: STRIPE_PRICES[product], quantity: 1 }]);
+      assert.equal(session.automatic_tax?.enabled, false);
+      assert.equal(session.success_url, origin + "/dashboard?billing=success");
+      assert.equal(session.cancel_url, origin + "/dashboard?billing=cancel");
+      assert.equal(session.metadata?.bridalPrice, STRIPE_PRICES[product]);
+      assert.equal(session.metadata?.bridalOrg, String(org.organization.id));
+      assert.equal(
+        session.subscription_data?.metadata?.bridalProduct,
+        product === "credit_pack" ? undefined : product,
+      );
+    }
+    const portal = await request("/org/billing/portal", 200, owner.cookie, { customer: "cus_spoof" });
+    assert.equal(portal.data.url, "https://billing.stripe.com/fixture");
+    assert.equal(customerCount, 1);
+    assert.equal(checkouts.length, 3);
   });
-  await mem.query("UPDATE organizations SET stripe_customer_id = 'cus_simulated' WHERE id=$1", [
-    org.organization.id,
-  ]);
+  // Exercise signed delivery, replay and the unique ledger index against the same customer.
   const payload = JSON.stringify({
     type: "checkout.session.completed",
     data: {
@@ -536,6 +600,8 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
         customer: "cus_simulated",
         mode: "payment",
         payment_status: "paid",
+        currency: "usd",
+        amount_total: 4900,
         metadata: {
           application: "glimpse-bridal",
           bridalOrg: String(org.organization.id),
@@ -612,7 +678,31 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
       await send("invoice.paid", starter);
       assert.equal((await status()).creditsBalance, 35);
       assert.equal((await status()).packCredits, 10);
-      await send("invoice.paid", invoice("in_second", 2001000000, "price_growth"));
+      await request("/org/billing/checkout", 409, owner.cookie, { product: "growth" });
+      const modern = {
+        id: "in_second",
+        customer: "cus_simulated",
+        status: "paid",
+        billing_reason: "subscription_cycle",
+        parent: {
+          type: "subscription_details",
+          subscription_details: { subscription: "sub_fixture", metadata: meta },
+        },
+        lines: {
+          data: [
+            {
+              parent: {
+                type: "subscription_item_details",
+                subscription_item_details: { subscription: "sub_fixture", proration: false },
+              },
+              pricing: { type: "price_details", price_details: { price: "price_growth" } },
+              period: { end: 2001000000 },
+            },
+          ],
+        },
+      };
+      await send("invoice.paid", modern);
+      await send("invoice.paid", modern);
       await send("invoice.paid", starter);
       assert.equal((await status()).creditsBalance, 110);
       await send("customer.subscription.deleted", {
