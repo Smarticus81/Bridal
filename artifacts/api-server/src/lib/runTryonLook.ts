@@ -1,3 +1,4 @@
+import { TryonQualityError } from "./tryonQuality.js";
 import { createTryonGenerator, MAX_DRESS_TRYON_REFERENCES, type ReferenceImage } from "./tryonImageClient.js";
 import { generateLookWithQuality, type GeneratedLookImage } from "./lookGeneration.js";
 import { assertTryonLookQuality, type TryonQualityReport } from "./tryonQuality.js";
@@ -57,6 +58,7 @@ export async function runTryonLook(params: {
   brideReferences: ReferenceImage[];
   dressReferences: DressReference[];
   attempts?: number;
+  onReview?: (model:string, report:TryonQualityReport)=>void;
   generate?: (prompt: string, attempt: number) => Promise<GeneratedLookImage>;
   judge?: (image: GeneratedLookImage) => Promise<TryonQualityReport>;
 }): Promise<TryonLookResult> {
@@ -106,7 +108,16 @@ export async function runTryonLook(params: {
       await validateGeneratedStill(buffer, "3:4");
       return { ...image, buffer, mimeType: "image/jpeg" };
     },
-    judge,
+    judge: async (image) => {
+      try {
+        const report = await judge(image);
+        params.onReview?.(image.model,report);
+        return report;
+      } catch(err) {
+        if(err instanceof TryonQualityError) params.onReview?.(image.model,err.report);
+        throw err;
+      }
+    },
   });
 
   const polished = result.image.buffer;

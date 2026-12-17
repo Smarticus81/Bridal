@@ -342,6 +342,11 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
       };
       await shop(slot);
       await shop(slot, 409);
+      await shop({ ...slot, fittingRoom: 2 });
+      await shop({ ...slot, fittingRoom: 2 }, 409);
+      await shop({ ...slot, fittingRoom: 33 }, 400);
+      assert.equal((await command({ action: "open" })).slots.length, 2);
+      assert.equal((await shop({ action: "overview" })).slots.length, 4);
       const booking = {
         action: "book",
         slot: (await command({ action: "open" })).slots[0].id,
@@ -379,6 +384,12 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
       const sales = await shop({ action: "overview" });
       assert.equal(sales.leads.filter((l: { stage: string }) => l.stage === "won").length, 1);
       assert.equal(sales.leads[0].amount, 177700);
+      assert.equal(sales.totals[0].sold, 177700);
+      assert.equal(sales.revenue[0].amount, 177700);
+      assert.equal((await shop({ action: "overview", search: "no-such-gown" })).leads.length, 0);
+      const emptyPage = await shop({ action: "overview", page: 9 });
+      assert.equal(emptyPage.leads.length, 0);
+      assert.equal(emptyPage.totals[0].sold, 177700);
       const sub = (
         await mem.query<{ unsubscribe_key: string }>("select unsubscribe_key from retail_rooms where id=$1", [
           roomId,
@@ -637,6 +648,16 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
       const balance = (await request("/org", 200, owner.cookie)).data.organization;
       assert.equal(balance.packCredits, 11);
       assert.equal(balance.creditsBalance, 111);
+      await insert(1);
+      const hung = (await claimJob())!;
+      await runClaim(hung, () => new Promise(() => {}), 5);
+      assert.equal(await refundCreditsForSession(hung.session_id, "Late", hung.lease_id), false);
+      await assert.rejects(reserveOutput(hung, "/objects/uploads/late.jpg"), LostLease);
+      const { data: ops } = await request("/readyz?scope=operations", 503);
+      assert.equal(ops.checks.refunds, "ok");
+      assert.equal(ops.checks.renders, "degraded");
+      assert.equal(ops.checks.leases, "ok");
+      assert.equal(ops.checks.erasure, "ok");
       assert.equal((await mem.query("select from storage_cleanup")).rows.length, 0);
       assert.equal((await mem.query("select from fitting_jobs where state='delivered'")).rows.length, 38);
     },

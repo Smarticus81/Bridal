@@ -326,7 +326,6 @@ export async function assertTryonLookQuality(params: {
       model: QUALITY_MODEL,
       renderer: params.generatedModel,
       rubric: report.rubric,
-      findings: report.reasons,
       scores: {
         likeness: report.brideLikenessScore, garment: report.garmentFidelityScore,
         proportions: report.bodyProportionScore, composition: report.compositionScore,

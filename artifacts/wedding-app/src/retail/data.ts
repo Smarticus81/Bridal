@@ -35,6 +35,8 @@ export type Look = {
   votes: number;
 };
 export type Slot = {
+  fittingRoom?: number;
+  gown?: string;
   id: number;
   shop: number;
   starts: string;
@@ -82,6 +84,7 @@ export type Gown = {
   saves: number;
 } & Details;
 export type Client = {
+  stage?: string | null;
   room: number;
   book: number;
   shop: number;
@@ -115,6 +118,9 @@ export type Book = {
   visitors: number;
 };
 export type Overview = {
+  moreLeads:boolean; moreClients:boolean;
+  totals: [{total:number;won:number;booked:number;active:number;sold:number}];
+  revenue: {product:number;amount:number}[];
   stores: Shop[];
   books: Book[];
   slots: Slot[];

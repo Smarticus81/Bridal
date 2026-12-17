@@ -12,6 +12,7 @@ export type Job = {
   attempts: number;
   lease_id: string;
   candidate_key: string | null;
+  wait_ms: number;
 };
 export type Render = {
   objectKey: string;
@@ -37,7 +38,8 @@ export async function claimJob() {
     update fitting_jobs j set state='running',started_at=now(),lease_id=${randomUUID()}::uuid,
       lease_until=now()+interval '90 seconds',attempts=attempts+1
     from eligible where j.session_id=eligible.session_id
-    returning j.session_id,j.org_id,j.dress_id,j.attempts,j.lease_id,j.candidate_key`);
+    returning j.session_id,j.org_id,j.dress_id,j.attempts,j.lease_id,j.candidate_key,
+    floor(extract(epoch from (now()-j.queued_at))*1000)::float8 as wait_ms`);
   return result.rows[0];
 }
 
@@ -87,7 +89,17 @@ export async function finishJob(job: Job, result: Render) {
   });
 }
 
-export async function runClaim(job: Job, render: (job: Job) => Promise<Render>) {
+export async function runClaim(job: Job, render: (job: Job) => Promise<Render>, deadlineMs = 900_000) {
+  const started = Date.now();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Expiry settles the claim. Any renderer still in flight loses its lease, so
+  // neither late publication nor a second debit is possible.
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new FittingRejected("This fitting timed out. Please try again.")),
+      deadlineMs,
+    );
+  });
   const id = job.session_id;
   const heartbeat = setInterval(() => {
     void db
@@ -99,12 +111,14 @@ export async function runClaim(job: Job, render: (job: Job) => Promise<Render>) 
   }, 25000);
   try {
     if (job.attempts > 3) throw new FittingRejected("The fitting was interrupted. Please try again.");
-    const result = await render(job);
+    const result = await Promise.race([render(job), deadline]);
     await finishJob(job, result);
     logger.info(
       {
         id,
         attempts: job.attempts,
+        waitMs: job.wait_ms,
+        renderMs: Date.now() - started,
         renders: result.attempts,
         model: result.model,
       },
@@ -133,6 +147,7 @@ export async function runClaim(job: Job, render: (job: Job) => Promise<Render>) 
       );
   } finally {
     clearInterval(heartbeat);
+    clearTimeout(timer);
   }
 }
 
@@ -171,7 +186,7 @@ export function startFittingWorker(render: (job: Job) => Promise<Render>) {
           .catch(() => logger.error("Fitting settlement failed. Lease recovery scheduled."))
           .finally(() => {
             running--;
-            void tick();
+            if (!draining) void tick();
           });
       }
     } catch {

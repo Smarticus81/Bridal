@@ -161,12 +161,13 @@ function Calendar({ s, d }: { s: Shop; d: Overview }) {
             starts: new Date(String(f.get("starts"))).toISOString(),
             minutes: Number(f.get("minutes")),
             count: Number(f.get("count")),
+            fittingRoom: Number(f.get("fittingRoom")),
           });
         }}
       >
         <h2>Open fitting times</h2>
         <p>
-          One bride per time at this location. Times entered in{" "}
+          Use a separate room for each simultaneous fitting. Times entered in{" "}
           {Intl.DateTimeFormat().resolvedOptions().timeZone} and shown in each visitor’s time zone.
         </p>
         <div className="gr-grid">
@@ -177,6 +178,10 @@ function Calendar({ s, d }: { s: Shop; d: Overview }) {
           <label>
             Minutes per fitting
             <input type="number" name="minutes" min="15" max="240" required defaultValue="60" />
+          </label>
+          <label>
+            Fitting room
+            <input name="fittingRoom" type="number" min="1" max="32" defaultValue="1" required />
           </label>
           <label>
             Consecutive fittings
@@ -195,7 +200,7 @@ function Calendar({ s, d }: { s: Shop; d: Overview }) {
           <div>
             <b>{time(i.starts)}</b>
             <small>
-              {i.minutes} min · {i.email || "Available"} {d.leads.find((l) => l.id === i.lead)?.gown}
+              Room {i.fittingRoom} · {i.minutes} min · {i.email || "Available"} {i.gown}
             </small>
           </div>
           <button
