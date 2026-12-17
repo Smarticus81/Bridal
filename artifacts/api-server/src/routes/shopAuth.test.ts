@@ -553,7 +553,18 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
       "create",
       async (params: Stripe.Checkout.SessionCreateParams) => {
         checkouts.push(params);
-        return { url: "https://checkout.stripe.com/fixture" };
+        return {
+          url: "https://checkout.stripe.com/fixture",
+          customer: params.customer,
+          mode: params.mode,
+          currency: "usd",
+          amount_total:
+            params.metadata?.bridalProduct === "starter"
+              ? 14900
+              : params.metadata?.bridalProduct === "growth"
+                ? 39900
+                : 4900,
+        };
       },
     );
     ctx.mock.method(

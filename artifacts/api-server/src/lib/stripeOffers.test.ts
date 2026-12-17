@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type Stripe from "stripe";
 import { prepareCheckout } from "./checkoutGuard.js";
-import { matchesOffer, matchesPortal, offerMonitor } from "./stripeOffers.js";
+import {
+  matchesCheckout,
+  approvedLiveOffers,
+  matchesOffer,
+  matchesPortal,
+  offerMonitor,
+} from "./stripeOffers.js";
 import { offerCents, bridalMetadata } from "./bridalBilling.js";
 const ids = { starter: "start", growth: "grow", credit_pack: "pack" };
 const price = (product: keyof typeof ids) =>
@@ -85,6 +91,9 @@ test("cross-tab checkout, plan switching and delayed invoice notifications canno
   assert.deepEqual(first, await run("growth"));
   const session = {
     id: "cs_1",
+    customer: "cus",
+    currency: "usd",
+    amount_total: 14900,
     url: "checkout",
     mode: "subscription",
     status: "open",
@@ -112,6 +121,9 @@ test("a new pack after payment has a different key and a checkout retry resumes 
   const pack = {
     mode: "payment",
     id: "cs2",
+    customer: "cus",
+    currency: "usd",
+    amount_total: 4900,
     status: "open",
     url: "pay",
     metadata: {
@@ -123,4 +135,78 @@ test("a new pack after payment has a different key and a checkout retry resumes 
   assert.deepEqual(await run(), { kind: "resume", url: "pay" });
   pack.status = "complete";
   assert.notDeepEqual(first, await run());
+});
+
+test("limited keys require pinned offers and working Checkout. Wrong IDs and authentication failures stay blocked", async () => {
+  let statusCode = 403;
+  const denied = async () => {
+    throw { statusCode };
+  };
+  let requests = 0;
+  const api = {
+    prices: { retrieve: denied },
+    billingPortal: { configurations: { retrieve: denied } },
+    checkout: {
+      sessions: {
+        list: async () => {
+          requests++;
+          return { data: [] };
+        },
+      },
+    },
+  } as unknown as Stripe;
+  const offers = approvedLiveOffers;
+  const ready = (prices: typeof ids = offers, portal: string = offers.portal) =>
+    offerMonitor(api, prices, portal, true).ready();
+  assert.equal(await ready(), true);
+  assert.equal(requests, 1);
+  assert.equal(await ready({ ...offers, credit_pack: "wrong" }), false);
+  assert.equal(await ready(offers, "wrong"), false);
+  statusCode = 401;
+  assert.equal(await ready(), false);
+  statusCode = 403;
+  const none = { ...api, checkout: { sessions: { list: denied } } } as unknown as Stripe;
+  assert.equal(await offerMonitor(none, offers, offers.portal, true).ready(), false);
+});
+
+test("a restricted key cannot start a second plan while an invoice is pending", async () => {
+  const api = {
+    checkout: {
+      sessions: {
+        list: async () => ({
+          data: [
+            {
+              mode: "subscription",
+              status: "complete",
+              subscription: "sub_paid",
+              metadata: bridalMetadata(1, "starter"),
+            },
+          ],
+        }),
+      },
+    },
+    subscriptions: {
+      list: async () => {
+        throw { statusCode: 403 };
+      },
+    },
+  } as unknown as Stripe;
+  const next = (receipt: string) =>
+    prepareCheckout(api, "cus", 1, "starter", ids.starter, async (id) => id === receipt);
+  assert.equal((await next("sub_other")).kind, "subscribed");
+  assert.equal((await next("sub_paid")).kind, "create");
+});
+test("reject a hosted page for the wrong amount, mode, currency or customer before sharing its URL", () => {
+  const checkout = { customer: "cus", mode: "payment", amount_total: 4900, currency: "usd" };
+  for (const diff of [
+    { customer: "other" },
+    { mode: "subscription" },
+    { amount_total: 5000 },
+    { currency: "aud" },
+  ]) {
+    assert.equal(
+      matchesCheckout({ ...checkout, ...diff } as Stripe.Checkout.Session, "credit_pack", "cus"),
+      false,
+    );
+  }
 });
