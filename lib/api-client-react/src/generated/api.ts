@@ -29,10 +29,12 @@ import type {
   CreateSessionBody,
   CreateVenueBody,
   DeleteSessionResponse,
+  DeleteShopAccountBody,
   DressMediaResponse,
   DressResponse,
   ErrorEnvelope,
   ForgetLookResponse,
+  GenerateTryonLook202,
   GenerateTryonLookBody,
   GetShopSession200,
   GetStorageObjectParams,
@@ -1193,6 +1195,92 @@ export const useVerifyShopLink = <
   TContext
 > => {
   return useMutation(getVerifyShopLinkMutationOptions(options));
+};
+
+/**
+ * @summary Permanently close the signed-in owner's shop after reauthentication
+ */
+export const getDeleteShopAccountUrl = () => {
+  return `/api/shop/delete`;
+};
+
+export const deleteShopAccount = async (
+  deleteShopAccountBody: DeleteShopAccountBody,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteShopAccountUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(deleteShopAccountBody),
+  });
+};
+
+export const getDeleteShopAccountMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteShopAccount>>,
+    TError,
+    { data: BodyType<DeleteShopAccountBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteShopAccount>>,
+  TError,
+  { data: BodyType<DeleteShopAccountBody> },
+  TContext
+> => {
+  const mutationKey = ["deleteShopAccount"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteShopAccount>>,
+    { data: BodyType<DeleteShopAccountBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return deleteShopAccount(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteShopAccountMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteShopAccount>>
+>;
+export type DeleteShopAccountMutationBody = BodyType<DeleteShopAccountBody>;
+export type DeleteShopAccountMutationError = ErrorType<ErrorEnvelope>;
+
+/**
+ * @summary Permanently close the signed-in owner's shop after reauthentication
+ */
+export const useDeleteShopAccount = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteShopAccount>>,
+    TError,
+    { data: BodyType<DeleteShopAccountBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteShopAccount>>,
+  TError,
+  { data: BodyType<DeleteShopAccountBody> },
+  TContext
+> => {
+  return useMutation(getDeleteShopAccountMutationOptions(options));
 };
 
 /**
@@ -3853,8 +3941,8 @@ export const generateTryonLook = async (
   lookbookToken: string,
   generateTryonLookBody: GenerateTryonLookBody,
   options?: RequestInit,
-): Promise<TryonLookResponse> => {
-  return customFetch<TryonLookResponse>(
+): Promise<TryonLookResponse | GenerateTryonLook202> => {
+  return customFetch<TryonLookResponse | GenerateTryonLook202>(
     getGenerateTryonLookUrl(lookbookToken),
     {
       ...options,

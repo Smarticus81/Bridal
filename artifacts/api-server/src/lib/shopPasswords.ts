@@ -67,7 +67,10 @@ export async function createAccount(name: string, email: string, password: strin
       INSERT INTO owner_credentials (organization_id, owner_email, password_hash, recovery_hash)
       VALUES (${org.id}, ${email}, ${hash}, ${recoveryHash(recoveryKey)}) RETURNING id`);
     await firstLocation(tx, org, email, false);
-    return { session: await issueSession(tx, credential.id, email), recoveryKey };
+    return {
+      session: await issueSession(tx, credential.id, email),
+      recoveryKey,
+    };
   });
 }
 
@@ -101,5 +104,54 @@ export async function resetAccount(email: string, password: string, oldKey: stri
     if (!account) return null;
     await tx.execute(sql`UPDATE owner_sessions SET revoked = true WHERE credential_id = ${account.id}`);
     return { session: await issueSession(tx, account.id, email), recoveryKey };
+  });
+}
+
+// Closing the shop is owner-only. Recheck the password hash and session under
+// lock so a concurrent reset, logout or cancellation cannot authorize a delete.
+export async function closeShop(org: number, session: string, password: string) {
+  const [credential] = (
+    await db.execute<{
+      password_hash: string;
+    }>(sql`select password_hash from owner_credentials
+    where organization_id=${org}`)
+  ).rows;
+  if (!credential) return "denied";
+  const [version, salt, expected] = credential.password_hash.split("$");
+  if (version !== format || !timingSafeEqual(await derive(password, salt), Buffer.from(expected, "hex")))
+    return "denied";
+  return db.transaction(async (tx) => {
+    const [shop] = (
+      await tx.execute<{
+        stripe_subscription_id: string | null;
+        owner_email: string;
+      }>(sql`
+      select o.stripe_subscription_id,c.owner_email from organizations o
+      join owner_credentials c on c.organization_id=o.id join owner_sessions s on s.credential_id=c.id
+      where o.id=${org} and s.session_hash=${session} and not s.revoked and s.expires_at>now()
+       and c.password_hash=${credential.password_hash} for update of o,c,s`)
+    ).rows;
+    if (!shop) return "denied";
+    if (shop.stripe_subscription_id) return "billing";
+    // Keep the financial ledger, unlinking it from the business and individuals.
+    // The private cleanup queue outlives the catalog and retries storage outages.
+    await tx.execute(sql`insert into storage_cleanup(object_key)
+      select distinct object_key from (
+       select m.object_key from dress_media m join dresses d on d.id=m.dress_id where d.organization_id=${org}
+       union select m.object_key from venue_media m join venues v on v.id=m.venue_id where v.organization_id=${org}
+       union select m.object_key from couple_media m join couple_sessions s on s.id=m.session_id join venues v on v.id=s.venue_id where v.organization_id=${org}
+       union select m.object_key from generated_assets m join couple_sessions s on s.id=m.session_id join venues v on v.id=s.venue_id where v.organization_id=${org}
+       union select m.object_key from upload_intents m join venues v on v.id=m.venue_id where v.organization_id=${org}
+      ) files where object_key like '/objects/uploads/%' on conflict do nothing`);
+    await tx.execute(
+      sql`update credit_transactions set venue_id=null,organization_id=null,session_id=null where organization_id=${org}`,
+    );
+    await tx.execute(sql`delete from owner_login_tokens where owner_email=${shop.owner_email}`);
+    await tx.execute(sql`delete from leads where organization_id=${org}`);
+    await tx.execute(sql`delete from lookbooks where organization_id=${org}`);
+    await tx.execute(sql`delete from dresses where organization_id=${org}`);
+    await tx.execute(sql`delete from venues where organization_id=${org}`);
+    await tx.execute(sql`delete from organizations where id=${org}`);
+    return "closed";
   });
 }

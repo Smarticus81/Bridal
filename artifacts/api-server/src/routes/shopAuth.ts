@@ -4,6 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import { db, ownerLoginTokensTable, ownerSessionsTable } from "@workspace/db";
 import {
   createAccount,
+  closeShop,
   resetAccount,
   signInAccount,
   PasswordServiceBusy,
@@ -12,6 +13,7 @@ import {
   SendShopLinkBody,
   VerifyShopLinkBody,
   RegisterShopBody,
+  DeleteShopAccountBody,
   SignInShopBody,
   RecoverShopBody,
 } from "@workspace/api-zod";
@@ -38,14 +40,14 @@ const cookieOptions = () => ({
   path: "/",
 });
 
-router.use((req, res, next) => {
+router.use(async (req, res, next) => {
   res.set("Cache-Control", "private, no-store");
   if (!shopAuthEnabled()) return res.status(503).json({ error: "Shop sign-in is unavailable." });
   if (!requireOwnerMutationOrigin(req, res)) return;
   if (
     req.method === "POST" &&
     req.path !== "/logout" &&
-    !rateLimit("shop-auth:" + clientKey(req), 45, 15 * 60_000)
+    !(await rateLimit("shop-auth:" + clientKey(req), 45, 15 * 60_000))
   ) {
     return res.status(429).json({ error: "Please try again later." });
   }
@@ -63,24 +65,21 @@ router.post(["/register", "/login", "/recover"], async (req, res) => {
   const { password } = parsed.data;
   const email = parsed.data.email.toLowerCase();
   const shopName =
-    "shopName" in parsed.data && typeof parsed.data.shopName === "string"
-      ? parsed.data.shopName.trim()
-      : "";
+    "shopName" in parsed.data && typeof parsed.data.shopName === "string" ? parsed.data.shopName.trim() : "";
   if (
     (registration && !shopName) ||
     ((registration || recovery) &&
-      (Array.from(password.normalize("NFC").trim()).length < 15 ||
-        password.trim().toLowerCase() === email))
+      (Array.from(password.normalize("NFC").trim()).length < 15 || password.trim().toLowerCase() === email))
   ) {
-    return res
-      .status(400)
-      .json({ error: "Use a password of at least 15 characters that differs from your email." });
+    return res.status(400).json({
+      error: "Use a password of at least 15 characters that differs from your email.",
+    });
   }
   const address = clientKey(req);
   if (
-    !rateLimit("shop-password:" + address, 20, 15 * 60_000) ||
-    (registration && !rateLimit("shop-create:" + address, 4, 60 * 60_000)) ||
-    !rateLimit("shop-attempt:" + action + ":" + digest("limit", email), 10, 15 * 60_000)
+    !(await rateLimit("shop-password:" + address, 20, 15 * 60_000)) ||
+    (registration && !(await rateLimit("shop-create:" + address, 4, 60 * 60_000))) ||
+    !(await rateLimit("shop-attempt:" + action + ":" + digest("limit", email), 10, 15 * 60_000))
   ) {
     return res.status(429).json({ error: "Too many attempts. Try again later." });
   }
@@ -126,8 +125,8 @@ router.post("/link", async (req, res) => {
   }
   const email = input.data.email.toLowerCase();
   if (
-    !rateLimit("shop-mail:" + clientKey(req), 15, 60 * 60_000) ||
-    !rateLimit("shop-to:" + digest("limit", email), 5, 15 * 60_000)
+    !(await rateLimit("shop-mail:" + clientKey(req), 15, 60 * 60_000)) ||
+    !(await rateLimit("shop-to:" + digest("limit", email), 5, 15 * 60_000))
   ) {
     return res.status(429).json({ error: "Please try again later." });
   }
@@ -162,7 +161,10 @@ router.post("/verify", async (req, res) => {
   if (result.status === 410)
     return res.status(410).json({ error: "This link has expired or was already used." });
   res.clearCookie(shopCookie() + "-intent", cookieOptions());
-  res.cookie(shopCookie(), result.session, { ...cookieOptions(), maxAge: sessionLifetime });
+  res.cookie(shopCookie(), result.session, {
+    ...cookieOptions(),
+    maxAge: sessionLifetime,
+  });
   return res.json({ email: result.email, shopName: result.shopName });
 });
 
@@ -170,6 +172,25 @@ router.get("/session", async (req, res) => {
   const session = await shopSession(req);
   if (!session) return res.status(401).json({ error: "Sign in required." });
   return res.json({ email: session.email, shopName: session.org.name });
+});
+
+router.post("/delete", async (req, res) => {
+  const owner = await shopSession(req);
+  const hash = sessionHash(req);
+  if (!hash || !owner || process.env.SHOP_AUTH_PROVIDER !== "password")
+    return res.status(401).json({ error: "Sign in as the owner." });
+  if (!(await rateLimit("close:" + owner.org.id, 5, 900000)))
+    return res.status(429).json({ error: "Try again in 15 minutes." });
+  const body = DeleteShopAccountBody.safeParse(req.body);
+  if (!body.success) return res.status(400).json({ error: "Confirm deletion." });
+  const result = await closeShop(owner.org.id, hash, body.data.password);
+  if (result === "billing")
+    return res.status(409).json({
+      error: "Cancel your subscription in Manage billing and wait for the paid period to end.",
+    });
+  if (result !== "closed") return res.status(403).json({ error: "Check your password." });
+  res.clearCookie(shopCookie(), cookieOptions());
+  return res.status(204).end();
 });
 
 router.post("/logout", async (req, res) => {

@@ -51,6 +51,14 @@ router.get("/readyz", async (_req, res) => {
   try {
     if (!process.env.DATABASE_URL) throw new Error("Database is not configured");
     await db.execute(sql`select 1`);
+    if(process.env.DATABASE_SCHEMA==="aislework"){
+      const snapshot = await db.execute(sql`select 1 from worker_health
+        where seen_at>now()-interval '60 seconds'
+        and not exists(select 1 from fitting_jobs where state='queued' and due_at<now()-interval '10 minutes')
+        and exists(select 1 from information_schema.columns where table_schema='aislework'
+          and table_name='organizations' and column_name='pack_credits') limit 1`);
+      checks.fittings=snapshot.rows.length ? "ok":"degraded";
+    }
     const missingSchema = await missingRequiredDatabaseSchema();
     checks.database = missingSchema.length === 0 ? "ok" : "degraded";
   } catch {

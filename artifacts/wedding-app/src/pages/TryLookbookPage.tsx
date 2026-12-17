@@ -270,7 +270,9 @@ function TryOnPanel({
       setStep("done");
     }
   }, [job.data, jobToken]);
-  const forget = useForgetTryonLook({ request: { headers: { "X-Glimpse-Room": closet.owner } } });
+  const forget = useForgetTryonLook({
+    request: { headers: { "X-Glimpse-Room": closet.owner } },
+  });
   const [forgotten, setForgotten] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
 
@@ -290,7 +292,10 @@ function TryOnPanel({
     if (!jobToken || lead.isPending) return;
     try {
       await forget.mutateAsync({ shareToken: jobToken });
-      queryClient.removeQueries({ queryKey: getGetSessionByTokenQueryKey(jobToken), exact: true });
+      queryClient.removeQueries({
+        queryKey: getGetSessionByTokenQueryKey(jobToken),
+        exact: true,
+      });
       setJobToken("");
       setResult(null);
       setDraft({ file: null, email: "" });
@@ -328,7 +333,9 @@ function TryOnPanel({
       void closet.query.refetch();
       remember(accepted.shareToken);
       setJobToken(accepted.shareToken);
-      void queryClient.invalidateQueries({ queryKey: getGetLookbookByTokenQueryKey(token) });
+      void queryClient.invalidateQueries({
+        queryKey: getGetLookbookByTokenQueryKey(token),
+      });
     } catch (err) {
       const message =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
@@ -376,7 +383,42 @@ function TryOnPanel({
           </button>
         </div>
 
-        {(step === "form" || step === "generating") && (
+        {step === "generating" && (
+          <section className="py-8 text-center" role="status" aria-live="polite">
+            <div className="relative mx-auto mb-6 grid h-24 w-24 place-items-center" aria-hidden="true">
+              <div className="absolute inset-1 rounded-full border border-amber-700/25 border-t-amber-700 motion-safe:animate-spin [animation-duration:4s]" />
+              <div className="absolute inset-4 rounded-full border border-amber-700/20 border-b-amber-700 motion-safe:animate-spin [animation-direction:reverse] [animation-duration:3s]" />
+              <span className="font-display text-3xl">G</span>
+            </div>
+            <h3 className="font-display text-3xl">
+              {jobToken
+                ? "Your fitting is underway"
+                : isUploading
+                  ? "Uploading your photo"
+                  : "Checking your photo"}
+            </h3>
+            <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">
+              {jobToken
+                ? "Feel free to explore more gowns. Your preview will appear in this dressing room."
+                : "Keep this window open until your photo is saved."}
+            </p>
+            {jobToken && (
+              <div className="mt-7 grid justify-items-center gap-4">
+                <button
+                  className="w-full bg-primary px-5 py-3 text-primary-foreground"
+                  type="button"
+                  onClick={onClose}
+                >
+                  Keep browsing
+                </button>
+                <a className="text-sm underline underline-offset-4" href={`/look/${jobToken}`}>
+                  View fitting status
+                </a>
+              </div>
+            )}
+          </section>
+        )}
+        {step === "form" && (
           <form onSubmit={submit} className="space-y-5">
             <div>
               <label htmlFor="bride-photo" className="mb-2 block text-sm text-muted-foreground">
@@ -393,7 +435,7 @@ function TryOnPanel({
                   className="sr-only"
                   aria-label="Your full-length photo"
                   accept="image/jpeg,image/png,image/webp"
-                  disabled={step === "generating"}
+
                   onChange={(e) => {
                     const photo = e.target.files?.[0];
                     if (photo) setDraft((prev) => ({ ...prev, file: photo }));
@@ -415,7 +457,7 @@ function TryOnPanel({
                 type="email"
                 required
                 value={email}
-                disabled={step === "generating"}
+
                 onChange={(e) => {
                   const value = e.target.value;
                   setDraft((prev) => ({ ...prev, email: value }));
@@ -429,37 +471,26 @@ function TryOnPanel({
               <input
                 type="checkbox"
                 checked={consent}
-                disabled={step === "generating"}
+
                 onChange={(e) => setConsent(e.target.checked)}
                 className="mt-1"
               />
-              <span>
-                I consent to my photo being used to generate this try-on visualization. I understand it is a
-                visualization only.
-              </span>
+              <span>I’m 18 or older and agree to AI processing of my photo for this preview.</span>
             </label>
 
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Your photo and preview expire after 90 days. Delete them sooner in your dressing room.{" "}
+              <a className="underline" href="/privacy" target="_blank" rel="noopener noreferrer">
+                Photo privacy
+              </a>
+            </p>
             <button
               type="submit"
-              disabled={!formReady || step === "generating"}
+              disabled={!formReady}
               className="w-full rounded-none bg-primary py-3 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {step === "generating"
-                ? isUploading
-                  ? "Uploading your photo…"
-                  : "Creating your look…"
-                : "See it on you"}
+              See it on you
             </button>
-
-            {jobToken && (
-              <p role="status" className="text-sm text-muted-foreground">
-                Your fitting is in progress.{" "}
-                <a className="underline" href={`/look/${jobToken}`}>
-                  Open its private status page
-                </a>{" "}
-                to come back later.
-              </p>
-            )}
             <p className="text-center text-xs text-muted-foreground">{VISUALIZATION_DISCLAIMER}</p>
           </form>
         )}
@@ -493,7 +524,11 @@ function TryOnPanel({
                 className="pointer-events-none absolute inset-0 bg-card"
                 initial={{ y: 0 }}
                 animate={{ y: "-100%" }}
-                transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
+                transition={{
+                  duration: 1.1,
+                  ease: [0.16, 1, 0.3, 1],
+                  delay: 0.15,
+                }}
               />
             </div>
             <p className="text-xs text-muted-foreground">{result.disclaimer}</p>
@@ -551,7 +586,13 @@ function TryOnPanel({
                 type="button"
                 disabled={lead.isPending || lead.isSuccess || forget.isPending}
                 onClick={() =>
-                  lead.mutate({ data: { lookbookToken: token, email: email.trim(), shareToken: jobToken } })
+                  lead.mutate({
+                    data: {
+                      lookbookToken: token,
+                      email: email.trim(),
+                      shareToken: jobToken,
+                    },
+                  })
                 }
                 className="mt-2 w-full rounded-sm bg-primary py-3 text-sm font-medium text-primary-foreground disabled:opacity-80"
               >

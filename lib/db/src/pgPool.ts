@@ -2,6 +2,17 @@ import pg from "pg";
 
 const { Pool } = pg;
 
+// pg evicts a disconnected idle client itself. Without an error listener
+// Node throws, terminating requests that use perfectly healthy connections.
+function resilientPool(config: pg.PoolConfig): pg.Pool {
+  const pool = new Pool({ idleTimeoutMillis: 15_000, keepAlive: true, ...config });
+  pool.on("error", () => {
+    // Never serialize a pg client, credentials, connection details or CA.
+    console.error("Database idle connection lost. The pool will replace it on demand.");
+  });
+  return pool;
+}
+
 function normalizeDatabaseUrl(raw: string): { url: string; needsSsl: boolean } {
   let url = raw.trim();
   if (url.includes("db.") && url.includes(".supabase.co:5432")) {
@@ -36,7 +47,7 @@ export function createDatabasePool(): pg.Pool {
   const connectionString = process.env.DATABASE_URL;
   // pg creates connections on demand. Setup mode serves the public site and
   // health endpoints without running queries or starting database workers.
-  if (!connectionString) return new Pool({ allowExitOnIdle: true });
+  if (!connectionString) return resilientPool({ allowExitOnIdle: true });
 
   const { url, needsSsl } = normalizeDatabaseUrl(connectionString);
 
@@ -51,7 +62,7 @@ export function createDatabasePool(): pg.Pool {
         ca: process.env.DATABASE_CA_CERT?.replace(/\\n/g, "\n"),
       },
       connectionTimeoutMillis: 10000,
-      max: 10,
+      max: process.env.GLIMPSE_WORKER === "1" ? 1 : 4,
       async onConnect(client: pg.Client) {
         await client.query("SET search_path TO aislework");
         const result = await client.query(`
@@ -65,11 +76,11 @@ export function createDatabasePool(): pg.Pool {
         if (!result.rows[0]?.isolated) throw new Error("Private shop database is unavailable");
       },
     };
-    return new Pool(config);
+    return resilientPool(config);
   }
-  return new Pool({
+  return resilientPool({
     connectionString: url,
     ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
-    max: 10,
+    max: process.env.GLIMPSE_WORKER === "1" ? 1 : 4,
   });
 }

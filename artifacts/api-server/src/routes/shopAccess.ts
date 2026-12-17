@@ -7,7 +7,7 @@ import { getSupabaseAdmin } from "../lib/objectStorage.js";
 const router: IRouter = Router();
 
 router.post("/shop-access", async (req, res): Promise<void> => {
-  if (!rateLimit(`shop-access:${clientKey(req)}`, 15, 60 * 60 * 1000)) {
+  if (!await rateLimit(`shop-access:${clientKey(req)}`, 15, 60 * 60 * 1000)) {
     res.status(429).json({ error: "Too many requests. Try again later." });
     return;
   }

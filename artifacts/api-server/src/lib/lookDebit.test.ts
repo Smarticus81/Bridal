@@ -26,23 +26,23 @@ test("insufficient org credits is refused", () => {
   assert.deepEqual(d, { ok: false, reason: "insufficient_org_credits" });
 });
 
-test("completed bridal uploads do not exhaust the address while unused URLs remain bounded", () => {
+test("completed bridal uploads do not exhaust the address while unused URLs remain bounded", async () => {
   const ip = "try-on-test";
   for (let i = 0; i < 240; i++) {
-    const register = reserveUploadSlot(ip);
+    const register = await reserveUploadSlot(ip);
     assert.ok(register);
-    register(String(i));
-    releaseSubmittedPhoto(ip, String(i));
+    await register(String(i));
+    await releaseSubmittedPhoto(ip, String(i));
   }
-  for (let i = 0; i < 120; i++) reserveUploadSlot(ip)!(String(i));
-  assert.equal(reserveUploadSlot(ip), undefined);
-  releaseSubmittedPhoto("different-address", "0");
-  releaseSubmittedPhoto(ip, "not-issued");
-  assert.equal(reserveUploadSlot(ip), undefined);
-  releaseSubmittedPhoto(ip, "0");
-  releaseSubmittedPhoto(ip, "0");
-  assert.ok(reserveUploadSlot(ip));
-  assert.equal(reserveUploadSlot(ip), undefined);
+  for (let i = 0; i < 120; i++) await (await reserveUploadSlot(ip))!(String(i));
+  assert.equal(await reserveUploadSlot(ip), undefined);
+  await releaseSubmittedPhoto("different-address", "0");
+  await releaseSubmittedPhoto(ip, "not-issued");
+  assert.equal(await reserveUploadSlot(ip), undefined);
+  await releaseSubmittedPhoto(ip, "0");
+  await releaseSubmittedPhoto(ip, "0");
+  assert.ok(await reserveUploadSlot(ip));
+  assert.equal(await reserveUploadSlot(ip), undefined);
 });
 
 test("an opted-in subscription carries excess usage without blocking brides", () => {

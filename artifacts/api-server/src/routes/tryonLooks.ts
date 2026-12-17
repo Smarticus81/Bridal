@@ -10,7 +10,6 @@ import {
   coupleSessionsTable,
   coupleMediaTable,
   uploadIntentsTable,
-  generatedAssetsTable,
   creditTransactionsTable,
   organizationsTable,
 } from "@workspace/db";
@@ -22,12 +21,9 @@ import { logger } from "../lib/logger.js";
 import { isWellFormedLookbookToken } from "../lib/lookbookToken.js";
 import { lookbookUsability, retentionExpiryFor } from "../lib/lookbookPolicy.js";
 import { decideLookDebit } from "../lib/lookDebit.js";
-import { orderDressMediaForGeneration, type DressMediaCoverage } from "../lib/dressCoverage.js";
-import { runTryonLook, type DressReference } from "../lib/runTryonLook.js";
-import { TryonQualityError, VISUALIZATION_DISCLAIMER } from "../lib/tryonQuality.js";
-import { ObjectStorageService, mimeTypeFromObjectPath } from "../lib/objectStorage.js";
-import { refundCreditsForSession } from "../lib/credits.js";
-import { reviewBridePhoto } from "../lib/bridePhotoReview.js";
+import { orderDressMediaForGeneration } from "../lib/dressCoverage.js";
+import { VISUALIZATION_DISCLAIMER } from "../lib/tryonQuality.js";
+import { ObjectStorageService } from "../lib/objectStorage.js";
 import { assertReferenceImageQuality } from "../lib/referenceImageQuality.js";
 import { runRetentionPurge } from "../lib/retentionPurgeExecutor.js";
 import {
@@ -40,12 +36,6 @@ import type { SessionRetentionRecord } from "../lib/retentionPurge.js";
 const router: IRouter = Router();
 const storage = new ObjectStorageService();
 
-function extensionForMime(contentType: string): string {
-  if (contentType.includes("png")) return ".png";
-  if (contentType.includes("webp")) return ".webp";
-  return ".jpg";
-}
-
 async function fetchBuffer(objectKey: string): Promise<Buffer | null> {
   try {
     const file = await storage.getObjectEntityFile(objectKey);
@@ -57,40 +47,9 @@ async function fetchBuffer(objectKey: string): Promise<Buffer | null> {
   }
 }
 
-async function uploadBuffer(buffer: Buffer, contentType: string): Promise<string> {
-  const uploadURL = await storage.getObjectEntityUploadURL(extensionForMime(contentType));
-  const objectKey = storage.normalizeObjectEntityPath(uploadURL);
-  const res = await fetch(uploadURL, {
-    method: "PUT",
-    headers: { "Content-Type": contentType, "Content-Length": String(buffer.length) },
-    body: buffer,
-  });
-  if (!res.ok) throw new Error(`Storage upload failed (${res.status})`);
-  return objectKey;
-}
-
 class LookConflict extends Error {}
 
-// Bound concurrent image buffers and provider spend on this single-replica service.
-let activeLooks = 0;
-const MAX_CONCURRENT_LOOKS = 2;
-
-// Both entry points share validation, debit, render and settlement.
-router.post(["/try/:lookbookToken/looks", "/try/:lookbookToken/jobs"], async (req, res): Promise<void> => {
-  if (activeLooks >= MAX_CONCURRENT_LOOKS) {
-    res
-      .set("Retry-After", "15")
-      .status(429)
-      .json({ error: "The fitting studio is busy. Please try again in a moment." });
-    return;
-  }
-  activeLooks++;
-  try {
-    await createLook(req, res);
-  } finally {
-    activeLooks--;
-  }
-});
+router.post(["/try/:lookbookToken/looks", "/try/:lookbookToken/jobs"], createLook);
 
 async function createLook(req: Request, res: Response): Promise<void> {
   const token = req.params.lookbookToken;
@@ -141,7 +100,9 @@ async function createLook(req: Request, res: Response): Promise<void> {
 
   // Bride photo: download, validate quality, fingerprint for the consent record.
   if (!body.bridePhotoObjectKey.startsWith("/objects/uploads/")) {
-    res.status(400).json({ error: "Your photo upload is not valid. Please upload it again." });
+    res.status(400).json({
+      error: "Your photo upload is not valid. Please upload it again.",
+    });
     return;
   }
   const availableUpload = () =>
@@ -166,36 +127,26 @@ async function createLook(req: Request, res: Response): Promise<void> {
     res.status(400).json({ error: "We couldn't find your photo. Please upload it again." });
     return;
   }
-  let photoQuality;
+  // Reject unusable files before reserving a credit. The worker does the provider review.
   try {
-    photoQuality = await assertReferenceImageQuality({
+    await assertReferenceImageQuality({
       buffer: brideBuffer,
       label: "Your photo",
       minEdgePx: 256,
       profile: "couple",
     });
-  } catch (err) {
-    res
-      .status(400)
-      .json({ error: err instanceof Error ? err.message : "Please upload a clearer, full-length photo." });
-    return;
-  }
-  try {
-    const review = await reviewBridePhoto(brideBuffer, photoQuality);
-    if (!review.ok) {
-      res.status(422).json({ error: review.reason });
-      return;
-    }
   } catch {
-    res.status(503).json({ error: "Photo review is temporarily unavailable. Please try again later." });
+    res.status(400).json({ error: "Please choose a clearer full-length photo." });
     return;
   }
-  const brideMime = mimeTypeFromObjectPath(body.bridePhotoObjectKey);
   const fingerprint = createHash("sha256").update(brideBuffer).digest("hex");
 
   // Dress references: front required, then detail/fabric/back for garment fidelity.
   const media = await db
-    .select({ objectKey: dressMediaTable.objectKey, coverage: dressMediaTable.coverage })
+    .select({
+      objectKey: dressMediaTable.objectKey,
+      coverage: dressMediaTable.coverage,
+    })
     .from(dressMediaTable)
     .where(eq(dressMediaTable.dressId, dress.id))
     .orderBy(dressMediaTable.displayOrder, dressMediaTable.id);
@@ -204,22 +155,6 @@ async function createLook(req: Request, res: Response): Promise<void> {
     res.status(400).json({ error: "This dress isn't ready to try on yet." });
     return;
   }
-  const dressReferences: DressReference[] = [];
-  for (const m of ordered.slice(0, 6)) {
-    const buf = await fetchBuffer(m.objectKey);
-    if (buf) {
-      dressReferences.push({
-        buffer: buf,
-        mimeType: mimeTypeFromObjectPath(m.objectKey),
-        coverage: m.coverage as DressMediaCoverage,
-      });
-    }
-  }
-  if (!dressReferences.some((ref) => ref.coverage === "front")) {
-    res.status(400).json({ error: "This dress isn't ready to try on yet." });
-    return;
-  }
-
   // Reserve a shop credit, record usage, and consume this upload in one transaction.
   const shareToken = randomUUID().replace(/-/g, "") + randomUUID().replace(/-/g, "").slice(0, 8);
   const charge = await db
@@ -237,6 +172,7 @@ async function createLook(req: Request, res: Response): Promise<void> {
         .select({
           id: organizationsTable.id,
           creditsBalance: organizationsTable.creditsBalance,
+          packCredits: organizationsTable.packCredits,
           plan: organizationsTable.plan,
           paidThrough: organizationsTable.billingPeriodEnd,
         })
@@ -264,9 +200,13 @@ async function createLook(req: Request, res: Response): Promise<void> {
         .update(lookbooksTable)
         .set({ creditsUsed: decision.nextCreditsUsed })
         .where(eq(lookbooksTable.id, lb.id));
+      const packDebit = org.packCredits > 0 && org.creditsBalance <= org.packCredits;
       await tx
         .update(organizationsTable)
-        .set({ creditsBalance: decision.nextOrgBalance })
+        .set({
+          creditsBalance: decision.nextOrgBalance,
+          packCredits: org.packCredits - (packDebit ? 1 : 0),
+        })
         .where(eq(organizationsTable.id, org.id));
       const consumed = await tx
         .update(uploadIntentsTable)
@@ -304,9 +244,10 @@ async function createLook(req: Request, res: Response): Promise<void> {
         );
         await tx.execute(sql`update retail_rooms set updated_at=now() where id=${room.id}`);
       }
-      await tx
-        .insert(coupleMediaTable)
-        .values({ sessionId: session!.id, objectKey: body.bridePhotoObjectKey });
+      await tx.insert(coupleMediaTable).values({
+        sessionId: session!.id,
+        objectKey: body.bridePhotoObjectKey,
+      });
       await tx.insert(consentRecordsTable).values({
         sessionId: session!.id,
         lookbookId: lookbook.id,
@@ -325,6 +266,8 @@ async function createLook(req: Request, res: Response): Promise<void> {
         sessionId: session!.id,
       });
 
+      await tx.execute(sql`insert into fitting_jobs(session_id,org_id,dress_id,pack_debit)
+        values(${session!.id},${org.id},${dress.id},${packDebit})`);
       return { session: session!, organizationId: org.id };
     })
     .catch((err: unknown) => {
@@ -341,106 +284,53 @@ async function createLook(req: Request, res: Response): Promise<void> {
     return;
   }
   if ("failed" in charge) {
-    res
-      .status(402)
-      .json({
-        error:
-          "Your boutique needs to add credits before it can create another preview. Please contact your stylist.",
-      });
+    res.status(402).json({
+      error:
+        "Your boutique needs to add credits before it can create another preview. Please contact your stylist.",
+    });
     return;
   }
 
-  releaseSubmittedPhoto(clientKey(req), body.bridePhotoObjectKey);
+  await releaseSubmittedPhoto(clientKey(req), body.bridePhotoObjectKey).catch(() =>
+    logger.warn("Upload slot cleanup deferred"),
+  );
 
-  // Generate the look (garment-fidelity gate + adaptive retry). On any failure,
-  // refund the credit so a failed look never costs the shop.
-  const asynchronous = req.path.endsWith("/jobs");
-  if (asynchronous) res.status(202).json({ shareToken });
-  let storedKey: string | undefined;
-  try {
-    const look = await runTryonLook({
-      sessionId: charge.session.id,
-      dress: {
-        styleName: dress.styleName,
-        designer: dress.designer,
-        silhouette: dress.silhouette,
-        neckline: dress.neckline,
-        sleeve: dress.sleeve,
-        trainLength: dress.trainLength,
-        fabric: dress.fabric,
-        color: dress.color,
-      },
-      brideReferences: [{ buffer: brideBuffer, mimeType: brideMime }],
-      dressReferences,
-    });
-
-    if (look.consultantReview) throw new Error("Look did not meet the bridal publication thresholds");
-    const objectKey = await uploadBuffer(look.polished, look.mimeType);
-    storedKey = objectKey;
-    await db.transaction(async (tx) => {
-      const [claimed] = await tx
-        .update(coupleSessionsTable)
-        .set({ status: "ready", completedAt: new Date() })
-        .where(
-          and(eq(coupleSessionsTable.id, charge.session.id), eq(coupleSessionsTable.status, "processing")),
-        )
-        .returning({ id: coupleSessionsTable.id });
-      if (!claimed) throw new Error("Render was already settled");
-      await tx.insert(generatedAssetsTable).values({
-        sessionId: charge.session.id,
-        objectKey,
-        assetType: "image",
-        displayOrder: 1,
-        generationModel: look.model,
-        generationAttempts: look.attempts,
-        qualityReport: look.report as unknown as Record<string, unknown>,
-      });
-    });
-    if (body.roomKey)
-      await db
-        .execute(
-          sql`insert into retail_outbox(room_id,purpose,due_at) select r.id,'confirm',now() from retail_rooms r join retail_looks l on l.room_id=r.id where l.session_id=${charge.session.id} and r.email_consent is not null on conflict do nothing`,
-        )
-        .catch(() => logger.warn("Confirmation will retry when the room opens"));
-    storedKey = undefined;
-    if (asynchronous) return;
-    res.status(201).json({
-      objectKey,
-      shareToken,
-      disclaimer: VISUALIZATION_DISCLAIMER,
-      consultantReview: look.consultantReview,
-      brideLikenessScore: look.report.brideLikenessScore,
-      garmentFidelityScore: look.report.garmentFidelityScore,
-      bodyProportionScore: look.report.bodyProportionScore,
-    });
-  } catch (err) {
-    logger.error(
-      {
-        failure: err instanceof TryonQualityError ? "quality" : "processing",
-        sessionId: charge.session.id,
-      },
-      "try-on look generation failed",
-    );
-    if (storedKey)
-      await storage
-        .deleteObjectEntity(storedKey)
-        .catch(() => logger.error({ sessionId: charge.session.id }, "Could not remove unpublished image"));
-    try {
-      await refundCreditsForSession(
-        charge.session.id,
-        "This look did not pass review. Try another reference photo.",
-      );
-    } catch (refundError) {
-      logger.error({ err: refundError, sessionId: charge.session.id }, "Render refund needs recovery");
-      if (!asynchronous)
-        res
-          .status(503)
-          .json({ error: "The look could not be completed. Its credit is awaiting reconciliation." });
-      return;
+  // The browser returns immediately. Older clients can still wait for a result.
+  if (req.path.endsWith("/looks")) {
+    const deadline = Date.now() + 100_000;
+    while (Date.now() < deadline && !res.destroyed) {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      const [value] = (
+        await db.execute<{
+          status: string;
+          object_key: string | null;
+          quality_report: Record<string, number> | null;
+        }>(sql`
+        select s.status,a.object_key,a.quality_report from couple_sessions s
+        left join generated_assets a on a.session_id=s.id where s.id=${charge.session.id}`)
+      ).rows;
+      if (value?.status === "failed") {
+        res.status(502).json({
+          error: "This look could not be delivered. Your credit has been returned.",
+        });
+        return;
+      }
+      if (value?.status === "ready" && value.object_key) {
+        const report = value.quality_report;
+        res.status(201).json({
+          objectKey: value.object_key,
+          shareToken,
+          disclaimer: VISUALIZATION_DISCLAIMER,
+          consultantReview: false,
+          brideLikenessScore: report?.brideLikenessScore,
+          garmentFidelityScore: report?.garmentFidelityScore,
+          bodyProportionScore: report?.bodyProportionScore,
+        });
+        return;
+      }
     }
-    if (!asynchronous)
-      res.status(502).json({ error: "This look could not be delivered. Your credit has been returned." });
   }
+  if (!res.destroyed) res.status(202).json({ shareToken });
 }
 
 // POST /try/looks/:shareToken/forget — the bride's "delete everything about me"
@@ -449,7 +339,7 @@ async function createLook(req: Request, res: Response): Promise<void> {
 // retention executor so a session is only marked purged after every one of its
 // storage objects is confirmed deleted. Idempotent — safe to call repeatedly.
 router.post("/try/looks/:shareToken/forget", async (req, res): Promise<void> => {
-  if (!rateLimit(`forget:${clientKey(req)}`, 20, 60 * 60 * 1000)) {
+  if (!(await rateLimit(`forget:${clientKey(req)}`, 20, 60 * 60 * 1000))) {
     res.status(429).json({ error: "Too many requests. Please wait a bit." });
     return;
   }
@@ -476,14 +366,20 @@ router.post("/try/looks/:shareToken/forget", async (req, res): Promise<void> => 
     )
   ).rows;
   if (privateLook && privateLook.owner_hash !== hash(req.get("X-Glimpse-Room") || "")) {
-    res.status(403).json({ error: "Open your original dressing room to remove this look." });
+    res.status(403).json({
+      error: "Open your original dressing room to remove this look.",
+    });
     return;
   }
   const { sourceBySession, derivedBySession } = await gatherSessionObjectKeys([session.id]);
   const record: SessionRetentionRecord = {
     sessionId: session.id,
     // revokedAt set → collectPurgeTargets selects it regardless of the horizon.
-    consent: { revokedAt: new Date(), retentionExpiresAt: null, purgedAt: null },
+    consent: {
+      revokedAt: new Date(),
+      retentionExpiresAt: null,
+      purgedAt: null,
+    },
     sourceObjectKeys: sourceBySession.get(session.id) ?? [],
     derivedObjectKeys: derivedBySession.get(session.id) ?? [],
   };
@@ -497,13 +393,17 @@ router.post("/try/looks/:shareToken/forget", async (req, res): Promise<void> => 
     const hadImagery = record.sourceObjectKeys.length + record.derivedObjectKeys.length > 0;
     if (result.sessionsPurged === 0 && hadImagery) {
       // A storage delete failed — never claim deletion that did not happen.
-      res.status(502).json({ error: "We couldn't fully delete your try-on. Please try again." });
+      res.status(502).json({
+        error: "We couldn't fully delete your try-on. Please try again.",
+      });
       return;
     }
     res.status(200).json({ deleted: true });
   } catch (err) {
     logger.error({ err, sessionId: session.id }, "subject forget-me purge failed");
-    res.status(502).json({ error: "We couldn't delete your try-on right now. Please try again." });
+    res.status(502).json({
+      error: "We couldn't delete your try-on right now. Please try again.",
+    });
   }
 });
 

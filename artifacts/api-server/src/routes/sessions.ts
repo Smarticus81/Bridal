@@ -297,7 +297,7 @@ router.post("/venues/:slug/sessions", async (req, res): Promise<void> => {
   }
 
   // Per-IP creation rate limit: 10 sessions / hour
-  if (!rateLimit(`create:${clientKey(req)}`, 10, 60 * 60 * 1000)) {
+  if (!await rateLimit(`create:${clientKey(req)}`, 10, 60 * 60 * 1000)) {
     res.status(429).json({ error: "Too many sessions from this address. Try again later." });
     return;
   }
@@ -618,8 +618,8 @@ router.post("/sessions/recover", async (req, res): Promise<void> => {
   // Rate-limit BOTH per IP and per email so a single attacker can't enumerate
   // and a single inbox can't get spammed. 3 / 15 minutes each.
   const windowMs = 15 * 60 * 1000;
-  const ipOk = rateLimit(`recover:ip:${clientKey(req)}`, 5, windowMs);
-  const emailOk = rateLimit(`recover:email:${email}`, 3, windowMs);
+  const ipOk = await rateLimit(`recover:ip:${clientKey(req)}`, 5, windowMs);
+  const emailOk = await rateLimit(`recover:email:${email}`, 3, windowMs);
 
   const respond = (): void => {
     res.json({ accepted: true });
@@ -673,7 +673,7 @@ router.post("/sessions/:id/send-email", async (req, res): Promise<void> => {
     return;
   }
 
-  if (!rateLimit(`send:owner:${session.venueId}`, 30, 60 * 60 * 1000)) {
+  if (!await rateLimit(`send:owner:${session.venueId}`, 30, 60 * 60 * 1000)) {
     res.status(429).json({ error: "Owner send-email rate limit reached. Try again later." });
     return;
   }
@@ -738,7 +738,7 @@ router.post("/sessions/by-token/:shareToken/send-email", async (req, res): Promi
     return;
   }
 
-  if (!rateLimit(`send:token:${shareToken}`, 5, 60 * 60 * 1000)) {
+  if (!await rateLimit(`send:token:${shareToken}`, 5, 60 * 60 * 1000)) {
     res.status(429).json({ error: "Too many send requests for this session. Try again later." });
     return;
   }

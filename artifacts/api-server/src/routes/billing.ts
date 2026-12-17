@@ -55,6 +55,7 @@ router.get("/org", async (req, res): Promise<void> => {
       name: ctx.org.name,
       plan: ctx.org.plan,
       creditsBalance: ctx.org.creditsBalance,
+      packCredits:ctx.org.packCredits,
       billingPeriodEnd: ctx.org.billingPeriodEnd,
       clerkOrgId: ctx.org.clerkOrgId,
       role: ctx.orgRole,
@@ -259,9 +260,14 @@ export async function handleStripeWebhook(req: Request, res: Response): Promise<
         if (canceled || (org.billingPeriodEnd && org.billingPeriodEnd >= action.periodEnd)) return;
       }
 
+      // Spend the expiring monthly allowance first. Packs survive renewal,
+      // except for the portion that immediately settles an overdrawn balance.
+      const packCredits = action.kind === "pack"
+        ? org.packCredits + Math.max(0, CREDIT_PACK_AMOUNT + Math.min(0, org.creditsBalance))
+        : org.packCredits;
       const nextBalance = action.kind === "pack"
         ? org.creditsBalance + CREDIT_PACK_AMOUNT
-        : Math.min(0, org.creditsBalance) + (action.plan === "growth" ? GROWTH_MONTHLY_CREDITS : STARTER_MONTHLY_CREDITS);
+        : packCredits + Math.min(0, org.creditsBalance) + (action.plan === "growth" ? GROWTH_MONTHLY_CREDITS : STARTER_MONTHLY_CREDITS);
       const entry = await tx.insert(creditTransactionsTable).values({
         organizationId: org.id,
         delta: nextBalance - org.creditsBalance,
@@ -273,7 +279,7 @@ export async function handleStripeWebhook(req: Request, res: Response): Promise<
       const subscription = action.kind === "renewal"
         ? { plan: action.plan, stripeSubscriptionId: action.subscription, billingPeriodEnd: action.periodEnd }
         : {};
-      await tx.update(organizationsTable).set({ ...subscription, creditsBalance: nextBalance })
+      await tx.update(organizationsTable).set({ ...subscription, packCredits, creditsBalance: nextBalance })
         .where(eq(organizationsTable.id, org.id));
     });
   } catch (err) {

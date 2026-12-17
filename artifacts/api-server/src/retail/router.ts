@@ -11,9 +11,9 @@ import { room, ballot } from "./room";
 import { subscription } from "./delivery";
 import { Problem, active, ensure, key, id, pollFrom, visible } from "./common";
 const router: IRouter = Router();
-router.use((req, res, next) => {
+router.use(async (req, res, next) => {
   res.set("Cache-Control", "private, no-store");
-  if (!rateLimit("retail:" + req.path.split("/")[1] + ":" + clientKey(req), 240, 60000))
+  if (!await rateLimit("retail:" + req.path.split("/")[1] + ":" + clientKey(req), 240, 60000))
     return next(new Problem("Please wait a moment before trying again.", 429));
   next();
 });

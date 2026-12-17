@@ -17,5 +17,6 @@ export type ReadinessStatusChecks = {
   email: ReadinessCheckState;
   qualityGate: ReadinessCheckState;
   imageModel: ReadinessCheckState;
+  fittings?: ReadinessCheckState;
   ffmpeg: ReadinessCheckState;
 };

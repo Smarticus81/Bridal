@@ -61,7 +61,7 @@ export async function shop(raw: unknown, org: number, admin: boolean) {
   if (c.action === "usage" || c.action === "store")
     ensure(admin, "Your shop administrator manages these settings.", 403);
   if (c.action === "tags") {
-    if (!rateLimit("tag:" + org, 300, 3600000)) throw new Problem("Try again later.", 429);
+    if (!await rateLimit("tag:" + org, 300, 3600000)) throw new Problem("Try again later.", 429);
     const [row] = (
       await db.execute<{ object_key: string }>(
         sql`select m.object_key from dresses d join dress_media m on m.dress_id=d.id where d.organization_id=${org} and d.id=${c.dress} and m.coverage='front' order by m.id limit 1`,

@@ -1,3 +1,5 @@
+import {AccountPrivacy} from "../retail/AccountPrivacy";
+import {passwordSignIn as passwordShop} from "@/lib/clerk";
 import { BoutiqueNav } from "@/components/layout/BoutiqueNav";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -766,6 +768,7 @@ function DashboardInner({ email, signOut }: { email?: string; signOut: () => Pro
                   {organization?.creditsBalance ?? 0}
                 </p>
               </div>
+              {!!organization?.packCredits && <div><p className="mono-label text-muted-foreground">Included pack credits</p><p>{organization.packCredits}</p></div>}
               {organization?.billingPeriodEnd ? (
                 <div>
                   <p className="mono-label text-muted-foreground">Renews</p>
@@ -813,7 +816,7 @@ function DashboardInner({ email, signOut }: { email?: string; signOut: () => Pro
               {organization && organization.role !== "org:admin"
                 ? "Your shop administrator manages billing."
                 : organization?.billingConfigured
-                ? "Each monthly renewal resets the shared balance to your plan allowance. Plan changes affect your next renewal."
+                ? "Monthly credits renew first. Unused pack credits carry over. New credits cover any outstanding balance."
                 : "Billing is currently unavailable."}
             </p>
             <Button
@@ -830,7 +833,8 @@ function DashboardInner({ email, signOut }: { email?: string; signOut: () => Pro
           </div>
         </section>
 
-        <details className="space-y-10 border-t border-border pt-6">
+        {organization?.role==="org:admin" && <AccountPrivacy subscribed={hasSubscription}/>}
+        <details hidden={passwordShop} className="space-y-10 border-t border-border pt-6">
           <summary className="font-display text-2xl">Venue galleries</summary>
           <div className="grid grid-cols-3 gap-6">
             <Metric label="Approved" value={readySessions} />

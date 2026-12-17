@@ -64,8 +64,8 @@ export async function sendInvite(org: number, c: { channel: string; book: number
     getAppBaseUrl() +
     "/bride-guide";
   if (
-    !rateLimit("invite:" + org, 40, 3600000) ||
-    !rateLimit("invite-to:" + hash(c.to.toLowerCase()), 5, 3600000)
+    !await rateLimit("invite:" + org, 40, 3600000) ||
+    !await rateLimit("invite-to:" + hash(c.to.toLowerCase()), 5, 3600000)
   )
     throw new Problem("Too many invitations. Try later.", 429);
   // Free, self-service accounts cannot relay unsolicited email or spend the shop's messaging budget.
