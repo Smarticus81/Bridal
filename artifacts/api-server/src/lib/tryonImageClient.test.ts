@@ -75,16 +75,45 @@ test("try-ons use high-thinking Nano Banana 3 and preserve 2K references on avai
   assert.equal(result.buffer.toString(), "result");
 });
 
-test("quality retries immediately rotate through configured models", async t => {
+test("quality retries immediately rotate through configured models", async (t) => {
   const env = process.env;
   process.env = { ...env, GEMINI_IMAGE_MODELS: "first,second,third" };
-  t.after(() => { process.env = env; });
+  t.after(() => {
+    process.env = env;
+  });
   t.mock.method(globalThis, "fetch", async () => {
     const inlineData = { data: Buffer.from("result").toString("base64"), mimeType: "image/jpeg" };
     return Response.json({ candidates: [{ content: { parts: [{ inlineData }] } }] });
   });
-  const generate = createTryonGenerator({ apiKey: "fixture", brideReferences: [ref("b")], dressReferences: [ref("d")] });
+  const generate = createTryonGenerator({
+    apiKey: "fixture",
+    brideReferences: [ref("b")],
+    dressReferences: [ref("d")],
+  });
   const order: string[] = [];
   for (let attempt = 1; attempt <= 4; attempt++) order.push((await generate("try", attempt)).model);
   assert.deepEqual(order, ["first", "second", "third", "first"]);
+});
+
+test("a withdrawn photo is never forwarded to a fallback renderer", async (t) => {
+  const env = process.env;
+  process.env = { ...env, GEMINI_IMAGE_MODELS: "first,second" };
+  t.after(() => {
+    process.env = env;
+  });
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    calls++;
+    return new Response("Busy", { status: 503 });
+  });
+  const generate = createTryonGenerator({
+    apiKey: "test",
+    brideReferences: [ref("subject")],
+    dressReferences: [ref("gown")],
+    beforeRequest: async () => {
+      if (calls) throw new Error("withdrawn");
+    },
+  });
+  await assert.rejects(generate("try", 1), /withdrawn/);
+  assert.equal(calls, 1);
 });

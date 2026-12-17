@@ -301,6 +301,8 @@ function TryOnPanel({
       setDraft({ file: null, email: "" });
       remember("");
       setForgotten(true);
+      setStep("done");
+      void closet.query.refetch();
     } catch {
       // Non-fatal: leave the look on screen; the bride can retry the deletion.
     }
@@ -414,6 +416,17 @@ function TryOnPanel({
                 <a className="text-sm underline underline-offset-4" href={`/look/${jobToken}`}>
                   View fitting status
                 </a>
+                <button
+                  className="text-xs text-muted-foreground underline underline-offset-4"
+                  type="button"
+                  disabled={forget.isPending}
+                  onClick={() => {
+                    if (confirm("Stop this fitting and delete the uploaded photo?")) void forgetLook();
+                  }}
+                >
+                  {forget.isPending ? "Removing photo…" : "Cancel fitting and delete photo"}
+                </button>
+                {forget.isError && <p role="alert">We couldn’t confirm deletion. Please try again.</p>}
               </div>
             )}
           </section>

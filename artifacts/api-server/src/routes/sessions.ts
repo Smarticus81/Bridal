@@ -1,3 +1,4 @@
+import { fittingAccess } from "../lib/fittingAccess.js";
 import { Router, type IRouter } from "express";
 import crypto from "crypto";
 import { eq, and, sql, ilike, gte, isNull } from "drizzle-orm";
@@ -529,7 +530,7 @@ router.get("/sessions/by-token/:shareToken", async (req, res): Promise<void> => 
   const [session] = await db
     .select()
     .from(coupleSessionsTable)
-    .where(eq(coupleSessionsTable.shareToken, shareToken));
+    .where(and(eq(coupleSessionsTable.shareToken, shareToken), fittingAccess));
 
   if (!session) {
     res.status(404).json({ error: "Session not found" });
@@ -727,7 +728,7 @@ router.post("/sessions/by-token/:shareToken/send-email", async (req, res): Promi
   const [session] = await db
     .select()
     .from(coupleSessionsTable)
-    .where(eq(coupleSessionsTable.shareToken, shareToken));
+    .where(and(eq(coupleSessionsTable.shareToken, shareToken), fittingAccess));
   if (!session) {
     res.status(404).json({ error: "Session not found" });
     return;

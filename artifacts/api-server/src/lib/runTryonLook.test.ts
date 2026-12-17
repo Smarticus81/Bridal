@@ -33,8 +33,15 @@ test("delivers the same color-preserving JPEG the judge reviewed", async () => {
     dress,
     brideReferences: [{ buffer: raw, mimeType: "image/jpeg" }],
     dressReferences: [{ buffer: raw, mimeType: "image/jpeg", coverage: "front" }],
-    generate: async (): Promise<GeneratedLookImage> => ({ buffer: raw, mimeType: "image/jpeg", model: "gemini-3-pro-image" }),
-    judge: async image => { reviewed = image.buffer; return pass; },
+    generate: async (): Promise<GeneratedLookImage> => ({
+      buffer: raw,
+      mimeType: "image/jpeg",
+      model: "gemini-3-pro-image",
+    }),
+    judge: async (image) => {
+      reviewed = image.buffer;
+      return pass;
+    },
   });
   assert.equal(result.model, "gemini-3-pro-image");
   assert.equal(result.attempts, 1);
@@ -66,7 +73,9 @@ test("surfaces consultant-review floor delivery from the engine", async () => {
 
 test("detail crops never replace catalog photos", async () => {
   const buffer = await sharp(new URL("../../../../samples/tryon/subject.jpg", import.meta.url).pathname)
-    .resize(401, 800).jpeg().toBuffer();
+    .resize(401, 800)
+    .jpeg()
+    .toBuffer();
   const front = { buffer, mimeType: "image/jpeg", coverage: "front" as const };
   const photos = await includeDressDetail([front]);
   assert.equal(photos[0], front);
@@ -76,4 +85,27 @@ test("detail crops never replace catalog photos", async () => {
   assert.equal(detail.height, 440);
   assert.equal(await includeDressDetail(photos), photos);
   assert.equal((await includeDressDetail(Array(6).fill(front))).length, 6);
+});
+
+test("cancellation during rendering prevents further quality review", async () => {
+  const raw = await samplePortrait();
+  let reviewed = false;
+  await assert.rejects(
+    runTryonLook({
+      sessionId: 0,
+      dress,
+      brideReferences: [{ buffer: raw, mimeType: "image/jpeg" }],
+      dressReferences: [{ buffer: raw, mimeType: "image/jpeg", coverage: "front" }],
+      generate: async () => ({ buffer: raw, mimeType: "image/jpeg", model: "stub" }),
+      beforeRequest: async () => {
+        throw new Error("withdrawn");
+      },
+      judge: async () => {
+        reviewed = true;
+        return pass;
+      },
+    }),
+    /withdrawn/,
+  );
+  assert.equal(reviewed, false);
 });

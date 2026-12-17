@@ -1,3 +1,4 @@
+import { fittingAccess, galleryOnly } from "../lib/fittingAccess.js";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { Readable } from "stream";
 import { and, eq } from "drizzle-orm";
@@ -164,6 +165,7 @@ router.get("/storage/public-objects/*filePath", async (req: Request, res: Respon
     res.status(response.status);
     response.headers.forEach((value, key) => res.setHeader(key, value));
 
+    res.setHeader("Cache-Control", "private, no-store");
     if (response.body) {
       const nodeStream = Readable.fromWeb(response.body as ReadableStream<Uint8Array>);
       nodeStream.pipe(res);
@@ -220,6 +222,7 @@ router.get("/storage/objects/*path", async (req: Request, res: Response) => {
     res.status(response.status);
     response.headers.forEach((value, key) => res.setHeader(key, value));
 
+    res.setHeader("Cache-Control", "private, no-store");
     if (response.body) {
       const nodeStream = Readable.fromWeb(response.body as ReadableStream<Uint8Array>);
       nodeStream.pipe(res);
@@ -306,7 +309,7 @@ async function canReadStoredObject(req: Request, objectPath: string): Promise<bo
       })
       .from(generatedAssetsTable)
       .innerJoin(coupleSessionsTable, eq(generatedAssetsTable.sessionId, coupleSessionsTable.id))
-      .where(eq(coupleSessionsTable.shareToken, shareToken));
+      .where(and(eq(coupleSessionsTable.shareToken, shareToken), fittingAccess));
     const generated = generatedCandidates.find((asset) => storedObjectMatchesPath(asset.objectKey, objectPath));
     if (generated) {
       const sessionAssets = await db
@@ -341,6 +344,7 @@ async function canReadStoredObject(req: Request, objectPath: string): Promise<bo
     .innerJoin(venuesTable, eq(coupleSessionsTable.venueId, venuesTable.id))
     .where(
       and(
+        galleryOnly,
         eq(generatedAssetsTable.objectKey, objectPath),
         eq(venuesTable.organizationId, callerOrgId),
       ),
@@ -353,7 +357,7 @@ async function canReadStoredObject(req: Request, objectPath: string): Promise<bo
       .from(generatedAssetsTable)
       .innerJoin(coupleSessionsTable, eq(generatedAssetsTable.sessionId, coupleSessionsTable.id))
       .innerJoin(venuesTable, eq(coupleSessionsTable.venueId, venuesTable.id))
-      .where(eq(venuesTable.organizationId, callerOrgId));
+      .where(and(galleryOnly,eq(venuesTable.organizationId, callerOrgId)));
     ownedGenerated = generatedCandidates.find((asset) => storedObjectMatchesPath(asset.objectKey, objectPath));
   }
   if (ownedGenerated) return true;
@@ -363,7 +367,7 @@ async function canReadStoredObject(req: Request, objectPath: string): Promise<bo
     .from(coupleMediaTable)
     .innerJoin(coupleSessionsTable, eq(coupleMediaTable.sessionId, coupleSessionsTable.id))
     .innerJoin(venuesTable, eq(coupleSessionsTable.venueId, venuesTable.id))
-    .where(and(eq(coupleMediaTable.objectKey, objectPath), eq(venuesTable.organizationId, callerOrgId)))
+    .where(and(galleryOnly, eq(coupleMediaTable.objectKey, objectPath), eq(venuesTable.organizationId, callerOrgId)))
     .limit(1);
   let ownedCouple: { id: number; objectKey: string } | undefined = ownedCoupleCandidates[0];
   if (!ownedCouple) {
@@ -372,7 +376,7 @@ async function canReadStoredObject(req: Request, objectPath: string): Promise<bo
       .from(coupleMediaTable)
       .innerJoin(coupleSessionsTable, eq(coupleMediaTable.sessionId, coupleSessionsTable.id))
       .innerJoin(venuesTable, eq(coupleSessionsTable.venueId, venuesTable.id))
-      .where(eq(venuesTable.organizationId, callerOrgId));
+      .where(and(galleryOnly,eq(venuesTable.organizationId, callerOrgId)));
     ownedCouple = coupleCandidates.find((asset) => storedObjectMatchesPath(asset.objectKey, objectPath));
   }
   return !!ownedCouple;

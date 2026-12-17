@@ -55,10 +55,20 @@ app.use(
   }),
 );
 app.use(securityHeaders);
+// Keep invite tokens and attribution intact when the apex is routed here.
+// Use a fixed destination even for protocol-relative paths and ignore forwarded hosts.
+app.use((req,res,next)=>{
+  if (/^glimpsebridal\.com(?::(?:80|443))?$/i.test(req.get("host")??"") && req.originalUrl.startsWith("/")) {
+    res.set("Cache-Control","private, no-store");
+    res.redirect(308,"https://www.glimpsebridal.com"+req.originalUrl);
+    return;
+  }
+  next();
+});
 app.use(cors(corsOptions()));
 app.use(cookieParser());
 app.use("/api", (req, res, next) => {
-  if (req.path.startsWith("/shop/") || req.cookies?.["__Host-aislework"] || req.cookies?.aislework) {
+  if (req.path.startsWith("/sessions/") || req.path.startsWith("/try/") || req.path.startsWith("/retail/") || req.path.startsWith("/shop/") || req.cookies?.["__Host-aislework"] || req.cookies?.aislework) {
     res.set("Cache-Control", "private, no-store");
   }
   if (process.env.DATABASE_URL || ["/healthz", "/readyz", "/billing/webhook", "/shop-access"].includes(req.path)) return next();

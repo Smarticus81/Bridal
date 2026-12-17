@@ -72,7 +72,7 @@ router.get("/readyz", async (_req, res) => {
               (s.credits_charged<>0 or (select count(*) from credit_transactions t
                where t.session_id=j.session_id and t.reason='session_refund')<>1))
             or (j.state in ('queued','running') and j.queued_at<now()-interval '30 minutes')) as refunds,
-          not exists(select from fitting_jobs where state='refunded' and finished_at>now()-interval '30 minutes') as renders,
+          not exists(select from fitting_jobs where state='refunded' and failure is distinct from 'Fitting withdrawn' and finished_at>now()-interval '30 minutes') as renders,
           not exists(select from service_incidents where last_seen>now()-interval '30 minutes') as webhooks,
           not exists(select from retail_outbox where sent_at is null and attempts>=5 and
             due_at>now()-interval '1 hour') as reminders,

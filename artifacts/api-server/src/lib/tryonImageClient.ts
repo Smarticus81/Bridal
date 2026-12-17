@@ -114,6 +114,7 @@ export function createTryonGenerator(params: {
   brideReferences: ReferenceImage[];
   dressReferences: ReferenceImage[];
   apiKey?: string;
+  beforeRequest?: () => Promise<void>;
 }): (prompt: string, attempt: number) => Promise<GeneratedLookImage> {
   const apiKey = params.apiKey ?? process.env.GOOGLE_AI_API_KEY ?? process.env.GEMINI_API_KEY;
   const models = configuredImageModels();
@@ -125,6 +126,7 @@ export function createTryonGenerator(params: {
     // Rotate without increasing the attempt budget.
     const start = models.length > 1 ? Math.max(0, attempt - 1) % models.length : 0;
     for (const model of [...models.slice(start), ...models.slice(0, start)]) {
+      await params.beforeRequest?.();
       try {
         return await callImageModel(model, apiKey, parts);
       } catch (err) {

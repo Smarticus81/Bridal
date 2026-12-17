@@ -42,6 +42,18 @@ export async function renderFitting(job: Job) {
     minEdgePx: 256,
     profile: "couple",
   });
+  // A cancellation during an in-flight provider call must prevent any
+  // further model requests or quality retries with the withdrawn photo.
+  const beforeRequest = async () => {
+    const valid = await db.execute(sql`select 1 from fitting_jobs j
+      join consent_records c on c.session_id=j.session_id
+      join lookbooks b on b.id=c.lookbook_id
+      where j.session_id=${job.session_id} and j.lease_id=${job.lease_id} and j.lease_until>now()
+        and c.affirmative and c.revoked_at is null and c.purged_at is null and c.retention_expires_at>now()
+        and b.expires_at>now() and b.status not in ('expired','revoked')`);
+    if (!valid.rows.length) throw new FittingRejected("This fitting has closed.");
+  };
+  await beforeRequest();
   const review = await reviewBridePhoto(bride.buffer, check);
   if (!review.ok) throw new FittingRejected(review.reason);
   const media = await db
@@ -61,6 +73,7 @@ export async function renderFitting(job: Job) {
   const rejected = "We couldn’t match the gown accurately. Please try a different full-length photo.";
   const look = await runTryonLook({
     sessionId: job.session_id,
+    beforeRequest,
     dress,
     brideReferences: [bride],
     dressReferences: refs,
