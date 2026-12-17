@@ -574,7 +574,20 @@ export interface DressResponse {
   createdAt: string;
 }
 
+export type ListDressesResponseCatalog = {
+  total: number;
+  pageSize: number;
+  missingFront: number;
+  ownGowns: number;
+  ownReady: number;
+  samples: DressResponse[];
+  hasLookbook: boolean;
+  hasSlot: boolean;
+  published: boolean;
+};
+
 export interface ListDressesResponse {
+  catalog?: ListDressesResponseCatalog;
   dresses: DressResponse[];
 }
 
@@ -1058,6 +1071,17 @@ export type RequestShopAccessBody = {
 };
 
 export type ListDressesParams = {
+  /**
+   * Zero-based page of 24 gowns. Omit when matching the entire catalog for import.
+   * @minimum 0
+   * @maximum 100000
+   */
+  page?: number;
+  /**
+   * Literal, case-insensitive match in the gown name, SKU or designer.
+   * @maxLength 128
+   */
+  search?: string;
   status?: ListDressesStatus;
   silhouette?: string;
   neckline?: string;

@@ -156,7 +156,10 @@ export function Bulk({ slug }: { slug?: string }) {
   const [busy, wait] = useState(false);
   const [matches, match] = useState<{ file: File; gown?: DressResponse }[]>([]);
   const [issues, report] = useState("");
-  const catalog = useListDresses(undefined, { query: { queryKey: getListDressesQueryKey() } });
+  const [expanded, setExpanded] = useState(false);
+  const catalog = useListDresses(undefined, {
+    query: { queryKey: getListDressesQueryKey(), enabled: expanded },
+  });
   const qc = useQueryClient();
   const refresh = async () => {
     await qc.invalidateQueries({ queryKey: getListDressesQueryKey() });
@@ -213,7 +216,7 @@ export function Bulk({ slug }: { slug?: string }) {
   }
   const valid = matches.filter((m) => m.gown && !m.gown.tryOnReady);
   return (
-    <details className="gr gr-panel">
+    <details className="gr gr-panel" onToggle={(e) => setExpanded(e.currentTarget.open)}>
       <summary>Import inventory & bulk photos</summary>
       <p>Match by SKU. Blank optional columns keep existing details. Missing gowns stay in your catalog.</p>
       <a

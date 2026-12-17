@@ -1200,6 +1200,19 @@ paths:
       summary: List the caller's organization catalog
       parameters:
         - in: query
+          name: page
+          description: Zero-based page of 24 gowns. Omit when matching the entire catalog for import.
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100000
+        - in: query
+          name: search
+          description: Literal, case-insensitive match in the gown name, SKU or designer.
+          schema:
+            type: string
+            maxLength: 128
+        - in: query
           name: status
           required: false
           schema:
@@ -1254,6 +1267,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ListDressesResponse"
+        "400":
+          description: Invalid catalog filter or page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "403":
           description: No active organization
           content:
@@ -2641,6 +2660,30 @@ components:
       type: object
       required: [dresses]
       properties:
+        catalog:
+          type: object
+          required: [total, pageSize, missingFront, ownGowns, ownReady, samples, hasLookbook, hasSlot, published]
+          properties:
+            total:
+              type: integer
+            pageSize:
+              type: integer
+            missingFront:
+              type: integer
+            ownGowns:
+              type: integer
+            ownReady:
+              type: integer
+            samples:
+              type: array
+              items:
+                $ref: "#/components/schemas/DressResponse"
+            hasLookbook:
+              type: boolean
+            hasSlot:
+              type: boolean
+            published:
+              type: boolean
         dresses:
           type: array
           items:

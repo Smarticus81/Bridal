@@ -452,6 +452,52 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
     token: link,
     shopName: "Second Shop",
   });
+  await t.test("catalog returns stable pages with full-shop search and no cross-shop records", async () => {
+    const { organization, venues } = (await request("/org", 200, other.cookie)).data;
+    const tenant = organization.id;
+    await mem.query(
+      `insert into dresses(organization_id,sku,style_name,designer,silhouette,price_cents,shop_ids)
+      select $1,'page_'||i,'Fixture '||i,case when i=1 then 'Literal%_Studio' end,'A-line',i*100,ARRAY[$2::int]
+      from generate_series(1,2500) i`,
+      [tenant, venues[0].id],
+    );
+    try {
+      const list = async (path: string) => (await request("/dresses?" + path, 200, other.cookie)).data;
+      const first = await list("page=0"),
+        second = await list("page=1"),
+        last = await list("page=104");
+      assert.equal(first.catalog.total, 2502);
+      assert.equal(first.catalog.missingFront, 2500);
+      assert.equal(first.catalog.ownGowns, 2500);
+      assert.equal(first.catalog.ownReady, 0);
+      assert.equal(first.catalog.hasSlot, false);
+      assert.equal(first.catalog.samples.length, 2);
+      assert.equal(first.dresses.length, 24);
+      assert.equal(last.dresses.length, 6);
+      const allIds = [...first.dresses, ...second.dresses].map((g) => g.id);
+      assert.equal(new Set(allIds).size, 48);
+      assert.equal((await list("search=literal%25_&page=0")).dresses[0].sku, "page_1");
+      assert.equal(
+        (
+          await list(
+            "page=0&search=PAGE_1&minPriceCents=100&maxPriceCents=100&silhouette=a-LINE&tryOnReadyOnly=false&shopId=" +
+              venues[0].id,
+          )
+        ).catalog.total,
+        1,
+      );
+      assert.equal((await list("page=0&tryOnReadyOnly=true")).catalog.total, 2);
+      const hidden = (await request("/dresses?page=0&search=literal%25_", 200, owner.cookie)).data;
+      assert.equal(hidden.catalog.total, 0);
+      for (const sample of hidden.catalog.samples)
+        assert.ok(firstSamples.some((g: { id: number }) => g.id === sample.id));
+      await request("/dresses?page=0.2", 400, other.cookie);
+      await request("/dresses?page=-1", 400, other.cookie);
+      await request("/dresses?page=1&tryOnReadyOnly=invalid", 400, other.cookie);
+    } finally {
+      await mem.query("delete from dresses where organization_id=$1 and left(sku,5)='page_'", [tenant]);
+    }
+  });
   const otherSamples = (await request("/dresses", 200, other.cookie)).data.dresses;
   assert.deepEqual(otherSamples.map((d: { sku: string }) => d.sku).sort(), expectedSkus);
   for (const sample of otherSamples) {
