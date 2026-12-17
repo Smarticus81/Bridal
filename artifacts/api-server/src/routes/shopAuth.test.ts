@@ -660,6 +660,71 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
       assert.equal(ops.checks.erasure, "ok");
       assert.equal((await mem.query("select from storage_cleanup")).rows.length, 0);
       assert.equal((await mem.query("select from fitting_jobs where state='delivered'")).rows.length, 38);
+      await insert(1);
+      const running = (await claimJob())!;
+      const sessionKey = (
+        await mem.query<{ share_token: string }>("select share_token from couple_sessions where id=$1", [
+          running.session_id,
+        ])
+      ).rows[0]!.share_token;
+      const uri = "/try/looks/" + sessionKey + "/forget";
+      await request(uri, 200, "", {});
+      await request(uri, 200, "", {});
+      await assert.rejects(reserveOutput(running, "/objects/uploads/revoked.jpg"), LostLease);
+      assert.equal(
+        (
+          await mem.query("select from credit_transactions where reason='session_refund' and session_id=$1", [
+            running.session_id,
+          ])
+        ).rows.length,
+        1,
+      );
+      await request("/sessions/by-token/" + sessionKey, 404);
+
+      const existing = (
+        await mem.query<{ share_token: string; object_key: string; session_id: number }>(
+          "select s.share_token,a.object_key,a.session_id from couple_sessions s join generated_assets a on s.id=a.session_id join fitting_jobs j on j.session_id=s.id where j.state='delivered' limit 1",
+        )
+      ).rows[0]!;
+      const { ObjectStorageService } = await import("../lib/objectStorage.js");
+      let offline = true;
+      const deletion = t.mock.method(ObjectStorageService.prototype, "deleteObjectEntity", async () => {
+        if (offline) throw new Error("Simulated storage outage");
+      });
+      const remove = "/try/looks/" + existing.share_token + "/forget";
+      await request("/sessions/by-token/" + existing.share_token, 200);
+      await request(remove, 502, "", {});
+      await request("/sessions/by-token/" + existing.share_token, 404);
+      await request("/storage" + existing.object_key + "?shareToken=" + existing.share_token, 403);
+      await request("/storage" + existing.object_key, 403, owner.cookie);
+      assert.equal(
+        (
+          await mem.query(
+            "select from consent_records where session_id=$1 and revoked_at is not null and purged_at is null",
+            [existing.session_id],
+          )
+        ).rows.length,
+        1,
+      );
+      offline = false;
+      await request(remove, 200, "", {});
+      deletion.mock.restore();
+      assert.equal(
+        (
+          await mem.query("select from consent_records where session_id=$1 and purged_at is not null", [
+            existing.session_id,
+          ])
+        ).rows.length,
+        1,
+      );
+      assert.equal(
+        (
+          await mem.query("select from credit_transactions where reason='session_refund' and session_id=$1", [
+            existing.session_id,
+          ])
+        ).rows.length,
+        0,
+      );
     },
   );
 
@@ -892,4 +957,38 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
   await request("/org", 401, open.cookie);
   await mem.exec("RESET ROLE");
   assert.equal((await mem.query("SELECT * FROM public.organizations")).rows.length, 0);
+});
+
+test("apex keeps invitation and booking paths on the canonical host", async (t) => {
+  const { default: app } = await import("../app.js");
+  const { request } = await import("node:http");
+  const server = app.listen(0, "127.0.0.1");
+  t.after(() => {
+    server.close();
+  });
+  await once(server, "listening");
+  const addr = server.address();
+  assert.ok(addr && typeof addr !== "string");
+  for (const path of [
+    "/login",
+    "/catalog",
+    "/demo",
+    "/bride-guide",
+    "/try/syntheticfixture?utm_source=boutique%20qr",
+    "/vote?x=1",
+    "//somewhere.invalid/",
+  ]) {
+    const req: import("node:http").ClientRequest = request({
+      host: "127.0.0.1",
+      port: addr.port,
+      path,
+      headers: { host: "glimpsebridal.com", "x-forwarded-host": "unrelated.invalid" },
+    });
+    const response: Promise<import("node:http").IncomingMessage[]> = once(req, "response");
+    req.end();
+    const [res] = await response;
+    res.resume();
+    assert.equal(res.statusCode, 308);
+    assert.equal(res.headers.location, "https://www.glimpsebridal.com" + path);
+  }
 });

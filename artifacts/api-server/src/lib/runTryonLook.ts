@@ -58,6 +58,7 @@ export async function runTryonLook(params: {
   brideReferences: ReferenceImage[];
   dressReferences: DressReference[];
   attempts?: number;
+  beforeRequest?: () => Promise<void>;
   onReview?: (model:string, report:TryonQualityReport)=>void;
   generate?: (prompt: string, attempt: number) => Promise<GeneratedLookImage>;
   judge?: (image: GeneratedLookImage) => Promise<TryonQualityReport>;
@@ -77,6 +78,7 @@ export async function runTryonLook(params: {
   const generate =
     params.generate ??
     createTryonGenerator({
+      beforeRequest: params.beforeRequest,
       // Use the same unpadded portrait for both generation and evaluation.
       // Extending edge pixels creates visible horizontal smear in the render.
       brideReferences,
@@ -110,6 +112,7 @@ export async function runTryonLook(params: {
     },
     judge: async (image) => {
       try {
+        await params.beforeRequest?.();
         const report = await judge(image);
         params.onReview?.(image.model,report);
         return report;

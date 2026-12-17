@@ -39,7 +39,8 @@ export default function PrivacyPage() {
       <section>
         <h2 className="mb-2 text-2xl">Remove a fitting</h2>
         <p>
-          Open the look in your original dressing room and choose <b>Delete my try-on and photo</b>. Each new
+          While a fitting is processing, choose <b>Cancel fitting and delete photo</b>. For a finished
+          preview, open your original dressing room and choose <b>Delete my try-on and photo</b>. Each new
           try-on stores a separate photo. Delete each unwanted look before leaving a shared device. Leaving
           the room removes local access. It does not erase server copies.
         </p>

@@ -52,7 +52,7 @@ export async function runRetentionPurge(
       deleted.add(key);
     } catch (err) {
       objectsFailed += 1;
-      logger.warn({ err, objectKey: key }, "retention purge: storage delete failed; will retry next sweep");
+      logger.warn("retention purge: storage delete failed; will retry next sweep");
     }
   }
 

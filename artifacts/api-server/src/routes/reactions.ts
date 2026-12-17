@@ -1,3 +1,4 @@
+import { fittingAccess } from "../lib/fittingAccess.js";
 import { Router, type IRouter } from "express";
 import { and, eq, inArray } from "drizzle-orm";
 import { db, reactionsTable, generatedAssetsTable, coupleSessionsTable } from "@workspace/db";
@@ -35,7 +36,8 @@ router.post("/reactions", async (req, res): Promise<void> => {
   const [asset] = await db
     .select({ id: generatedAssetsTable.id, sessionId: generatedAssetsTable.sessionId })
     .from(generatedAssetsTable)
-    .where(eq(generatedAssetsTable.id, generatedAssetId))
+    .innerJoin(coupleSessionsTable,eq(coupleSessionsTable.id,generatedAssetsTable.sessionId))
+    .where(and(eq(generatedAssetsTable.id, generatedAssetId), fittingAccess))
     .limit(1);
   if (!asset) {
     res.status(404).json({ error: "That look no longer exists." });
@@ -79,7 +81,7 @@ router.get("/sessions/by-token/:shareToken/reactions", async (req, res): Promise
   const [session] = await db
     .select({ id: coupleSessionsTable.id })
     .from(coupleSessionsTable)
-    .where(eq(coupleSessionsTable.shareToken, shareToken))
+    .where(and(eq(coupleSessionsTable.shareToken, shareToken), fittingAccess))
     .limit(1);
   if (!session) {
     res.status(404).json({ error: "No such share." });

@@ -1,3 +1,4 @@
+import { refundCreditsForSession } from "../lib/credits.js";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { and, eq, gte, isNull, sql } from "drizzle-orm";
 import { createHash, randomUUID } from "crypto";
@@ -371,6 +372,8 @@ router.post("/try/looks/:shareToken/forget", async (req, res): Promise<void> => 
     });
     return;
   }
+  // Fence publication and revoke share access before enumerating objects.
+  await refundCreditsForSession(session.id, "Fitting withdrawn", {revoke:true});
   const { sourceBySession, derivedBySession } = await gatherSessionObjectKeys([session.id]);
   const record: SessionRetentionRecord = {
     sessionId: session.id,

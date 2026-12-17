@@ -86,9 +86,10 @@ async function getVenueCreditsBalance(venueId: number): Promise<number> {
 export async function refundCreditsForSession(
   sessionId: number,
   failureMessage?: string,
-  leaseId?: string,
+  leaseId?: string | { revoke: true },
 ): Promise<boolean> {
   const refunded = await db.transaction(async (tx) => {
+    const revoking = typeof leaseId === "object";
     let restorePack = false;
     if (leaseId) {
       const job = await tx.execute<{
@@ -96,8 +97,18 @@ export async function refundCreditsForSession(
       }>(sql`update fitting_jobs set
         state='refunded',finished_at=now(),failure=${failureMessage ?? "Unavailable"},
         lease_id=null,lease_until=null,candidate_key=null
-        where session_id=${sessionId} and lease_id=${leaseId} and lease_until>now()
-          and state='running' returning pack_debit`);
+        where session_id=${sessionId} and ${
+          revoking
+            ? sql`state in ('running','queued')`
+            : sql`lease_id=${leaseId} and lease_until>now() and state='running'`
+        }
+        returning pack_debit`);
+      if (revoking) {
+        // Take locks in the same order as publication. A previously delivered
+        // fitting is withdrawn too, but only unsettled work gets a refund.
+        await tx.execute(sql`update consent_records set revoked_at=coalesce(revoked_at,now())
+          where session_id=${sessionId}`);
+      }
       if (!job.rows.length) return null;
       restorePack = job.rows[0].pack_debit;
     }
