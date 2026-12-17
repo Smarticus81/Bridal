@@ -1,0 +1,23 @@
+name: Glimpse service health
+on:
+  schedule:
+    - cron: '4,14,24,34,44,54 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  status:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Check workers, fittings, refunds, billing, email and erasure
+        shell: bash
+        run: |
+          for retry in 1 2 3; do
+            if curl -sS --max-time 15 'https://www.glimpsebridal.com/api/readyz?scope=operations' -o checks.json --fail-with-body; then
+              if jq -e '.status == "ok" and (.checks as $c | all(["auth","env","billing","storage","email","ai","database","qualityGate","imageModel","ffmpeg","fittings","leases","refunds","renders","webhooks","reminders","erasure"][]; $c[.] == "ok"))' checks.json; then exit 0; fi
+            fi
+            jq -r '.checks | to_entries[] | select(.value != "ok") | .key' checks.json || true
+            sleep 10
+          done
+          echo "::error::Glimpse needs attention. See docs/bridal-release.md"
+          exit 1
