@@ -25,17 +25,7 @@ COPY supabase ./supabase
 
 RUN pnpm install --frozen-lockfile --prefer-offline
 
-# Optional: bake the (public) Clerk publishable key into the SPA bundle.
-# Railway passes service variables as build args when declared here. The
-# server also injects the key at runtime, so this is best-effort only.
-ARG VITE_CLERK_PUBLISHABLE_KEY
-ENV VITE_CLERK_PUBLISHABLE_KEY=$VITE_CLERK_PUBLISHABLE_KEY
-
-RUN pnpm run build
-
-ENV NODE_ENV=production
-ENV PORT=5000
-
+# Temporary checkout rehearsal, never attached to the production service.
+ENV NODE_ENV=production PORT=5000 QA_BIND=external
 EXPOSE 5000
-
-CMD ["node", "--enable-source-maps", "artifacts/api-server/dist/index.mjs"]
+CMD ["node","--import","./scripts/node_modules/tsx/dist/loader.mjs","scripts/stripe-acceptance.mjs"]
