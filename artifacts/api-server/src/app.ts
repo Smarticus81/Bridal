@@ -55,13 +55,19 @@ app.use(
   }),
 );
 app.use(securityHeaders);
-// Keep invite tokens and attribution intact when the apex is routed here.
-// Use a fixed destination even for protocol-relative paths and ignore forwarded hosts.
-app.use((req,res,next)=>{
-  if (/^glimpsebridal\.com(?::(?:80|443))?$/i.test(req.get("host")??"") && req.originalUrl.startsWith("/")) {
-    res.set("Cache-Control","private, no-store");
-    res.redirect(308,"https://www.glimpsebridal.com"+req.originalUrl);
-    return;
+const storefront = "https://www.glimpsebridal.com";
+const legacyShopHost = "workspaceapi-server-production-2f95fc64.up.railway.app";
+
+// Use the Host header rather than forwarded hosts. A fixed destination keeps
+// invitation paths and query strings intact, even for paths starting with //.
+function redirectToStorefront(res: Response): void {
+  res.set("Cache-Control", "private, no-store");
+  res.redirect(308, storefront + res.req.originalUrl);
+}
+
+app.use((req, res, next) => {
+  if (/^glimpsebridal\.com(?::(?:80|443))?$/i.test(req.get("host") ?? "") && req.originalUrl.startsWith("/")) {
+    return redirectToStorefront(res);
   }
   next();
 });
@@ -154,6 +160,12 @@ function indexHtml(): string | null {
  * frontend pick the key up from the server environment instead.
  */
 function serveIndexHtml(res: Response, extraHeadHtml = ""): void {
+  // Old Railway links must land on the shop origin before any credentials
+  // are entered. Only redirect page loads, never API calls, assets or webhooks.
+  const host = res.req.get("host")?.toLowerCase().replace(/:(80|443)$/, "");
+  if (host === legacyShopHost && res.req.originalUrl.startsWith("/")) {
+    return redirectToStorefront(res);
+  }
   const html = indexHtml();
   if (html === null) {
     res.status(404).send("Frontend build not found");
