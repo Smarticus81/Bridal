@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight, ArrowUpRight, Eye, EyeOff, Copy, Check } from "lucide-react";
 import { registerShop, signInShop, recoverShop } from "@workspace/api-client-react";
 import { GlimpseLogo } from "@/components/brand/GlimpseLogo";
@@ -54,7 +54,7 @@ export function ShopPasswordPage({ register }: { register: boolean }) {
   const [recover, setRecover] = useState(false);
   const [pending, setPending] = useState(false);
   const [visible, setVisible] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<ReactNode>(null);
   const [key, setKey] = useState("");
   const newPassword = recover || register;
   const title = register ? "Create your shop." : recover ? "Reset password." : "Welcome back.";
@@ -66,8 +66,9 @@ export function ShopPasswordPage({ register }: { register: boolean }) {
     const password = String(form.get("password"));
     const shopName = String(form.get("shopName") ?? "").trim();
     const recoveryKey = String(form.get("recoveryKey") ?? "").trim();
+    setVisible(false);
     setPending(true);
-    setError("");
+    setError(null);
     try {
       if (register) {
         setKey((await registerShop({ email, password, shopName })).recoveryKey);
@@ -79,6 +80,17 @@ export function ShopPasswordPage({ register }: { register: boolean }) {
       }
     } catch (err) {
       const status = err instanceof Error && "status" in err ? err.status : 0;
+      if (status === 403) {
+        setError(
+          <>
+            This page couldn’t submit your details.{" "}
+            <a className="underline" href={register ? "https://www.glimpsebridal.com/create-venue" : "https://www.glimpsebridal.com/login"}>
+              {register ? "Create your shop" : "Sign in"} at www.glimpsebridal.com
+            </a>
+          </>,
+        );
+        return;
+      }
       setError(
         status === 401
           ? recover
@@ -173,7 +185,7 @@ export function ShopPasswordPage({ register }: { register: boolean }) {
                     disabled={pending}
                     onClick={() => {
                       setRecover(!recover);
-                      setError("");
+                      setError(null);
                       setVisible(false);
                     }}
                   >

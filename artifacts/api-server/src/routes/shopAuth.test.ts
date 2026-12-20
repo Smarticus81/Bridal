@@ -1106,7 +1106,7 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
   assert.equal((await mem.query("SELECT * FROM public.organizations")).rows.length, 0);
 });
 
-test("apex keeps invitation and booking paths on the canonical host", async (t) => {
+test("old shop links keep signup and invitation paths on the canonical host", async (t) => {
   const { default: app } = await import("../app.js");
   const { request } = await import("node:http");
   const server = app.listen(0, "127.0.0.1");
@@ -1116,26 +1116,47 @@ test("apex keeps invitation and booking paths on the canonical host", async (t) 
   await once(server, "listening");
   const addr = server.address();
   assert.ok(addr && typeof addr !== "string");
-  for (const path of [
-    "/login",
-    "/catalog",
-    "/demo",
-    "/bride-guide",
-    "/try/syntheticfixture?utm_source=boutique%20qr",
-    "/vote?x=1",
-    "//somewhere.invalid/",
-  ]) {
-    const req: import("node:http").ClientRequest = request({
+  const legacy = "workspaceapi-server-production-2f95fc64.up.railway.app";
+  const canonical = "www.glimpsebridal.com";
+  const port = addr.port;
+  async function visit(host: string, path: string, method = "GET", forwarded = "unrelated.invalid") {
+    const req = request({
       host: "127.0.0.1",
-      port: addr.port,
+      port,
+      method,
       path,
-      headers: { host: "glimpsebridal.com", "x-forwarded-host": "unrelated.invalid" },
+      headers: { host, "x-forwarded-host": forwarded, origin: "https://" + host },
     });
     const response: Promise<import("node:http").IncomingMessage[]> = once(req, "response");
     req.end();
     const [res] = await response;
     res.resume();
-    assert.equal(res.statusCode, 308);
-    assert.equal(res.headers.location, "https://www.glimpsebridal.com" + path);
+    return res;
   }
+  for (const host of ["glimpsebridal.com", legacy]) {
+    for (const path of [
+      "/",
+      "/create-venue?source=store%20link",
+      "/login",
+      "/catalog",
+      "/demo",
+      "/bride-guide",
+      "/try/syntheticfixture?utm_source=boutique%20qr",
+      "/vote?x=1",
+      "/index.html",
+      "//somewhere.invalid/",
+    ]) {
+      const res = await visit(host, path);
+      assert.equal(res.statusCode, 308, host + path);
+      assert.equal(res.headers.location, "https://" + canonical + path);
+      assert.match(res.headers["cache-control"] ?? "", /no-store/);
+    }
+  }
+  assert.equal((await visit(legacy + ":443", "/login", "HEAD")).statusCode, 308);
+  for (const host of [canonical, "preview.up.railway.app", legacy + ".invalid"]) {
+    assert.equal((await visit(host, "/create-venue", "GET", legacy)).headers.location, undefined);
+  }
+  // A page redirect must never forward a form submission or change API behavior.
+  assert.equal((await visit(legacy, "/api/healthz")).statusCode, 200);
+  assert.equal((await visit(legacy, "/api/shop/register", "POST")).headers.location, undefined);
 });
