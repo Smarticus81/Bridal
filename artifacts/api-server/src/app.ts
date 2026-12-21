@@ -234,7 +234,7 @@ app.get("/v/:shareToken", async (req, res): Promise<void> => {
     const venueName = venue ? venue.name : "Their Dream Venue";
 
     const title = `${coupleName}'s Glimpse gallery`;
-    const description = `Explore a cinematic AI wedding gallery of ${coupleName} at ${venueName}.`;
+    const description = `Explore a digitally created wedding gallery of ${coupleName} at ${venueName}.`;
 
     const metaTags = `
         <title>${escapeHtml(title)}</title>

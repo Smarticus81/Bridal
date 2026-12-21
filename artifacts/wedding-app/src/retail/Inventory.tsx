@@ -36,7 +36,7 @@ export function GownEditor({ d }: { d: DressResponse }) {
   };
   return (
     <details className="gr gr-details">
-      <summary>Style, price & AI tags</summary>
+      <summary>Style, price & tags</summary>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -60,7 +60,7 @@ export function GownEditor({ d }: { d: DressResponse }) {
       >
         {d.tryOnReady && (
           <button type="button" className="gr-link" disabled={busy} onClick={classify}>
-            {busy ? "Reading photo…" : "Suggest tags with AI →"}
+            {busy ? "Reading photo…" : "Suggest tags from photo →"}
           </button>
         )}
         {message && <p role="status">{message}</p>}

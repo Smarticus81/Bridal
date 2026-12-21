@@ -413,7 +413,7 @@ def slide(ch, step, i, count, j, total, key):
     if key == "intro":
         photos([("Maya", "Bride’s photo"), ("Preview", "Virtual try-on")])
     elif key == "pair":
-        photos([("Maya", "Bride"), ("Linden", "Gown"), ("Preview", "AI preview")])
+        photos([("Maya", "Bride"), ("Linden", "Gown"), ("Preview", "Virtual try-on")])
     elif key == "compare":
         photos([("Preview", "Linden"), ("Result", "Faye")])
     elif key == "satin":

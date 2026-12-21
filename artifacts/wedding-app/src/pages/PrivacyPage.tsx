@@ -10,7 +10,7 @@ export default function PrivacyPage() {
         <p className="text-sm">Glimpse Bridal · December 2026</p>
         <h1 className="my-4 font-display text-5xl">Your fitting, your choice</h1>
         <p>
-          Virtual fittings help you compare gowns before a boutique visit. An AI preview can change details,
+          Virtual fittings help you compare gowns before a boutique visit. Digitally generated previews can change details,
           proportions and color. Confirm fabric, sizing and fit with your stylist.
         </p>
       </header>

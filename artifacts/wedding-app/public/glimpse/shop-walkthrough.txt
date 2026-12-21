@@ -7,7 +7,7 @@ Glimpse for bridal shops
 Glimpse is a virtual try-on service for bridal shops. A bride can see a preview of herself in a gown you carry, right from her phone.
 
 00:08  Two photos, one preview
-You supply a photo of the dress. She supplies a photo of herself. Glimpse uses artificial intelligence to put the two together.
+You supply a photo of the dress. She supplies a photo of herself. Glimpse generates a preview, then compares the result with the original photos.
 
 00:17  From a photo to a fitting
 The preview helps her decide what to try in person. You still measure her, check the fabric and confirm the fit in your shop.

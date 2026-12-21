@@ -675,7 +675,7 @@ export function userMessageForStillError(err: unknown): string {
       detail,
     )
   ) {
-    return "The Google AI account that powers the AI is out of credit. An admin needs to top up the Gemini API quota before new galleries can render. Your venue credit was refunded.";
+    return "The image service is out of credit. An administrator needs to replenish the Gemini API balance before new galleries can be created. Your venue credit was refunded.";
   }
 
   if (err instanceof Error) {

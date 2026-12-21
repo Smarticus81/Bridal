@@ -7,7 +7,7 @@ Your first try-on
 Glimpse is a virtual try-on service. It lets you preview a bridal gown on your own photo before you visit the shop.
 
 00:07  How it works
-Your stylist supplies a photo of the gown. You choose a photo of yourself. Artificial intelligence combines them to show how the style might look on you.
+Your stylist supplies a photo of the gown. You choose a photo of yourself. Glimpse combines them to show how the style might look on you.
 
 00:18  Open your invitation
 Open the message from your stylist. Tap the private lookbook link. A lookbook is a collection of gowns picked for you. You don’t need to create an account.

@@ -87,7 +87,7 @@ export default function BrideGuidePage() {
           >
             <Copy size={15} /> Copy guide link
           </button>
-          <a className="bride-copy bride-pdf" href="/glimpse/bride-guide.pdf" download="Glimpse-Bridal-Fitting-Guide.pdf">
+          <a className="bride-copy bride-pdf" href="/glimpse/bride-guide.pdf?edition=atelier-06" download="Glimpse-Bridal-Fitting-Guide.pdf">
             <Download size={15} /> One-page guide (PDF)
           </a>
         </header>

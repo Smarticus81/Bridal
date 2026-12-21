@@ -16,14 +16,14 @@
           {
             "scene": "pair",
             "action": "Two photos, one preview",
-            "text": "You supply a photo of the dress. She supplies a photo of herself. Glimpse uses artificial intelligence to put the two together.",
+            "text": "You supply a photo of the dress. She supplies a photo of herself. Glimpse generates a preview, then compares the result with the original photos.",
             "at": 8.586
           },
           {
             "scene": "satin",
             "action": "From a photo to a fitting",
             "text": "The preview helps her decide what to try in person. You still measure her, check the fabric and confirm the fit in your shop.",
-            "at": 17.171
+            "at": 17.893
           },
           {
             "scene": "inbox",
@@ -361,7 +361,7 @@
           {
             "scene": "pair",
             "action": "How it works",
-            "text": "Your stylist supplies a photo of the gown. You choose a photo of yourself. Artificial intelligence combines them to show how the style might look on you.",
+            "text": "Your stylist supplies a photo of the gown. You choose a photo of yourself. Glimpse combines them to show how the style might look on you.",
             "at": 7.937
           },
           {

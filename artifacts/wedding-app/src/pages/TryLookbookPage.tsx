@@ -488,7 +488,7 @@ function TryOnPanel({
                 onChange={(e) => setConsent(e.target.checked)}
                 className="mt-1"
               />
-              <span>I’m 18 or older and agree to AI processing of my photo for this preview.</span>
+              <span>I’m 18 or older and agree to Glimpse digitally combining my photo with the gown photo to create this preview.</span>
             </label>
 
             <p className="text-xs leading-relaxed text-muted-foreground">

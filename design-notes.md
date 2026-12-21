@@ -184,3 +184,10 @@ final ask. CTAs escalate: "Start free" (header) → "Start with 5 free galleries
 ## Bridal boutique studio
 
 The boutique homepage leads into a three-view sample fitting. Generated editorial photography sits beside the bride, garment and try-on references. The sample uses a fictional adult and synthetic dress. The public comparison works without uploading personal data or consuming credits.
+
+## Virtual try-on terminology
+
+Name the result “virtual try-on” or “preview” and describe the action in
+plain language. Keep the processing explanation, photo consent, expiry and
+limits on size and fit visible. The same wording applies to the player,
+captions, narration, downloadable guides and the inventory controls.

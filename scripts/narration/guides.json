@@ -12,7 +12,7 @@
         {
           "scene": "pair",
           "action": "Two photos, one preview",
-          "text": "You supply a photo of the dress. She supplies a photo of herself. Glimpse uses artificial intelligence to put the two together."
+          "text": "You supply a photo of the dress. She supplies a photo of herself. Glimpse generates a preview, then compares the result with the original photos."
         },
         {
           "scene": "satin",
@@ -298,7 +298,7 @@
         {
           "scene": "pair",
           "action": "How it works",
-          "text": "Your stylist supplies a photo of the gown. You choose a photo of yourself. Artificial intelligence combines them to show how the style might look on you."
+          "text": "Your stylist supplies a photo of the gown. You choose a photo of yourself. Glimpse combines them to show how the style might look on you."
         },
         {
           "scene": "message",

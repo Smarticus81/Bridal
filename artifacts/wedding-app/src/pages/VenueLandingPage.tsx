@@ -325,7 +325,7 @@ export default function VenueLandingPage() {
         <GlimpseLogo variant="seal" />
         <nav aria-label="Footer">
           {shopSignupAvailable && <a href="/login">Shop sign-in</a>}
-          <a href="/glimpse/shop-guide.pdf" download="Glimpse-Bridal-Shop-Guide.pdf">Shop guide (PDF)</a>
+          <a href="/glimpse/shop-guide.pdf?edition=atelier-06" download="Glimpse-Bridal-Shop-Guide.pdf">Shop guide (PDF)</a>
           <a href="/bride-guide">Bride guides</a>
           <a href="/demo">Shop demo</a>
           <a href="/privacy">Privacy</a>

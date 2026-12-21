@@ -252,7 +252,7 @@ export default function CouplePage() {
 
   const venue = venueQuery.data;
 
-  // Guard rail: if the venue has too few photos, the AI has no reliable venue reference
+  // Guard rail: if the venue has too few photos, the renderer has no reliable venue reference
   if (!venue.media || venue.media.length < 5) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center font-sans">
