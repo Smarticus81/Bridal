@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, Heart, Trash2 } from "lucide-react";
-import { useForgetTryonLook } from "@workspace/api-client-react";
+import { getGetSessionByTokenQueryKey, useForgetTryonLook } from "@workspace/api-client-react";
 import {
   call,
   clearKey,
@@ -34,7 +34,13 @@ export function useCloset(token: string, enabled = true) {
     onSuccess: (r) => qc.setQueryData(queryKey, r),
     onError: () => void query.refetch(),
   });
-  return { owner, query, update };
+  const dropLook = (removed: string) => {
+    qc.removeQueries({ queryKey: getGetSessionByTokenQueryKey(removed), exact: true });
+    qc.setQueryData<Room>(queryKey, (room) =>
+      room && { ...room, looks: room.looks.filter((look) => look.token !== removed) },
+    );
+  };
+  return { owner, query, update, dropLook };
 }
 export type ClosetState = ReturnType<typeof useCloset>;
 function Quiz({ room, closet }: { room: Room; closet: ClosetState }) {
@@ -245,7 +251,7 @@ function Booking({ closet, room, looks }: { closet: ClosetState; room: Room; loo
     </details>
   );
 }
-export function Closet({ closet, token }: { closet: ClosetState; token: string }) {
+export function Closet({ closet, token, onDeleted }: { closet: ClosetState; token: string; onDeleted: () => void }) {
   const room = closet.query.data;
   const [view, set] = useState<"all" | "saved" | "compare">("all");
   const [picked, select] = useState<number[]>([]);
@@ -271,7 +277,6 @@ export function Closet({ closet, token }: { closet: ClosetState; token: string }
       )
     ) {
       clearKey(token);
-      sessionStorage.removeItem("bridal:job:" + token);
       location.reload();
     }
   };
@@ -368,6 +373,9 @@ export function Closet({ closet, token }: { closet: ClosetState; token: string }
                             { shareToken: l.token },
                             {
                               onSuccess: () => {
+                                closet.dropLook(l.token);
+                                select((ids) => ids.filter((id) => id !== l.id));
+                                onDeleted();
                                 void closet.query.refetch();
                                 set("all");
                               },

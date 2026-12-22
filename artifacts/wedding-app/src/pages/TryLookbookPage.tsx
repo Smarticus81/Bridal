@@ -1,5 +1,5 @@
 import { Closet, useCloset, type ClosetState } from "../retail/Closet";
-import { score, empty, money } from "../retail/data";
+import { score, empty, money, type Look } from "../retail/data";
 import { StudioMasthead } from "@/components/layout/StudioPage";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -63,22 +63,20 @@ function BrideLookbook({ token }: { token: string }) {
 
   const closet = useCloset(token, !!query.data?.usable);
   const prefs = { ...empty, ...closet.query.data?.preferences };
-  const storageKey = `bridal:job:${token}`;
-  const [lastJob, setLastJob] = useState(() => {
+  // The room is scoped to this browser and excludes purged and revoked looks.
+  // A favorite can sort ahead of the newest fitting, so use the session ID.
+  const lastJob = closet.query.data?.looks.reduce<Look | undefined>(
+    (latest, look) => look.token && (!latest || look.id > latest.id) ? look : latest,
+    undefined,
+  )?.token;
+  useEffect(() => {
+    // Retire the previous tab-local shortcut, which could outlive a deletion.
     try {
-      return sessionStorage.getItem(storageKey) || "";
-    } catch {
-      return "";
-    }
-  });
-  const remember = (shareToken: string) => {
-    setLastJob(shareToken);
-    try {
-      sessionStorage.setItem(storageKey, shareToken);
+      sessionStorage.removeItem("bridal:job:" + token);
     } catch {
       /* Private browsing */
     }
-  };
+  }, [token]);
   const [activeDress, setActiveDress] = useState<TryDress | null>(null);
 
   return (
@@ -124,15 +122,17 @@ function BrideLookbook({ token }: { token: string }) {
               </a>{" "}
               <span>Photo tips and fitting requests.</span>
             </p>
-            {lastJob && (
+            {query.data.usable && lastJob && (
               <a
                 className="mb-8 inline-block rounded-none border border-neutral-600 px-5 py-3 text-sm"
-                href={`/look/${lastJob}`}
+                href={`/look/${encodeURIComponent(lastJob)}`}
               >
                 Open your latest fitting →
               </a>
             )}
-            {query.data.usable && <Closet closet={closet} token={token} />}
+            {query.data.usable && (
+              <Closet closet={closet} token={token} onDeleted={() => setDraft({ file: null, email: "" })} />
+            )}
             <section className="invitation-rail grid grid-cols-2 gap-4 md:gap-6 lg:grid-cols-3">
               {[...query.data.dresses]
                 .sort((a, b) => score(b, prefs) - score(a, prefs))
@@ -194,7 +194,6 @@ function BrideLookbook({ token }: { token: string }) {
             dress={activeDress}
             shopSlug={query.data.shopSlug}
             uploadToken={query.data.uploadToken}
-            remember={remember}
             onClose={() => {
               setActiveDress(null);
               void closet.query.refetch();
@@ -216,7 +215,6 @@ function TryOnPanel({
   dress,
   shopSlug,
   uploadToken,
-  remember,
   onClose,
 }: {
   closet: ClosetState;
@@ -226,7 +224,6 @@ function TryOnPanel({
   dress: TryDress;
   shopSlug: string;
   uploadToken: string;
-  remember: (token: string) => void;
   onClose: () => void;
 }) {
   const [step, setStep] = useState<TryOnStep>("form");
@@ -292,14 +289,10 @@ function TryOnPanel({
     if (!jobToken || lead.isPending) return;
     try {
       await forget.mutateAsync({ shareToken: jobToken });
-      queryClient.removeQueries({
-        queryKey: getGetSessionByTokenQueryKey(jobToken),
-        exact: true,
-      });
+      closet.dropLook(jobToken);
       setJobToken("");
       setResult(null);
       setDraft({ file: null, email: "" });
-      remember("");
       setForgotten(true);
       setStep("done");
       void closet.query.refetch();
@@ -333,7 +326,6 @@ function TryOnPanel({
         },
       });
       void closet.query.refetch();
-      remember(accepted.shareToken);
       setJobToken(accepted.shareToken);
       void queryClient.invalidateQueries({
         queryKey: getGetLookbookByTokenQueryKey(token),
