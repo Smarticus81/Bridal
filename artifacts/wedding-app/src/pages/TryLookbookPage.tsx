@@ -45,16 +45,15 @@ function dressLine(dress: TryDress): string {
   return [dress.designer, dress.silhouette, dress.neckline].filter(Boolean).join(" · ");
 }
 
-export default function TryLookbookPage() {
+export default function TryLookbookPage({ present = false }: { present?: boolean }) {
   const { lookbookToken } = useParams<{ lookbookToken: string }>();
-  return <BrideLookbook key={lookbookToken} token={lookbookToken || ""} />;
+  return <BrideLookbook key={lookbookToken} token={lookbookToken || ""} live={present} />;
 }
 
 type PhotoDraft = { file: File | null; email: string; sample?: boolean };
 
-function BrideLookbook({ token }: { token: string }) {
+function BrideLookbook({ token, live }: { token: string; live: boolean }) {
   // Presentation is a view of a regular private fitting, never a billing or access flag.
-  const live = window.location.hash === "#live";
   const [draft, setDraft] = useState<PhotoDraft>({ file: null, email: "" });
 
   const query = useGetLookbookByToken(token, {

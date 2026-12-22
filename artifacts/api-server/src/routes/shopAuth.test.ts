@@ -754,6 +754,13 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
           [look.shopId, n, b.id, id, dress.data.id, cost],
         );
       };
+      await mem.query("update organizations set plan='admin' where id=$1", [id]);
+      try {
+        assert.equal((await request("/org", 200, owner.cookie)).data.organization.plan, "admin");
+        await request("/org/billing/checkout", 409, owner.cookie, { product: "credit_pack" });
+      } finally {
+        await mem.query("update organizations set plan='none' where id=$1", [id]);
+      }
       await insert(1, 0);
       const free = (await claimJob())!;
       const before = (await request("/org", 200, owner.cookie)).data.organization;

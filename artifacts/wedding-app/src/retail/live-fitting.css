@@ -66,6 +66,7 @@
   .live-caption h2 { font-size:clamp(21px,5.9vw,32px) }
   .live-reveal { width:100% }
   .live-time { gap:7px; font-size:1.25rem }
+  .live-stage { height:min(100%,96vw); align-self:center }
   .live-stage figcaption { font-size:12px; min-height:48px; align-items:center; line-height:1.1 }
   .live-fitting { gap:14px }
 }

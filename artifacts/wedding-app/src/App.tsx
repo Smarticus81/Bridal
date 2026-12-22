@@ -108,6 +108,7 @@ function Router() {
         <Route path="/boutique/:slug">{() => <RetailPublic />}</Route>
         <Route path="/vote">{() => <RetailPublic />}</Route>
         <Route path="/preferences">{() => <RetailPublic />}</Route>
+        <Route path="/try/:lookbookToken/live">{() => <TryLookbookPage present />}</Route>
         <Route path="/try/:lookbookToken">{() => <TryLookbookPage />}</Route>
         <Route path="/look/:shareToken">{() => <LookSharePage />}</Route>
 

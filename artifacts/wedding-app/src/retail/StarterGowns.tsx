@@ -12,7 +12,7 @@ export function StarterGowns({ samples, shopId, unlimited }: { samples: DressRes
   const start = (present = false) => {
     create.mutate(
       { data: { shopId, dressIds, purpose: "pre_appointment", expiresInDays: 7 } },
-      { onSuccess: (book) => window.location.assign("/try/" + encodeURIComponent(book.token) + (present ? "#live" : "")) },
+      { onSuccess: (book) => window.location.assign("/try/" + encodeURIComponent(book.token) + (present ? "/live" : "")) },
     );
   };
 
