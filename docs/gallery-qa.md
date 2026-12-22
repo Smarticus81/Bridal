@@ -50,13 +50,13 @@ Required environment:
 
 ```bash
 GOOGLE_AI_API_KEY=...
-GEMINI_IMAGE_MODEL=gemini-3-pro-image
-GEMINI_IMAGE_FALLBACK_MODELS=gemini-3.1-flash-image
+GEMINI_IMAGE_MODEL=gemini-nano-banana-3
+GEMINI_IMAGE_FALLBACK_MODELS=gemini-3-pro-image,gemini-nano-banana-2.1
 GEMINI_IMAGE_SIZE=2K
 GENERATED_IMAGE_MIN_CONTRAST=8
 GENERATED_IMAGE_MIN_SHARPNESS=6
 GALLERY_FRAME_ATTEMPTS=4
-GEMINI_QUALITY_MODEL=gemini-2.5-pro
+GEMINI_QUALITY_MODEL=gemini-4-carbon
 GALLERY_QUALITY_GATE=on
 GALLERY_MIN_LIKENESS_SCORE=0.82
 GALLERY_MIN_PARTNER_LIKENESS_SCORE=0.78
@@ -64,10 +64,7 @@ GALLERY_MIN_VENUE_SCORE=0.80
 GALLERY_MIN_COMPOSITION_SCORE=0.74
 ```
 
-Production QA should stay on Gemini 3 native image models: Gemini 3 Pro Image
-(Nano Banana Pro) first, then Gemini 3.1 Flash Image (Nano Banana 2) if the
-primary model is unavailable. Older image fallbacks can reduce reference
-capacity and should not be used for production likeness QA.
+Production QA uses Nano Banana 3, with Gemini 3 Pro Image and Nano Banana 2.1 as availability fallbacks. Gemini 4 Carbon reviews the results.
 
 ## Output
 

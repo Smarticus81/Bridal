@@ -1,3 +1,4 @@
+import { fittingAccess } from "../lib/fittingAccess.js";
 import { Router, type IRouter } from "express";
 import crypto from "crypto";
 import { eq, and, sql, ilike, gte, isNull } from "drizzle-orm";
@@ -49,6 +50,7 @@ import {
 import {
   canExposeGeneratedAssetsToSharePage,
   hasCompletePublicGalleryAssets,
+  isTryonLookSession,
 } from "../lib/sessionVisibility.js";
 import { findGalleryStyle } from "../lib/galleryStyles.js";
 
@@ -296,7 +298,7 @@ router.post("/venues/:slug/sessions", async (req, res): Promise<void> => {
   }
 
   // Per-IP creation rate limit: 10 sessions / hour
-  if (!rateLimit(`create:${clientKey(req)}`, 10, 60 * 60 * 1000)) {
+  if (!await rateLimit(`create:${clientKey(req)}`, 10, 60 * 60 * 1000)) {
     res.status(429).json({ error: "Too many sessions from this address. Try again later." });
     return;
   }
@@ -528,7 +530,7 @@ router.get("/sessions/by-token/:shareToken", async (req, res): Promise<void> => 
   const [session] = await db
     .select()
     .from(coupleSessionsTable)
-    .where(eq(coupleSessionsTable.shareToken, shareToken));
+    .where(and(eq(coupleSessionsTable.shareToken, shareToken), fittingAccess));
 
   if (!session) {
     res.status(404).json({ error: "Session not found" });
@@ -555,9 +557,12 @@ router.get("/sessions/by-token/:shareToken", async (req, res): Promise<void> => 
         .where(eq(generatedAssetsTable.sessionId, session.id))
         .orderBy(generatedAssetsTable.displayOrder)
     : [];
-  const publicGeneratedAssets = hasCompletePublicGalleryAssets(generatedAssets)
-    ? generatedAssets
-    : [];
+  // Expose the assets to the party either as a complete wedding gallery or as a
+  // remote try-on look (single image) — never a partially-generated gallery.
+  const publicGeneratedAssets =
+    hasCompletePublicGalleryAssets(generatedAssets) || isTryonLookSession(generatedAssets)
+      ? generatedAssets
+      : [];
 
   res.json(buildSessionDetailPayload(session, venue, venueMedia, publicGeneratedAssets, { includeEmail: false }));
 });
@@ -614,8 +619,8 @@ router.post("/sessions/recover", async (req, res): Promise<void> => {
   // Rate-limit BOTH per IP and per email so a single attacker can't enumerate
   // and a single inbox can't get spammed. 3 / 15 minutes each.
   const windowMs = 15 * 60 * 1000;
-  const ipOk = rateLimit(`recover:ip:${clientKey(req)}`, 5, windowMs);
-  const emailOk = rateLimit(`recover:email:${email}`, 3, windowMs);
+  const ipOk = await rateLimit(`recover:ip:${clientKey(req)}`, 5, windowMs);
+  const emailOk = await rateLimit(`recover:email:${email}`, 3, windowMs);
 
   const respond = (): void => {
     res.json({ accepted: true });
@@ -669,7 +674,7 @@ router.post("/sessions/:id/send-email", async (req, res): Promise<void> => {
     return;
   }
 
-  if (!rateLimit(`send:owner:${session.venueId}`, 30, 60 * 60 * 1000)) {
+  if (!await rateLimit(`send:owner:${session.venueId}`, 30, 60 * 60 * 1000)) {
     res.status(429).json({ error: "Owner send-email rate limit reached. Try again later." });
     return;
   }
@@ -723,7 +728,7 @@ router.post("/sessions/by-token/:shareToken/send-email", async (req, res): Promi
   const [session] = await db
     .select()
     .from(coupleSessionsTable)
-    .where(eq(coupleSessionsTable.shareToken, shareToken));
+    .where(and(eq(coupleSessionsTable.shareToken, shareToken), fittingAccess));
   if (!session) {
     res.status(404).json({ error: "Session not found" });
     return;
@@ -734,7 +739,7 @@ router.post("/sessions/by-token/:shareToken/send-email", async (req, res): Promi
     return;
   }
 
-  if (!rateLimit(`send:token:${shareToken}`, 5, 60 * 60 * 1000)) {
+  if (!await rateLimit(`send:token:${shareToken}`, 5, 60 * 60 * 1000)) {
     res.status(429).json({ error: "Too many send requests for this session. Try again later." });
     return;
   }

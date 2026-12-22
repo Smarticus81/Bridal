@@ -11,6 +11,7 @@ export type OrganizationResponseOrganization = {
   id: number;
   name: string;
   plan: OrganizationResponseOrganizationPlan;
+  packCredits?: number;
   creditsBalance: number;
   billingPeriodEnd?: Date | null;
   clerkOrgId: string;

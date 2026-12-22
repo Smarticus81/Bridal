@@ -1,0 +1,158 @@
+Glimpse for bridal shops
+========================
+
+00:00  What is Glimpse?
+
+00:00  Virtual bridal try-on
+Glimpse is a virtual try-on service for bridal shops. A bride can see a preview of herself in a gown you carry, right from her phone.
+
+00:08  Two photos, one preview
+You supply a photo of the dress. She supplies a photo of herself. Glimpse generates a preview, then compares the result with the original photos.
+
+00:17  From a photo to a fitting
+The preview helps her decide what to try in person. You still measure her, check the fabric and confirm the fit in your shop.
+
+00:25  Her choice reaches you
+Let’s follow Maya from her first inquiry to a fitting request. She’s deciding between lace and a simpler gown. We’ll show her both, then find her choice in our inbox.
+
+00:38  Set up your shop
+
+00:38  Create shop
+On the Glimpse home page, choose Create shop. Already have an account? Choose Sign in and use your existing login so you keep the same catalog.
+
+00:48  Name and work email
+Enter your shop name as you want brides to see it. Add a work email you can access. This is your sign-in address.
+
+00:56  15 characters or more
+Use a unique password with at least fifteen characters. Save it in your password manager and select Create shop.
+
+01:05  Save your recovery key
+This next screen matters. Click the copy icon beside your recovery key. Store it with your password, somewhere private. It’s shown only once, and you need it to reset a forgotten password.
+
+01:17  Open catalog
+Once it’s safely stored, check I’ve saved my key. Click Open catalog.
+
+01:24  Add your first gown
+
+01:24  Your digital rack
+Your gown catalog is your shop’s digital rack. Add each style once, and you can offer it to different brides. Open Add a gown if the form is closed.
+
+01:35  Match the stock tag
+The first box says SKU. That’s the code on your stock tag. We’ll enter JB-014, so a stylist can find the exact sample later.
+
+01:48  Name the style
+Under Style name, enter the name your bride will recognize. We’ll call this gown Linden.
+
+01:55  Check availability
+Set Status to match your inventory. We have this sample here, so we’ll keep In stock. Click Add dress.
+
+02:04  Front photo needed
+The gown now has a card. Front photo needed means it’s saved, but the system still needs a picture before a bride can try it on.
+
+02:14  Photograph the gown
+
+02:14  Show the entire front
+Use a clear front photo you have permission to share. Include the neckline, waist and entire hem. Cropping out the skirt leaves the system guessing about its shape.
+
+02:26  Add photo
+On Linden’s card, choose Full-length front, then click Add photo. Select the matching file from your device.
+
+02:34  Check the thumbnail
+Wait for the picture and selection box to appear. Check that the photo, name and stock code all match.
+
+02:42  Label extra views
+If lace is hard to see, choose Lace or neckline, then Add photo again for a close-up. Label each extra view correctly so the system knows which detail it shows.
+
+02:55  Offer a second option
+Repeat those steps for Faye, our one-shoulder gown. Now Maya can compare two different shapes without browsing the entire store.
+
+03:04  Choose gowns for Maya
+
+03:04  Select the gowns
+A lookbook is a private collection you choose for one bride. In Gown catalog, tick the box on each dress you want Maya to see.
+
+03:13  Build lookbook
+Look for two selected, then click Build lookbook. If a gown has no checkbox, go back and add its full-length front photo.
+
+03:24  Check the location
+Check the Shop field. Pick the location where Maya will visit, so the invitation carries the right shop name.
+
+03:32  Before an appointment
+Under Purpose, choose Before an appointment. If you’re following up after a visit, use After an appointment instead.
+
+03:41  Set an expiry
+Enter how many days the link should work. We’ll use seven. That gives Maya a week to compare dresses. After that, she’ll need a new invitation.
+
+03:51  Send the invitation
+
+03:51  Create the link
+Review the checked gowns. Click Send lookbook and wait for Link ready. That button creates a link. You still need to deliver it to Maya.
+
+04:01  Check her view
+Choose Preview to check what she’ll see. Verify the shop and both gowns, then return to the Lookbooks tab.
+
+04:09  Copy the invitation
+Choose Copy invitation and bride videos. It copies a message with her lookbook and two short guides. Copy link only gives you just the collection.
+
+04:20  Paste and send
+Open your usual email or messaging app. Select Maya, paste the message, check the recipient and press Send there. Anyone with the link can open it, so send it privately.
+
+04:33  Find the link again
+If she loses the message, open Lookbooks. Under Private links, find the active invitation and copy it again. For an expired link, create a new one.
+
+04:44  See the bride’s side
+
+04:44  Open the collection
+Now we’re on Maya’s phone. She opens the lookbook link, without a shop account, and taps Linden to start.
+
+04:53  Take a full-length photo
+She needs a clear photo of herself, dressed, standing alone in even light. Face the camera, keep both feet in frame and leave space between arms and waist. This lets the system see her outline.
+
+05:08  Choose her photo
+Maya taps Choose photo, selects her picture and checks the filename. Change photo lets her replace it.
+
+05:17  Enter a reply address
+She enters the email where she wants to hear from you if she requests a fitting.
+
+05:23  Ask for permission
+She reads the permission statement and checks the box if she agrees. Let her make that decision herself.
+
+05:30  See it on you
+She taps See it on you once. The service checks her photo, generates a preview, then compares the result with the original photos.
+
+05:41  Wait for review
+She can wait here or open the private status page to check progress. We’ve shortened the wait for this example.
+
+05:48  Compare the results
+
+05:48  Review the first look
+Here’s Linden on Maya. She can look at how the neckline frames her face and where the lace sits. A preview can’t confirm size or exact fabric.
+
+05:59  Try another dress
+Maya taps Try another dress and selects Faye. While this page stays open, she can reuse her photo and email.
+
+06:08  Confirm each try-on
+She checks the details, gives permission for this gown, and taps See it on you again.
+
+06:14  Compare the silhouettes
+Now she can see the one-shoulder drape. She can keep trying gowns while the link is active and the shop has credits.
+
+06:22  Check available credits
+Back in your shop, Account and billing shows your available credits. Each delivered preview uses one shop credit. If a preview fails review, that credit comes back.
+
+06:33  If a preview fails
+If a preview fails, suggest a clearer photo and Try another photo. From a failed review, Maya can still request an in-store fitting or delete her photo.
+
+06:44  Arrange the fitting
+
+06:44  Request a fitting
+Maya wants to try Faye in person. On that preview she taps Request a fitting and waits for Fitting request sent. This tells you which gown she wants.
+
+06:56  Find the request
+In your shop workspace, open Fitting requests. Match her email with Faye and the stock code. Pull that gown from your rack.
+
+07:05  Email the bride
+Choose Email bride to open a draft in your email app. Offer a couple of times. A request alone doesn’t reserve an appointment.
+
+07:14  Confirm the appointment
+When Maya replies, confirm the time and location in your usual booking system. Have her selected dress ready when she arrives.

@@ -1,3 +1,4 @@
+import { fittingAccess, galleryOnly } from "../lib/fittingAccess.js";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { Readable } from "stream";
 import { and, eq } from "drizzle-orm";
@@ -19,12 +20,18 @@ import {
   coupleMediaTable,
   generatedAssetsTable,
   uploadIntentsTable,
+  dressMediaTable,
+  dressesTable,
+  lookbookDressesTable,
 } from "@workspace/db";
-import { rateLimit, clientKey } from "../lib/rateLimit";
+import { reserveUploadSlot, clientKey } from "../lib/rateLimit";
 import { getCallerOrgDbId, requireOrgVenue } from "../lib/orgAuth.js";
 import { verifyCoupleUploadToken } from "../lib/uploadToken";
 import { canReadVenueMediaReference } from "../lib/objectAccess";
-import { canReadGeneratedAssetWithShareToken } from "../lib/sessionVisibility";
+import {
+  canReadGeneratedAssetWithShareToken,
+  canReadTryonLookWithShareToken,
+} from "../lib/sessionVisibility";
 
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
@@ -63,7 +70,8 @@ router.post("/storage/uploads/request-url", async (req: Request, res: Response) 
       res.status(400).json({ error: "Upload must be a JPG, PNG, or WebP image up to 50MB." });
       return;
     }
-    if (!rateLimit(`upload:${clientKey(req)}`, 120, 60 * 60 * 1000)) {
+    const trackBridePhoto = await reserveUploadSlot(clientKey(req));
+    if (!trackBridePhoto) {
       res.status(429).json({ error: "Too many uploads. Try again later." });
       return;
     }
@@ -72,7 +80,9 @@ router.post("/storage/uploads/request-url", async (req: Request, res: Response) 
       return;
     }
     let venueId: number;
-    if (purpose === "venue") {
+    if (purpose === "venue" || purpose === "dress") {
+      // Dress catalog photos are org-authed by the shop that owns the dress,
+      // exactly like venue media. The upload intent records the shop as venueId.
       const venue = await requireOrgVenue(req, res, venueSlug);
       if (!venue) return;
       venueId = venue.id;
@@ -112,6 +122,8 @@ router.post("/storage/uploads/request-url", async (req: Request, res: Response) 
       sizeBytes: size,
       expiresAt: new Date(Date.now() + UPLOAD_INTENT_TTL_MS),
     });
+
+    if (purpose === "couple") await trackBridePhoto(objectPath);
 
     res.json(
       RequestUploadUrlResponse.parse({
@@ -153,6 +165,7 @@ router.get("/storage/public-objects/*filePath", async (req: Request, res: Respon
     res.status(response.status);
     response.headers.forEach((value, key) => res.setHeader(key, value));
 
+    res.setHeader("Cache-Control", "private, no-store");
     if (response.body) {
       const nodeStream = Readable.fromWeb(response.body as ReadableStream<Uint8Array>);
       nodeStream.pipe(res);
@@ -209,6 +222,7 @@ router.get("/storage/objects/*path", async (req: Request, res: Response) => {
     res.status(response.status);
     response.headers.forEach((value, key) => res.setHeader(key, value));
 
+    res.setHeader("Cache-Control", "private, no-store");
     if (response.body) {
       const nodeStream = Readable.fromWeb(response.body as ReadableStream<Uint8Array>);
       nodeStream.pipe(res);
@@ -273,6 +287,17 @@ async function canReadStoredObject(req: Request, objectPath: string): Promise<bo
     });
   }
 
+  // Dress catalog media is public once the dress has been curated into a
+  // lookbook — that is the shop's own act of sharing it with a bride. Media of
+  // dresses never placed in a lookbook stays private to the owning org.
+  const curatedDressMedia = await db
+    .select({ id: dressMediaTable.id })
+    .from(dressMediaTable)
+    .innerJoin(lookbookDressesTable, eq(dressMediaTable.dressId, lookbookDressesTable.dressId))
+    .where(eq(dressMediaTable.objectKey, objectPath))
+    .limit(1);
+  if (curatedDressMedia.length > 0) return true;
+
   const shareToken = typeof req.query.shareToken === "string" ? req.query.shareToken : "";
   if (shareToken) {
     const generatedCandidates = await db
@@ -284,7 +309,7 @@ async function canReadStoredObject(req: Request, objectPath: string): Promise<bo
       })
       .from(generatedAssetsTable)
       .innerJoin(coupleSessionsTable, eq(generatedAssetsTable.sessionId, coupleSessionsTable.id))
-      .where(eq(coupleSessionsTable.shareToken, shareToken));
+      .where(and(eq(coupleSessionsTable.shareToken, shareToken), fittingAccess));
     const generated = generatedCandidates.find((asset) => storedObjectMatchesPath(asset.objectKey, objectPath));
     if (generated) {
       const sessionAssets = await db
@@ -294,11 +319,24 @@ async function canReadStoredObject(req: Request, objectPath: string): Promise<bo
         })
         .from(generatedAssetsTable)
         .where(eq(generatedAssetsTable.sessionId, generated.sessionId));
-      if (canReadGeneratedAssetWithShareToken(generated.status, sessionAssets)) return true;
+      if (
+        canReadGeneratedAssetWithShareToken(generated.status, sessionAssets) ||
+        canReadTryonLookWithShareToken(generated.status, sessionAssets)
+      ) {
+        return true;
+      }
     }
   }
 
   if (callerOrgId == null) return false;
+  const [catalogPhoto] = await db
+    .select({ id: dressMediaTable.id })
+    .from(dressMediaTable)
+    .innerJoin(dressesTable, eq(dressesTable.id, dressMediaTable.dressId))
+    .where(and(eq(dressMediaTable.objectKey, objectPath), eq(dressesTable.organizationId, callerOrgId)))
+    .limit(1);
+  if (catalogPhoto) return true;
+
   const ownedGeneratedCandidates = await db
     .select({ id: generatedAssetsTable.id, objectKey: generatedAssetsTable.objectKey })
     .from(generatedAssetsTable)
@@ -306,6 +344,7 @@ async function canReadStoredObject(req: Request, objectPath: string): Promise<bo
     .innerJoin(venuesTable, eq(coupleSessionsTable.venueId, venuesTable.id))
     .where(
       and(
+        galleryOnly,
         eq(generatedAssetsTable.objectKey, objectPath),
         eq(venuesTable.organizationId, callerOrgId),
       ),
@@ -318,7 +357,7 @@ async function canReadStoredObject(req: Request, objectPath: string): Promise<bo
       .from(generatedAssetsTable)
       .innerJoin(coupleSessionsTable, eq(generatedAssetsTable.sessionId, coupleSessionsTable.id))
       .innerJoin(venuesTable, eq(coupleSessionsTable.venueId, venuesTable.id))
-      .where(eq(venuesTable.organizationId, callerOrgId));
+      .where(and(galleryOnly,eq(venuesTable.organizationId, callerOrgId)));
     ownedGenerated = generatedCandidates.find((asset) => storedObjectMatchesPath(asset.objectKey, objectPath));
   }
   if (ownedGenerated) return true;
@@ -328,7 +367,7 @@ async function canReadStoredObject(req: Request, objectPath: string): Promise<bo
     .from(coupleMediaTable)
     .innerJoin(coupleSessionsTable, eq(coupleMediaTable.sessionId, coupleSessionsTable.id))
     .innerJoin(venuesTable, eq(coupleSessionsTable.venueId, venuesTable.id))
-    .where(and(eq(coupleMediaTable.objectKey, objectPath), eq(venuesTable.organizationId, callerOrgId)))
+    .where(and(galleryOnly, eq(coupleMediaTable.objectKey, objectPath), eq(venuesTable.organizationId, callerOrgId)))
     .limit(1);
   let ownedCouple: { id: number; objectKey: string } | undefined = ownedCoupleCandidates[0];
   if (!ownedCouple) {
@@ -337,7 +376,7 @@ async function canReadStoredObject(req: Request, objectPath: string): Promise<bo
       .from(coupleMediaTable)
       .innerJoin(coupleSessionsTable, eq(coupleMediaTable.sessionId, coupleSessionsTable.id))
       .innerJoin(venuesTable, eq(coupleSessionsTable.venueId, venuesTable.id))
-      .where(eq(venuesTable.organizationId, callerOrgId));
+      .where(and(galleryOnly,eq(venuesTable.organizationId, callerOrgId)));
     ownedCouple = coupleCandidates.find((asset) => storedObjectMatchesPath(asset.objectKey, objectPath));
   }
   return !!ownedCouple;

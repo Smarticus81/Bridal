@@ -1,7 +1,7 @@
 import { pgTable, text, serial, timestamp, integer } from "drizzle-orm/pg-core";
 import { TRIAL_CREDITS } from "./venues";
 
-export const ORG_PLANS = ["trial", "starter", "growth", "none"] as const;
+export const ORG_PLANS = ["trial", "starter", "growth", "none", "admin"] as const;
 export type OrgPlan = (typeof ORG_PLANS)[number];
 
 /**
@@ -15,6 +15,7 @@ export const organizationsTable = pgTable("organizations", {
   name: text("name").notNull(),
   plan: text("plan").notNull().default("trial"),
   creditsBalance: integer("credits_balance").notNull().default(TRIAL_CREDITS),
+  packCredits: integer("pack_credits").notNull().default(0),
   // Stripe billing lives on the organization, never on a venue.
   stripeCustomerId: text("stripe_customer_id"),
   stripeSubscriptionId: text("stripe_subscription_id"),

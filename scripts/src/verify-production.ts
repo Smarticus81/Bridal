@@ -1,3 +1,4 @@
+import { validateBridalEvidence } from "./bridal-evidence.js";
 import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
@@ -172,8 +173,8 @@ function checkGalleryQaEvidence(): CheckResult {
     if (report.summary?.reelReady !== true || typeof report.reelPath !== "string") {
       failures.push("motion reel is missing");
     }
-    if (report.models?.image !== "gemini-3-pro-image") {
-      failures.push("primary image model is not gemini-3-pro-image");
+    if (report.models?.image !== "gemini-nano-banana-3") {
+      failures.push("expected gemini-nano-banana-3 as the primary image model");
     }
     if (report.models?.qualityGate !== "on") failures.push("quality gate was not enabled");
     if (!numberAtLeast(report.summary?.minLikenessScore, 0.82)) {
@@ -303,7 +304,7 @@ async function checkDatabaseSchema(): Promise<CheckResult> {
     if (missing.length > 0) {
       return fail(
         "database schema",
-        `Missing required schema items: ${missing.join(", ")}. Run pnpm --filter @workspace/db run push or apply supabase/bootstrap.sql.`,
+        `Missing required schema items: ${missing.join(", ")}. Check the migration for the configured schema in docs/production-readiness.md.`,
       );
     }
     return ok("database schema", "All required production tables, columns, and indexes exist.");
@@ -326,7 +327,9 @@ function readinessUrl(base: string): string {
 }
 
 async function checkRemoteReadiness(baseUrl: string): Promise<CheckResult> {
-  const url = readinessUrl(baseUrl);
+  const target = new URL(readinessUrl(baseUrl));
+  if(!hasFlag("--legacy-gallery"))target.searchParams.set("scope","operations");
+  const url = target.toString();
   try {
     const response = await fetch(url, {
       signal: AbortSignal.timeout(15_000),
@@ -343,6 +346,11 @@ async function checkRemoteReadiness(baseUrl: string): Promise<CheckResult> {
     const degraded = Object.entries(body.checks ?? {})
       .filter(([, status]) => status !== "ok")
       .map(([name, status]) => `${name}=${status}`);
+    if(!hasFlag("--legacy-gallery")){
+      for(const k of ["env","auth","database","storage","ai","billing","email","qualityGate","imageModel","fittings","ffmpeg","leases","refunds","renders","webhooks","reminders","erasure"]){
+        if(!Object.hasOwn(body.checks??{},k))degraded.push(k+"=missing");
+      }
+    }
     if (!response.ok || body.status !== "ok" || degraded.length > 0) {
       return fail(
         "remote readiness",
@@ -360,6 +368,16 @@ async function checkRemoteReadiness(baseUrl: string): Promise<CheckResult> {
   }
 }
 
+function checkBridalQaEvidence(): CheckResult {
+  if(hasFlag("--skip-qa")) return ok("bridal QA","Skipped by --skip-qa.");
+  const report=path.resolve(argValue("--qa-report")??"qa-output/bridal/report.json");
+  const approval=path.resolve(argValue("--qa-acceptance")??path.join(path.dirname(report),"manual-acceptance.json"));
+  if(!fs.existsSync(report)||!fs.existsSync(approval))return fail("bridal QA","Missing consented report or stylist approval. See docs/bridal-release.md.");
+  try{
+    const n=validateBridalEvidence(report,approval);
+    return ok("bridal QA",n+" approved fittings with verified files.");
+  }catch(e){return fail("bridal QA",e instanceof Error?e.message:"Review failed");}
+}
 function printResults(results: CheckResult[]): void {
   for (const result of results) {
     const marker = result.status === "ok" ? "OK" : "FAIL";
@@ -374,26 +392,27 @@ if (help) {
       "Usage: pnpm run verify:production -- [--url https://your-app.example] [--skip-db] [--skip-smoke] [--skip-qa]",
       "",
       "Checks production env policy, built artifacts, source-contract smoke tests,",
-      "local or Dockerfile-provisioned ffmpeg availability, saved gallery QA evidence,",
+      "local or Dockerfile-provisioned ffmpeg availability, saved bridal QA evidence,",
       "database schema readiness, and optionally the deployed /api/readyz endpoint.",
       "",
-      "Gallery QA evidence defaults to qa-output/live-gallery/quality-report.json and",
-      "qa-output/live-gallery/manual-acceptance.json. Override with --qa-report and --qa-acceptance.",
+      "Use --remote-only --url https://www.glimpsebridal.com for a live operational probe.",
+      "Supply --qa-report and --qa-acceptance for launch checks. Use --legacy-gallery only for historical venue builds.",
     ].join("\n"),
   );
   process.exit(0);
 }
 
-const results: CheckResult[] = [
+const results: CheckResult[] = hasFlag("--remote-only") ? [] : [
   checkProductionEnv(),
   checkBuiltArtifacts(),
   await checkSecuritySmoke(),
   await checkFfmpeg(),
-  checkGalleryQaEvidence(),
+  hasFlag("--legacy-gallery") ? checkGalleryQaEvidence() : checkBridalQaEvidence(),
   await checkDatabaseSchema(),
 ];
 
 const url = argValue("--url") ?? process.env.VERIFY_PRODUCTION_URL ?? null;
+if(!url && hasFlag("--remote-only")) results.push(fail("remote readiness","--url is required."));
 if (url) {
   results.push(await checkRemoteReadiness(url));
 }

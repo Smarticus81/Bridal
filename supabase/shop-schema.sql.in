@@ -1,0 +1,42 @@
+-- One-time install in an existing Supabase project. Apply as a migration,
+-- inserting bootstrap.sql at the include marker via scripts/shop-schema.cjs.
+-- The login is enabled separately by the deployment administrator.
+-- No existing schema, role, table, or grant is modified.
+CREATE SCHEMA aislework;
+CREATE ROLE aislework_api NOLOGIN NOINHERIT NOCREATEDB NOCREATEROLE CONNECTION LIMIT 15;
+ALTER ROLE aislework_api SET search_path TO aislework;
+SET LOCAL search_path TO aislework;
+DO $guard$
+BEGIN
+  IF current_schema() IS DISTINCT FROM 'aislework' THEN
+    RAISE EXCEPTION 'Run the complete migration in a single transaction';
+  END IF;
+END $guard$;
+-- include: bootstrap.sql
+
+-- Shop ownership is independent of editable venue contact details.
+ALTER TABLE aislework.organizations ADD COLUMN verified_owner_email text UNIQUE;
+ALTER TABLE aislework.owner_login_tokens ADD COLUMN shop_name text;
+CREATE INDEX owner_links_expiry ON aislework.owner_login_tokens(expires_at);
+CREATE INDEX owner_sessions_expiry ON aislework.owner_sessions(expires_at);
+CREATE INDEX owner_sessions_email ON aislework.owner_sessions(owner_email);
+CREATE INDEX leads_by_org ON aislework.leads(organization_id, created_at DESC);
+CREATE INDEX sessions_by_shop ON aislework.couple_sessions(venue_id, created_at DESC);
+CREATE INDEX lookbooks_by_org ON aislework.lookbooks(organization_id, created_at DESC);
+CREATE INDEX consent_by_session ON aislework.consent_records(session_id);
+
+-- No API role has schema usage. Only the app role is allowed through RLS.
+GRANT USAGE ON SCHEMA aislework TO aislework_api;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA aislework TO aislework_api;
+GRANT USAGE ON ALL SEQUENCES IN SCHEMA aislework TO aislework_api;
+DO $setup$
+DECLARE item record;
+BEGIN
+  FOR item IN SELECT tablename FROM pg_tables WHERE schemaname='aislework' LOOP
+    EXECUTE format('ALTER TABLE aislework.%I ENABLE ROW LEVEL SECURITY', item.tablename);
+    EXECUTE format('CREATE POLICY shop_server ON aislework.%I FOR ALL TO aislework_api USING (true) WITH CHECK (true)', item.tablename);
+  END LOOP;
+  IF has_schema_privilege('anon','aislework','USAGE') OR has_schema_privilege('authenticated','aislework','USAGE') THEN
+    RAISE EXCEPTION 'Shop schema must be private';
+  END IF;
+END $setup$;

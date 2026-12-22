@@ -1,0 +1,37 @@
+name: Bridal release checks
+on:
+  pull_request:
+  push:
+    branches: [claude/bridal-tryon-port-cbr0ov]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mobile/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --dir mobile install --frozen-lockfile
+      - run: pnpm run build
+      - run: pnpm test:server
+      - run: pnpm smoke:security
+      - name: Exercise failure recovery on a disposable local database
+        run: |
+          export PATH="$(pg_config --bindir):$PATH"
+          pnpm test:recovery
+      - run: pnpm --dir mobile typecheck
+      - run: pnpm --dir mobile test
+      - run: pnpm audit --prod
+      - run: pnpm --dir mobile audit --prod

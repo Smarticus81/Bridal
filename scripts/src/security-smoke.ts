@@ -170,12 +170,17 @@ const sessionVisibilityModule = (await import(
   hasCompletePublicGalleryAssets: (
     assets: Array<{ assetType: string; displayOrder: number }>,
   ) => boolean;
+  canReadTryonLookWithShareToken: (
+    status: string,
+    assets: Array<{ assetType: string; displayOrder: number }>,
+  ) => boolean;
 };
 
 const {
   canExposeGeneratedAssetsToSharePage,
   canReadGeneratedAssetWithShareToken,
   hasCompletePublicGalleryAssets,
+  canReadTryonLookWithShareToken,
 } = sessionVisibilityModule;
 
 const referenceQualityModule = (await import(
@@ -488,9 +493,9 @@ try {
     RESEND_API_KEY: "re_live_real",
     EMAIL_FROM: "glimpse <noreply@examplevenue.com>",
     GOOGLE_AI_API_KEY: "AIzaProductionLikeKey123",
-    GEMINI_IMAGE_MODEL: "gemini-3-pro-image",
-    GEMINI_IMAGE_FALLBACK_MODELS: "gemini-3.1-flash-image",
-    GEMINI_QUALITY_MODEL: "gemini-2.5-pro",
+    GEMINI_IMAGE_MODEL: "gemini-nano-banana-3",
+    GEMINI_IMAGE_FALLBACK_MODELS: "gemini-3-pro-image,gemini-nano-banana-2.1",
+    GEMINI_QUALITY_MODEL: "gemini-4-carbon",
     GEMINI_IMAGE_SIZE: "2K",
     GALLERY_FRAME_ATTEMPTS: "4",
     GALLERY_QUALITY_GATE: "on",
@@ -510,22 +515,25 @@ try {
     CLERK_PUBLISHABLE_KEY: "",
     CLERK_WEBHOOK_SIGNING_SECRET: "",
   };
-  assert.deepEqual(
-    validateProductionEnvironment(clerklessProductionEnv),
-    [],
-    "Clerk is optional at boot; owner/org routes degrade to 503 until configured",
-  );
+  assert.ok(validateProductionEnvironment(clerklessProductionEnv).some(error => error.includes("live Clerk")),
+    "Setup mode must never pass the launch check without working shop authentication");
+  const privateShopEnv = {
+    ...clerklessProductionEnv, DATABASE_SCHEMA: "aislework", SHOP_AUTH_PROVIDER: "email",
+    SESSION_SECRET: "long-synthetic-session-secret-for-tests",
+  };
+  assert.deepEqual(validateProductionEnvironment(privateShopEnv), []);
+  assert.ok(validateProductionEnvironment({ ...privateShopEnv, DATABASE_SCHEMA: "public" })
+    .some(error => error.includes("private aislework")));
+  assert.ok(validateProductionEnvironment({ ...privateShopEnv, SESSION_SECRET: "short" })
+    .some(error => error.includes("SESSION_SECRET")));
 
   const testKeyClerkEnv = {
     ...productionEnv,
     CLERK_SECRET_KEY: "sk_test_1234567890abcdef",
     CLERK_PUBLISHABLE_KEY: "pk_test_1234567890abcdef",
   };
-  assert.deepEqual(
-    validateProductionEnvironment(testKeyClerkEnv),
-    [],
-    "Clerk development-instance keys are accepted so staging deploys can boot",
-  );
+  assert.ok(validateProductionEnvironment(testKeyClerkEnv).some(error => error.includes("live Clerk")),
+    "Clerk development instances must never pass the production launch check");
 
   const brokenProductionEnv = {
     ...productionEnv,
@@ -593,11 +601,11 @@ try {
     "production env keeps automated quality review enabled",
   );
   assert.ok(
-    envErrors.some((error) => error.includes("gemini-3-pro-image")),
-    "production env requires the Pro image model first for likeness quality",
+    envErrors.some((error) => error.includes("gemini-nano-banana-3")),
+    "production env requires a supported primary image model",
   );
   assert.ok(
-    envErrors.some((error) => error.includes("Gemini 3 native image models only")),
+    envErrors.some((error) => error.includes("supported multi-reference Gemini image models")),
     "production env rejects lower-reference image fallbacks",
   );
   assert.ok(
@@ -630,7 +638,7 @@ try {
   );
   assert.ok(
     envErrors.some((error) => error.includes("GEMINI_QUALITY_MODEL")),
-    "production env requires a Pro quality judge",
+    "production env rejects an unsupported quality judge",
   );
   assert.ok(
     envErrors.some((error) => error.includes("v1beta Gemini API")),
@@ -843,6 +851,21 @@ try {
     true,
     "share-token object reads allow generated assets after the ready gallery has a complete asset bundle",
   );
+  assert.equal(
+    canReadTryonLookWithShareToken("processing", [{ assetType: "image", displayOrder: 1 }]),
+    false,
+    "share-token try-on look reads reject a look until the session is ready",
+  );
+  assert.equal(
+    canReadTryonLookWithShareToken("ready", [{ assetType: "image", displayOrder: 1 }]),
+    true,
+    "share-token try-on look reads allow a single ready look image",
+  );
+  assert.equal(
+    canReadTryonLookWithShareToken("ready", completeGalleryAssets),
+    false,
+    "the single-look try-on reader never widens visibility into a wedding gallery bundle",
+  );
   const titleCard = await buildReelTitleCard({ venueName: "Willow & Stone <Estate>" });
   assert.ok(titleCard, "branded motion reel title card is produced when a venue name exists");
   const titleCardMeta = await sharp(titleCard).metadata();
@@ -961,6 +984,11 @@ try {
     false,
     "gallery generation does not pre-slice venue media before preserving required coverage",
   );
+  assert.match(
+    storageRoute,
+    /dressMediaTable[\s\S]*innerJoin\(lookbookDressesTable, eq\(dressMediaTable\.dressId, lookbookDressesTable\.dressId\)\)[\s\S]*eq\(dressMediaTable\.objectKey, objectPath\)[\s\S]*curatedDressMedia\.length > 0\) return true/s,
+    "dress catalog media is public only once the dress is curated into a lookbook",
+  );
   const uploadHookSource = fs.readFileSync(
     new URL("../../lib/object-storage-web/src/use-upload.ts", import.meta.url),
     "utf8",
@@ -1015,8 +1043,8 @@ try {
   );
   assert.match(
     healthRoute,
-    /productionImageModelChainReady[\s\S]*models\[0\] === "gemini-3-pro-image"[\s\S]*models\.every[\s\S]*gemini-3[\s\S]*imageModel: productionImageModelChainReady\(\) \? "ok" : "degraded"/s,
-    "readiness endpoint degrades when the production image model chain leaves Gemini 3 native image models",
+    /productionImageModelChainReady[\s\S]*supportsPrimary\(models\[0\]\)[\s\S]*models\.every\(supportsReferences\)[\s\S]*imageModel: productionImageModelChainReady\(\) \? "ok" : "degraded"/s,
+    "readiness endpoint degrades when the production image model chain leaves supported Gemini models",
   );
   const productionVerifier = fs.readFileSync(
     new URL("../../scripts/src/verify-production.ts", import.meta.url),
@@ -1208,7 +1236,7 @@ try {
   assert.match(
     orgAuthSource,
     /requireOrgVenue\(req: Request, res: Response, slug: string\)[\s\S]*requireOwnerMutationOrigin\(req, res\)[\s\S]*requireOrg\(req, res\)[\s\S]*eq\(venuesTable\.organizationId, ctx\.org\.id\)/s,
-    "venue authorization checks request origin, then requires a Clerk session with an active organization that owns the venue",
+    "venue authorization checks request origin, then requires an authenticated session with an active organization that owns the venue",
   );
   assert.match(
     venueRoutesSource,
@@ -1217,12 +1245,17 @@ try {
   );
   assert.ok(
     !/owners\/(login|logout|password-login|login-link|recover)|OWNER_SESSION_COOKIE/.test(venueRoutesSource),
-    "legacy owner cookie/password/magic-link endpoints are fully removed (Clerk owns auth)",
+    "legacy owner cookie/password/magic-link endpoints are fully removed from venue routes",
   );
   assert.match(
     serverIndex,
-    /cleanupExpiredUploadIntents[\s\S]*uploadIntentCleanupBatchSize\(\)[\s\S]*isNull\(uploadIntentsTable\.consumedAt\)[\s\S]*lt\(uploadIntentsTable\.expiresAt, new Date\(\)\)[\s\S]*deleteObjectEntity\(intent\.objectKey\)[\s\S]*delete\(uploadIntentsTable\)[\s\S]*cleanupExpiredUploadIntents\(\)/s,
-    "server startup deletes expired unconsumed upload intents and their orphaned storage objects",
+    /cleanupExpiredUploadIntents[\s\S]*uploadIntentCleanupBatchSize\(\)[\s\S]*isNull\(uploadIntentsTable\.consumedAt\)[\s\S]*lt\(uploadIntentsTable\.expiresAt, new Date\(\)\)[\s\S]*deleteExpiredUpload\(intent\.id, key => objectStorageService\.deleteObjectEntity\(key\)\)[\s\S]*void cleanupExpiredUploadIntents\(\);[\s\S]*setInterval\(\(\) => void cleanupExpiredUploadIntents\(\)/s,
+    "server cleans up expired uploads at startup and periodically",
+  );
+  assert.match(
+    fs.readFileSync(new URL("../../artifacts/api-server/src/lib/expireUpload.ts", import.meta.url), "utf8"),
+    /isNull\(uploadIntentsTable\.consumedAt\)[\s\S]*lt\(uploadIntentsTable\.expiresAt, new Date\(\)\)[\s\S]*skipLocked: true[\s\S]*await deleteObject\(intent\.objectKey\)[\s\S]*delete\(uploadIntentsTable\)/s,
+    "recheck and lock before deletion, and remove the row only after storage succeeds",
   );
   assert.match(
     serverIndex,
@@ -1233,6 +1266,52 @@ try {
     serverIndex,
     /cleanupExpiredOwnerAuth[\s\S]*ownerAuthCleanupBatchSize\(\)[\s\S]*ownerLoginTokensTable[\s\S]*isNotNull\(ownerLoginTokensTable\.usedAt\)[\s\S]*ownerSessionsTable[\s\S]*eq\(ownerSessionsTable\.revoked, true\)[\s\S]*delete\(ownerLoginTokensTable\)[\s\S]*delete\(ownerSessionsTable\)[\s\S]*cleanupExpiredOwnerAuth\(\)/s,
     "server startup deletes expired or spent owner login tokens and expired or revoked owner sessions",
+  );
+  assert.match(
+    serverIndex,
+    /startRetentionPurgeSweeper\(\);/,
+    "server startup starts the retention purge sweeper so the TTL purge actually runs",
+  );
+  const retentionSweeperSource = fs.readFileSync(
+    new URL("../../artifacts/api-server/src/lib/retentionPurgeSweeper.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    retentionSweeperSource,
+    /isNull\(consentRecordsTable\.purgedAt\)[\s\S]*isNotNull\(consentRecordsTable\.revokedAt\)[\s\S]*lt\(\s*consentRecordsTable\.retentionExpiresAt,\s*now\s*\)/s,
+    "retention sweep selects only un-purged consent past its horizon or revoked",
+  );
+  assert.match(
+    retentionSweeperSource,
+    /delete\(generatedAssetsTable\)[\s\S]*delete\(coupleMediaTable\)[\s\S]*update\(consentRecordsTable\)[\s\S]*fingerprint: null, purgedAt: now/s,
+    "retention finalize hard-deletes derived+source imagery and scrubs the biometric fingerprint",
+  );
+  const retentionExecutorSource = fs.readFileSync(
+    new URL("../../artifacts/api-server/src/lib/retentionPurgeExecutor.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    retentionExecutorSource,
+    /\.every\(\(key\) => deleted\.has\(key\)\)[\s\S]*deps\.finalizePurge\(finalizableSessionIds/s,
+    "retention purge finalizes a session only after all of its imagery is confirmed deleted from storage",
+  );
+  const tryonLooksSource = fs.readFileSync(
+    new URL("../../artifacts/api-server/src/routes/tryonLooks.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    tryonLooksSource,
+    /router\.post\("\/try\/looks\/:shareToken\/forget"[\s\S]*eq\(coupleSessionsTable\.shareToken, shareToken\)[\s\S]*runRetentionPurge\([\s\S]*result\.sessionsPurged === 0 && hadImagery[\s\S]*502/s,
+    "the subject forget-me route purges by share token and never reports deletion that did not happen",
+  );
+  const dressesRouteSource = fs.readFileSync(
+    new URL("../../artifacts/api-server/src/routes/dresses.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    dressesRouteSource,
+    /const apply = parsed\.data\.apply === true;[\s\S]*db\.transaction\([\s\S]*insert\(dressesTable\)[\s\S]*organizationId: ctx\.org\.id[\s\S]*update\(dressesTable\)[\s\S]*eq\(dressesTable\.organizationId, ctx\.org\.id\)[\s\S]*status: "discontinued"[\s\S]*eq\(dressesTable\.organizationId, ctx\.org\.id\)/s,
+    "inventory import applies create/update/archive transactionally and org-scoped, only when apply is true",
   );
   assert.match(
     rateLimitSource,
@@ -1252,6 +1331,11 @@ try {
     sessionsRoute,
     /findGalleryStyle\(styleId\)/,
     "session creation rejects invalid gallery styles before charging credits",
+  );
+  assert.match(
+    sessionsRoute,
+    /hasCompletePublicGalleryAssets\(generatedAssets\) \|\| isTryonLookSession\(generatedAssets\)[\s\S]*buildSessionDetailPayload/s,
+    "share-token session detail exposes a complete gallery or a single try-on look, never a partial gallery",
   );
   assert.match(
     sessionsRoute,
@@ -1309,7 +1393,7 @@ try {
   );
   assert.ok(
     !/createOwnerLoginLink|sendOwnerRecoveryEmail|sendOwnerLoginEmail/.test(venuesRoute),
-    "venue routes contain no legacy magic-link or owner recovery email flows (Clerk owns auth)",
+    "venue routes contain no legacy magic-link or owner recovery email flows",
   );
   assert.match(
     openApiSpec,
@@ -1331,13 +1415,13 @@ try {
   );
   assert.match(
     billingRoute,
-    /router\.post\("\/org\/billing\/checkout"[\s\S]*requireOwnerMutationOrigin\(req, res\)[\s\S]*requireOrg\(req, res\)[\s\S]*organizationId: String\(ctx\.org\.id\)[\s\S]*router\.post\("\/org\/billing\/portal"[\s\S]*requireOrg\(req, res\)/s,
+    /router\.post\("\/org\/billing\/checkout"[\s\S]*requireOwnerMutationOrigin\(req, res\)[\s\S]*requireOrg\(req, res\)[\s\S]*bridalMetadata\(ctx\.org\.id, product\)[\s\S]*router\.post\("\/org\/billing\/portal"[\s\S]*requireOrg\(req, res\)/s,
     "Stripe checkout and portal are organization-scoped and origin-guarded",
   );
   assert.match(
     billingRoute,
-    /handleStripeWebhook[\s\S]*constructEvent\(req\.body as Buffer, sig, webhookSecret\)[\s\S]*eq\(creditTransactionsTable\.stripeEventId, event\.id\)[\s\S]*grantCreditsToOrg\(organizationId, CREDIT_PACK_AMOUNT, "pack_purchase", event\.id\)[\s\S]*setOrgCreditsBalance\(org\.id, credits, "subscription_grant", event\.id\)/s,
-    "Stripe webhook verifies signatures and grants organization credits idempotently by event id",
+    /handleStripeWebhook[\s\S]*constructEvent\(req\.body as Buffer, sig, webhookSecret\)[\s\S]*bridalBillingAction\(event, STRIPE_PRICES\)[\s\S]*eq\(organizationsTable\.stripeCustomerId, action\.customer\)[\s\S]*stripeEventId: action\.reference[\s\S]*onConflictDoNothing/s,
+    "Stripe webhook verifies signatures and settles Bridal checkouts and invoices idempotently by payment reference",
   );
   assert.match(
     billingRoute,
@@ -1425,6 +1509,19 @@ try {
     couplePageSource,
     /temporarily unavailable for new galleries[\s\S]*venue team/s,
     "couple preview page uses neutral availability language when the venue cannot start sessions",
+  );
+
+  // Invariant 5: the visualization disclaimer renders on every surface showing a
+  // look. The bride's remote try-on entry is one such surface.
+  const tryLookbookSource = fs.readFileSync(
+    new URL("../../artifacts/wedding-app/src/pages/TryLookbookPage.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.ok(
+    tryLookbookSource.includes(
+      "Visualization only — not a representation of fit, size, or exact fabric.",
+    ),
+    "bride try-on page renders the visualization-only disclaimer",
   );
 
   const createdAt = new Date("2026-06-20T12:00:00.000Z");
@@ -1563,8 +1660,8 @@ try {
   process.env.NODE_ENV = "test";
   assert.deepEqual(
     configuredImageModels(),
-    ["gemini-3-pro-image", "gemini-3.1-flash-image"],
-    "default image model chain keeps production on Gemini 3 native image models",
+    ["gemini-nano-banana-3", "gemini-3-pro-image", "gemini-nano-banana-2.1"],
+    "default image model chain keeps production on multi-reference Gemini image models",
   );
 
   process.env.GEMINI_IMAGE_MODEL = "primary-image-model";

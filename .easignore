@@ -1,0 +1,19 @@
+# Only send the standalone mobile workspace to EAS. API, uploads and web assets stay local.
+/*
+!/mobile
+!/mobile/**
+**/node_modules
+**/.expo
+**/.env*
+**/credentials.json
+**/*.p8
+**/*.p12
+**/*.pem
+**/*.cer
+**/*.key
+**/*.mobileprovision
+**/*.ipa
+**/dist
+**/*.log
+/mobile/android
+/mobile/ios

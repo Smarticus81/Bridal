@@ -1,3 +1,5 @@
+import { configuredImageModels, supportsPrimary, supportsReferences } from "./imageModels.js";
+import { DEFAULT_REVIEW_MODEL } from "./geminiReview.js";
 type EnvLike = Record<string, string | undefined>;
 
 const PLACEHOLDER_VALUES = new Set([
@@ -38,6 +40,16 @@ const MIN_PRODUCTION_FRAME_ATTEMPTS = 4;
 const MIN_PRODUCTION_GENERATED_IMAGE_EDGE_PX = 1024;
 const MIN_PRODUCTION_GENERATED_IMAGE_CONTRAST = 8;
 const MIN_PRODUCTION_GENERATED_IMAGE_SHARPNESS = 6;
+
+// Garment-fidelity gate floors (bridal, §5.1 / invariant 2). Garment fidelity
+// sits above the venue 0.80, and body-proportion preservation is non-negotiable.
+// Defaults equal the minimum, so an unset var passes; only a lowered value errors.
+const MIN_PRODUCTION_TRYON_THRESHOLDS = {
+  TRYON_MIN_LIKENESS_SCORE: 0.82,
+  TRYON_MIN_GARMENT_SCORE: 0.88,
+  TRYON_MIN_BODY_PROPORTION_SCORE: 0.85,
+  TRYON_MIN_COMPOSITION_SCORE: 0.74,
+} as const;
 
 function hasRealValue(env: EnvLike, key: string): boolean {
   const value = env[key]?.trim() ?? "";
@@ -130,8 +142,8 @@ function clerkPublishableKeyError(env: EnvLike): string | null {
 function stripeSecretError(env: EnvLike): string | null {
   const secret = env.STRIPE_SECRET_KEY?.trim() ?? "";
   if (!secret) return null;
-  if (!/^sk_live_[A-Za-z0-9]+/.test(secret)) {
-    return "STRIPE_SECRET_KEY must be a live Stripe secret key in production";
+  if (!/^(?:sk|rk)_live_[A-Za-z0-9]+$/.test(secret)) {
+    return "STRIPE_SECRET_KEY must be a live Stripe secret key or restricted key in production";
   }
   return null;
 }
@@ -154,20 +166,6 @@ function stripePriceIdError(env: EnvLike, key: string): string | null {
   return null;
 }
 
-function configuredImageModels(env: EnvLike): string[] {
-  const explicit = env.GEMINI_IMAGE_MODELS;
-  if (explicit) {
-    return explicit.split(",").map((model) => model.trim()).filter(Boolean);
-  }
-
-  const primary = env.GEMINI_IMAGE_MODEL ?? env.NANO_BANANA_MODEL ?? "gemini-3-pro-image";
-  const fallbacks = (env.GEMINI_IMAGE_FALLBACK_MODELS ?? "gemini-3.1-flash-image")
-    .split(",")
-    .map((model) => model.trim())
-    .filter(Boolean);
-  return [...new Set([primary, ...fallbacks])];
-}
-
 function numericEnvAtLeast(
   env: EnvLike,
   key: string,
@@ -182,11 +180,7 @@ function numericEnvAtLeast(
 }
 
 function isProductionQualityModel(model: string): boolean {
-  return /^gemini-(?:2\.5|3(?:\.\d+)?)-pro(?:$|-)/i.test(model.trim());
-}
-
-function isProductionImageModel(model: string): boolean {
-  return /^gemini-3(?:\.\d+)?-(?:pro|flash)-image$/i.test(model.trim());
+  return model.trim() === DEFAULT_REVIEW_MODEL || model.trim() === "gemini-3.8-flash" || /^gemini-(?:2\.5|3(?:\.\d+)?)-pro(?:$|-)/i.test(model.trim());
 }
 
 export function validateProductionEnvironment(env: EnvLike = process.env): string[] {
@@ -198,8 +192,6 @@ export function validateProductionEnvironment(env: EnvLike = process.env): strin
     "DATABASE_URL",
     "UPLOAD_TOKEN_SECRET",
     "SESSION_SECRET",
-    // Clerk is optional at boot: owner/organization routes return 503 and the
-    // web app shows a setup notice until CLERK_SECRET_KEY is configured.
     "STRIPE_SECRET_KEY",
     "STRIPE_WEBHOOK_SECRET",
     "STRIPE_PRICE_STARTER_MONTHLY",
@@ -213,6 +205,17 @@ export function validateProductionEnvironment(env: EnvLike = process.env): strin
     if (!hasRealValue(env, key)) errors.push(`${key} must be set`);
   }
 
+  if (env.SHOP_AUTH_PROVIDER === "email" || env.SHOP_AUTH_PROVIDER === "password") {
+    if (env.DATABASE_SCHEMA !== "aislework") errors.push("Shop signup requires the private aislework schema");
+    if ((env.SESSION_SECRET?.trim().length ?? 0) < 32) errors.push("SESSION_SECRET must contain at least 32 characters");
+  } else if (env.SHOP_AUTH_PROVIDER && env.SHOP_AUTH_PROVIDER !== "clerk") {
+    errors.push("Unsupported SHOP_AUTH_PROVIDER");
+  } else {
+    const key = env.CLERK_PUBLISHABLE_KEY?.trim() || env.VITE_CLERK_PUBLISHABLE_KEY?.trim();
+    if (!key?.startsWith("pk_live_") || !env.CLERK_SECRET_KEY?.trim().startsWith("sk_live_")) {
+      errors.push("Configure live Clerk keys or private shop sign-in");
+    }
+  }
   if (!hasRealValue(env, "GOOGLE_AI_API_KEY") && !hasRealValue(env, "GEMINI_API_KEY")) {
     errors.push("GOOGLE_AI_API_KEY or GEMINI_API_KEY must be set");
   }
@@ -258,6 +261,15 @@ export function validateProductionEnvironment(env: EnvLike = process.env): strin
     if (error) errors.push(error);
   }
 
+  if ((env.TRYON_QUALITY_GATE ?? "on").toLowerCase() === "off") {
+    errors.push("TRYON_QUALITY_GATE must stay enabled in production");
+  }
+
+  for (const [key, minimum] of Object.entries(MIN_PRODUCTION_TRYON_THRESHOLDS)) {
+    const error = numericEnvAtLeast(env, key, minimum, minimum);
+    if (error) errors.push(error);
+  }
+
   const attemptsError = numericEnvAtLeast(
     env,
     "GALLERY_FRAME_ATTEMPTS",
@@ -291,19 +303,19 @@ export function validateProductionEnvironment(env: EnvLike = process.env): strin
   if (generatedSharpnessError) errors.push(generatedSharpnessError);
 
   const models = configuredImageModels(env);
-  if (models[0] !== "gemini-3-pro-image") {
-    errors.push("Gemini image model chain must start with gemini-3-pro-image for best production likeness quality");
+  if (!supportsPrimary(models[0])) {
+    errors.push("Gemini image model chain must start with gemini-nano-banana-3 or gemini-3-pro-image");
   }
-  const unsupportedImageModels = models.filter((model) => !isProductionImageModel(model));
+  const unsupportedImageModels = models.filter((model) => !supportsReferences(model));
   if (unsupportedImageModels.length > 0) {
     errors.push(
-      `Production image model chain must use Gemini 3 native image models only; unsupported: ${unsupportedImageModels.join(", ")}`,
+      `Production image model chain must use supported multi-reference Gemini image models; unsupported: ${unsupportedImageModels.join(", ")}`,
     );
   }
 
-  const qualityModel = env.GEMINI_QUALITY_MODEL ?? "gemini-2.5-pro";
+  const qualityModel = env.GEMINI_QUALITY_MODEL ?? DEFAULT_REVIEW_MODEL;
   if (!isProductionQualityModel(qualityModel)) {
-    errors.push("GEMINI_QUALITY_MODEL must be a Gemini Pro model for production likeness and venue review");
+    errors.push("GEMINI_QUALITY_MODEL must use the supported Gemini review model or a Gemini Pro review model");
   }
 
   const apiBase = env.GEMINI_API_BASE_URL?.trim();

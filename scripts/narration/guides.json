@@ -1,0 +1,470 @@
+{
+  "shop-walkthrough": [
+    {
+      "id": "service",
+      "title": "What is Glimpse?",
+      "steps": [
+        {
+          "scene": "intro",
+          "action": "Virtual bridal try-on",
+          "text": "Glimpse is a virtual try-on service for bridal shops. A bride can see a preview of herself in a gown you carry, right from her phone."
+        },
+        {
+          "scene": "pair",
+          "action": "Two photos, one preview",
+          "text": "You supply a photo of the dress. She supplies a photo of herself. Glimpse generates a preview, then compares the result with the original photos."
+        },
+        {
+          "scene": "satin",
+          "action": "From a photo to a fitting",
+          "text": "The preview helps her decide what to try in person. You still measure her, check the fabric and confirm the fit in your shop."
+        },
+        {
+          "scene": "inbox",
+          "action": "Her choice reaches you",
+          "text": "Let’s follow Maya from her first inquiry to a fitting request. She’s deciding between lace and a simpler gown. We’ll show her both, then find her choice in our inbox."
+        }
+      ]
+    },
+    {
+      "id": "account",
+      "title": "Set up your shop",
+      "steps": [
+        {
+          "scene": "home",
+          "action": "Create shop",
+          "text": "On the Glimpse home page, choose Create shop. Already have an account? Choose Sign in and use your existing login so you keep the same catalog."
+        },
+        {
+          "scene": "signup",
+          "action": "Name and work email",
+          "text": "Enter your shop name as you want brides to see it. Add a work email you can access. This is your sign-in address."
+        },
+        {
+          "scene": "password",
+          "action": "15 characters or more",
+          "text": "Use a unique password with at least fifteen characters. Save it in your password manager and select Create shop."
+        },
+        {
+          "scene": "key",
+          "action": "Save your recovery key",
+          "text": "This next screen matters. Click the copy icon beside your recovery key. Store it with your password, somewhere private. It’s shown only once, and you need it to reset a forgotten password."
+        },
+        {
+          "scene": "saved",
+          "action": "Open catalog",
+          "text": "Once it’s safely stored, check I’ve saved my key. Click Open catalog."
+        }
+      ]
+    },
+    {
+      "id": "catalog",
+      "title": "Add your first gown",
+      "steps": [
+        {
+          "scene": "catalog",
+          "action": "Your digital rack",
+          "text": "Your gown catalog is your shop’s digital rack. Add each style once, and you can offer it to different brides. Open Add a gown if the form is closed."
+        },
+        {
+          "scene": "sku",
+          "action": "Match the stock tag",
+          "text": "The first box says S K U. That’s the code on your stock tag. We’ll enter J B, zero one four, so a stylist can find the exact sample later."
+        },
+        {
+          "scene": "style",
+          "action": "Name the style",
+          "text": "Under Style name, enter the name your bride will recognize. We’ll call this gown Linden."
+        },
+        {
+          "scene": "status",
+          "action": "Check availability",
+          "text": "Set Status to match your inventory. We have this sample here, so we’ll keep In stock. Click Add dress."
+        },
+        {
+          "scene": "empty",
+          "action": "Front photo needed",
+          "text": "The gown now has a card. Front photo needed means it’s saved, but the system still needs a picture before a bride can try it on."
+        }
+      ]
+    },
+    {
+      "id": "reference",
+      "title": "Photograph the gown",
+      "steps": [
+        {
+          "scene": "gown",
+          "action": "Show the entire front",
+          "text": "Use a clear front photo you have permission to share. Include the neckline, waist and entire hem. Cropping out the skirt leaves the system guessing about its shape."
+        },
+        {
+          "scene": "addphoto",
+          "action": "Add photo",
+          "text": "On Linden’s card, choose Full-length front, then click Add photo. Select the matching file from your device."
+        },
+        {
+          "scene": "ready",
+          "action": "Check the thumbnail",
+          "text": "Wait for the picture and selection box to appear. Check that the photo, name and stock code all match."
+        },
+        {
+          "scene": "angles",
+          "action": "Label extra views",
+          "text": "If lace is hard to see, choose Lace or neckline, then Add photo again for a close-up. Label each extra view correctly so the system knows which detail it shows."
+        },
+        {
+          "scene": "second",
+          "action": "Offer a second option",
+          "text": "Repeat those steps for Faye, our one-shoulder gown. Now Maya can compare two different shapes without browsing the entire store."
+        }
+      ]
+    },
+    {
+      "id": "lookbook",
+      "title": "Choose gowns for Maya",
+      "steps": [
+        {
+          "scene": "shortlist",
+          "action": "Select the gowns",
+          "text": "A lookbook is a private collection you choose for one bride. In Gown catalog, tick the box on each dress you want Maya to see."
+        },
+        {
+          "scene": "build",
+          "action": "Build lookbook",
+          "text": "Look for two selected, then click Build lookbook. If a gown has no checkbox, go back and add its full-length front photo."
+        },
+        {
+          "scene": "shop",
+          "action": "Check the location",
+          "text": "Check the Shop field. Pick the location where Maya will visit, so the invitation carries the right shop name."
+        },
+        {
+          "scene": "purpose",
+          "action": "Before an appointment",
+          "text": "Under Purpose, choose Before an appointment. If you’re following up after a visit, use After an appointment instead."
+        },
+        {
+          "scene": "days",
+          "action": "Set an expiry",
+          "text": "Enter how many days the link should work. We’ll use seven. That gives Maya a week to compare dresses. After that, she’ll need a new invitation."
+        }
+      ]
+    },
+    {
+      "id": "send",
+      "title": "Send the invitation",
+      "steps": [
+        {
+          "scene": "send",
+          "action": "Create the link",
+          "text": "Review the checked gowns. Click Send lookbook and wait for Link ready. That button creates a link. You still need to deliver it to Maya."
+        },
+        {
+          "scene": "preview",
+          "action": "Check her view",
+          "text": "Choose Preview to check what she’ll see. Verify the shop and both gowns, then return to the Lookbooks tab."
+        },
+        {
+          "scene": "copy",
+          "action": "Copy the invitation",
+          "text": "Choose Copy invitation and bride videos. It copies a message with her lookbook and two short guides. Copy link only gives you just the collection."
+        },
+        {
+          "scene": "message",
+          "action": "Paste and send",
+          "text": "Open your usual email or messaging app. Select Maya, paste the message, check the recipient and press Send there. Anyone with the link can open it, so send it privately."
+        },
+        {
+          "scene": "links",
+          "action": "Find the link again",
+          "text": "If she loses the message, open Lookbooks. Under Private links, find the active invitation and copy it again. For an expired link, create a new one."
+        }
+      ]
+    },
+    {
+      "id": "bride",
+      "title": "See the bride’s side",
+      "steps": [
+        {
+          "scene": "pick",
+          "action": "Open the collection",
+          "text": "Now we’re on Maya’s phone. She opens the lookbook link, without a shop account, and taps Linden to start."
+        },
+        {
+          "scene": "pose",
+          "action": "Take a full-length photo",
+          "text": "She needs a clear photo of herself, dressed, standing alone in even light. Face the camera, keep both feet in frame and leave space between arms and waist. This lets the system see her outline."
+        },
+        {
+          "scene": "photo",
+          "action": "Choose her photo",
+          "text": "Maya taps Choose photo, selects her picture and checks the filename. Change photo lets her replace it."
+        },
+        {
+          "scene": "email",
+          "action": "Enter a reply address",
+          "text": "She enters the email where she wants to hear from you if she requests a fitting."
+        },
+        {
+          "scene": "consent",
+          "action": "Ask for permission",
+          "text": "She reads the permission statement and checks the box if she agrees. Let her make that decision herself."
+        },
+        {
+          "scene": "generate",
+          "action": "See it on you",
+          "text": "She taps See it on you once. The service checks her photo, generates a preview, then compares the result with the original photos."
+        },
+        {
+          "scene": "progress",
+          "action": "Wait for review",
+          "text": "She can wait here or open the private status page to check progress. We’ve shortened the wait for this example."
+        }
+      ]
+    },
+    {
+      "id": "compare",
+      "title": "Compare the results",
+      "steps": [
+        {
+          "scene": "first",
+          "action": "Review the first look",
+          "text": "Here’s Linden on Maya. She can look at how the neckline frames her face and where the lace sits. A preview can’t confirm size or exact fabric."
+        },
+        {
+          "scene": "again",
+          "action": "Try another dress",
+          "text": "Maya taps Try another dress and selects Faye. While this page stays open, she can reuse her photo and email."
+        },
+        {
+          "scene": "reuse",
+          "action": "Confirm each try-on",
+          "text": "She checks the details, gives permission for this gown, and taps See it on you again."
+        },
+        {
+          "scene": "faye",
+          "action": "Compare the silhouettes",
+          "text": "Now she can see the one-shoulder drape. She can keep trying gowns while the link is active and the shop has credits."
+        },
+        {
+          "scene": "balance",
+          "action": "Check available credits",
+          "text": "Back in your shop, Account and billing shows your available credits. Each delivered preview uses one shop credit. If a preview fails review, that credit comes back."
+        },
+        {
+          "scene": "retry",
+          "action": "If a preview fails",
+          "text": "If a preview fails, suggest a clearer photo and Try another photo. From a failed review, Maya can still request an in-store fitting or delete her photo."
+        }
+      ]
+    },
+    {
+      "id": "follow",
+      "title": "Arrange the fitting",
+      "steps": [
+        {
+          "scene": "request",
+          "action": "Request a fitting",
+          "text": "Maya wants to try Faye in person. On that preview she taps Request a fitting and waits for Fitting request sent. This tells you which gown she wants."
+        },
+        {
+          "scene": "inbox",
+          "action": "Find the request",
+          "text": "In your shop workspace, open Fitting requests. Match her email with Faye and the stock code. Pull that gown from your rack."
+        },
+        {
+          "scene": "reply",
+          "action": "Email the bride",
+          "text": "Choose Email bride to open a draft in your email app. Offer a couple of times. A request alone doesn’t reserve an appointment."
+        },
+        {
+          "scene": "schedule",
+          "action": "Confirm the appointment",
+          "text": "When Maya replies, confirm the time and location in your usual booking system. Have her selected dress ready when she arrives."
+        }
+      ]
+    }
+  ],
+  "first-try-on": [
+    {
+      "id": "welcome",
+      "title": "Your virtual try-on",
+      "steps": [
+        {
+          "scene": "intro",
+          "action": "What is Glimpse?",
+          "text": "Glimpse is a virtual try-on service. It lets you preview a bridal gown on your own photo before you visit the shop."
+        },
+        {
+          "scene": "pair",
+          "action": "How it works",
+          "text": "Your stylist supplies a photo of the gown. You choose a photo of yourself. Glimpse combines them to show how the style might look on you."
+        },
+        {
+          "scene": "message",
+          "action": "Open your invitation",
+          "text": "Open the message from your stylist. Tap the private lookbook link. A lookbook is a collection of gowns picked for you. You don’t need to create an account."
+        },
+        {
+          "scene": "pick",
+          "action": "Pick a gown",
+          "text": "Check the shop name and tap a gown you like. We’ll try Linden. If your link has expired, ask your stylist for a fresh one."
+        }
+      ]
+    },
+    {
+      "id": "picture",
+      "title": "Take the right photo",
+      "steps": [
+        {
+          "scene": "pose",
+          "action": "Stand in even light",
+          "text": "Ask someone to take a picture, or use your phone’s timer. Stand alone, fully dressed, facing the camera. Soft light from a window helps keep your face clear."
+        },
+        {
+          "scene": "outline",
+          "action": "Show your outline",
+          "text": "Include your whole head and both feet. Move your arms a little away from your waist. Put down any bag or bouquet so the camera can see your outline."
+        },
+        {
+          "scene": "photo",
+          "action": "Choose photo",
+          "text": "Back on the gown page, tap Choose photo. Select that picture from your device. Look for its filename. If you picked the wrong one, tap Change photo."
+        }
+      ]
+    },
+    {
+      "id": "permission",
+      "title": "Start your preview",
+      "steps": [
+        {
+          "scene": "email",
+          "action": "Enter your email",
+          "text": "Enter an email address you check. If you ask for a fitting later, this is where your stylist can reach you."
+        },
+        {
+          "scene": "consent",
+          "action": "Read the permission",
+          "text": "Read the statement below your email. It asks permission to use your photo for this preview. Only check the box if you agree."
+        },
+        {
+          "scene": "generate",
+          "action": "See it on you",
+          "text": "Tap See it on you once. If the button is unavailable, check that you chose a photo, entered your email and ticked the permission box."
+        },
+        {
+          "scene": "progress",
+          "action": "Wait for review",
+          "text": "Keep this page open while Glimpse checks your photo and creates your look. To return later, open the private status page and save that link. We’ve shortened the wait here."
+        }
+      ]
+    },
+    {
+      "id": "result",
+      "title": "Read the result",
+      "steps": [
+        {
+          "scene": "first",
+          "action": "Look at the details",
+          "text": "Here’s the finished preview. Notice the shape of the skirt and the neckline. Use it to choose what to try in person. Your stylist can check the fit, size and actual fabric with you."
+        },
+        {
+          "scene": "retry",
+          "action": "If the preview fails",
+          "text": "If the preview fails review, tap Try another photo and use a clearer picture. You can also ask to see the gown in person."
+        },
+        {
+          "scene": "again",
+          "action": "What to do next",
+          "text": "Want to compare styles? Tap Try another dress. Or choose Request a fitting to ask your stylist about this gown. The next guide shows both options."
+        }
+      ]
+    }
+  ],
+  "next-dress": [
+    {
+      "id": "compare",
+      "title": "Try a second gown",
+      "steps": [
+        {
+          "scene": "first",
+          "action": "Start from your preview",
+          "text": "Glimpse lets you try on different gowns using the same photo. Start on your finished preview. This is Linden, the lace gown from our first guide."
+        },
+        {
+          "scene": "again",
+          "action": "Try another dress",
+          "text": "Tap Try another dress to return to your stylist’s collection. Choose a different style. Let’s try Faye, with one shoulder."
+        },
+        {
+          "scene": "reuse",
+          "action": "Check your details",
+          "text": "If you stayed on this page, your photo and email are still there. Keeping the same photo makes the styles easier to compare. If the fields are empty, fill them in again."
+        },
+        {
+          "scene": "regenerate",
+          "action": "Confirm and preview",
+          "text": "Read the permission statement for this gown. If you agree, tick the box and tap See it on you. Wait for the new preview."
+        },
+        {
+          "scene": "compare",
+          "action": "Look side by side",
+          "text": "Here are the two looks side by side for this lesson. Compare the necklines and the way the skirts fall. You can try more styles while your invitation is active."
+        }
+      ]
+    },
+    {
+      "id": "share",
+      "title": "Ask someone you trust",
+      "steps": [
+        {
+          "scene": "share",
+          "action": "Share with your people",
+          "text": "Want a second opinion? On the preview you want to show, tap Share with your people. This copies a link to that one look."
+        },
+        {
+          "scene": "friend",
+          "action": "Paste the link",
+          "text": "Paste the link into a private message. Anyone with it can see your image, so check the recipient before you send."
+        },
+        {
+          "scene": "vote",
+          "action": "Get a second opinion",
+          "text": "They can open the link and tap a reaction. That’s feedback for you. To reach your stylist, return to your original preview."
+        }
+      ]
+    },
+    {
+      "id": "request",
+      "title": "Ask for a fitting",
+      "steps": [
+        {
+          "scene": "request",
+          "action": "Request a fitting",
+          "text": "Check that you’re looking at the gown you want. Tap Request a fitting. This sends the shop your email and the gown you picked."
+        },
+        {
+          "scene": "sent",
+          "action": "Check for confirmation",
+          "text": "Wait for Fitting request sent. Your stylist can now email you about a time. The appointment is only booked once you agree on the details."
+        }
+      ]
+    },
+    {
+      "id": "privacy",
+      "title": "Remove a photo",
+      "steps": [
+        {
+          "scene": "delete",
+          "action": "Delete this try-on",
+          "text": "If you want to remove a preview, go to that result and tap Delete my try-on and photo. This removes the image and the uploaded photo for this look."
+        },
+        {
+          "scene": "deleted",
+          "action": "Check for deletion",
+          "text": "Look for the deletion confirmation. The shared link can no longer show that image. Deleting a photo doesn’t cancel a fitting request. Contact your stylist to change your plans."
+        }
+      ]
+    }
+  ]
+}

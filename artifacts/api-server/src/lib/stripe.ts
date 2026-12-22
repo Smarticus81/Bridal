@@ -1,3 +1,4 @@
+import { offerMonitor } from "./stripeOffers.js";
 import Stripe from "stripe";
 import { logger } from "./logger.js";
 import { getAppBaseUrl as resolveAppBaseUrl } from "./appUrl.js";
@@ -26,7 +27,7 @@ export function requireStripe(): Stripe {
 }
 
 export function isStripeConfigured(): boolean {
-  return !!stripe && !!STRIPE_PRICES.starter && !!STRIPE_PRICES.growth && !!STRIPE_PRICES.credit_pack;
+  return !!stripe && !!process.env.STRIPE_WEBHOOK_SECRET?.trim() && !!STRIPE_PRICES.starter && !!STRIPE_PRICES.growth && !!STRIPE_PRICES.credit_pack;
 }
 
 export function logStripeMissing(): void {
@@ -34,3 +35,7 @@ export function logStripeMissing(): void {
     logger.warn("Stripe billing is not fully configured - checkout disabled");
   }
 }
+
+export const offers = stripe
+  ? offerMonitor(stripe,STRIPE_PRICES,process.env.STRIPE_BILLING_PORTAL_CONFIGURATION,process.env.NODE_ENV==="production")
+  : null;
