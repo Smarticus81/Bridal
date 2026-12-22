@@ -17,4 +17,5 @@ export const VenueResponsePlan = {
   starter: "starter",
   growth: "growth",
   none: "none",
+  admin: "admin",
 } as const;

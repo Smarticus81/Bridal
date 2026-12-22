@@ -190,6 +190,7 @@ function DashboardInner({ email, signOut }: { email?: string; signOut: () => Pro
   const books = useListLookbooks();
   const inbox = useListLeads();
   const organization = orgQuery.data?.organization;
+  const unlimited = organization?.plan === "admin";
   const hasSubscription = organization?.plan === "starter" || organization?.plan === "growth";
   const orgVenues = orgQuery.data?.venues ?? [];
 
@@ -703,7 +704,7 @@ function DashboardInner({ email, signOut }: { email?: string; signOut: () => Pro
                 <a href="/catalog"><Metric label="Ready gowns ↗" value={catalog.data?.dresses.filter(g => g.tryOnReady).length ?? "—"} hero /></a>
                 <a href="/lookbooks"><Metric label="Active links ↗" value={books.data?.lookbooks.filter(b => b.usable).length ?? "—"} hero /></a>
                 <a href="/leads"><Metric label="Fitting requests ↗" value={inbox.data?.leads.length ?? "—"} hero /></a>
-                <a href="#billing"><Metric label="Available credits ↓" value={organization?.creditsBalance ?? "—"} hero /></a>
+                <a href="#billing"><Metric label="Available credits ↓" value={unlimited ? "Unlimited" : organization?.creditsBalance ?? "—"} hero /></a>
               </div>
             </div>
           </motion.div>
@@ -775,10 +776,10 @@ function DashboardInner({ email, signOut }: { email?: string; signOut: () => Pro
               <div>
                 <p className="mono-label text-muted-foreground">Credits</p>
                 <p className="mt-2 font-display text-4xl font-medium tracking-tight text-rose">
-                  {organization?.creditsBalance ?? 0}
+                  {unlimited ? "Unlimited" : organization?.creditsBalance ?? 0}
                 </p>
               </div>
-              {!!organization?.packCredits && <div><p className="mono-label text-muted-foreground">Included pack credits</p><p>{organization.packCredits}</p></div>}
+              {!unlimited && !!organization?.packCredits && <div><p className="mono-label text-muted-foreground">Included pack credits</p><p>{organization.packCredits}</p></div>}
               {organization?.billingPeriodEnd ? (
                 <div>
                   <p className="mono-label text-muted-foreground">Renews</p>
@@ -790,6 +791,9 @@ function DashboardInner({ email, signOut }: { email?: string; signOut: () => Pro
             </div>
           </div>
 
+          {unlimited ? (
+            <p className="mt-6">Your admin shop has unlimited virtual try-ons.</p>
+          ) : <>
           <div className="mt-10 grid gap-px overflow-hidden border border-border bg-border md:grid-cols-3">
             {BILLING_PRODUCTS.map((product) => (
               <div key={product.id} className="flex flex-col bg-background p-6 md:p-8">
@@ -841,6 +845,7 @@ function DashboardInner({ email, signOut }: { email?: string; signOut: () => Pro
               Manage billing in Stripe
             </Button>
           </div>
+          </>}
         </section>
 
         {organization?.role==="org:admin" && <AccountPrivacy subscribed={hasSubscription}/>}

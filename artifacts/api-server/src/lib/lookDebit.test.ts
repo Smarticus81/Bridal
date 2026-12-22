@@ -3,6 +3,19 @@ import test from "node:test";
 import { reserveUploadSlot, releaseSubmittedPhoto } from "./rateLimit.js";
 import { LOOK_CREDIT_COST, decideLookDebit } from "./lookDebit.js";
 
+test("an admin shop can generate without consuming any balance or lookbook credits", () => {
+  for (const balance of [0, 2, -1]) {
+    assert.deepEqual(decideLookDebit({ plan: "admin", creditsUsed: 4, orgCreditsBalance: balance }),
+      { ok: true, cost: 0, nextCreditsUsed: 4, nextOrgBalance: balance });
+  }
+});
+
+test("ordinary administrator roles and unknown plans do not grant free try-ons", () => {
+  for (const plan of ["org:admin", "trial", "starter", "growth", "none", "Admin"]) {
+    assert.equal(decideLookDebit({ plan, creditsUsed: 0, orgCreditsBalance: 0 }).ok, false);
+  }
+});
+
 test("one look costs exactly one credit", () => {
   assert.equal(LOOK_CREDIT_COST, 1);
 });

@@ -1961,7 +1961,7 @@ components:
           description: Billing organization that owns this venue.
         plan:
           type: string
-          enum: [trial, starter, growth, none]
+          enum: [trial, starter, growth, none, admin]
           description: Organization plan (billing lives on the organization).
         creditsBalance:
           type: integer
@@ -2059,7 +2059,7 @@ components:
               type: string
             plan:
               type: string
-              enum: [trial, starter, growth, none]
+              enum: [trial, starter, growth, none, admin]
             packCredits:
               type: integer
             creditsBalance:

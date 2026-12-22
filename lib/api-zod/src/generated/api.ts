@@ -415,7 +415,7 @@ export const UpdateVenueResponse = zod.object({
     .nullish()
     .describe("Billing organization that owns this venue."),
   plan: zod
-    .enum(["trial", "starter", "growth", "none"])
+    .enum(["trial", "starter", "growth", "none", "admin"])
     .describe("Organization plan (billing lives on the organization)."),
   creditsBalance: zod
     .number()
@@ -435,7 +435,7 @@ export const GetOrganizationResponse = zod.object({
   organization: zod.object({
     id: zod.number(),
     name: zod.string(),
-    plan: zod.enum(["trial", "starter", "growth", "none"]),
+    plan: zod.enum(["trial", "starter", "growth", "none", "admin"]),
     packCredits: zod.number().optional(),
     creditsBalance: zod.number(),
     billingPeriodEnd: zod.coerce.date().nullish(),
@@ -534,7 +534,7 @@ export const GetVenueDashboardResponse = zod.object({
       .nullish()
       .describe("Billing organization that owns this venue."),
     plan: zod
-      .enum(["trial", "starter", "growth", "none"])
+      .enum(["trial", "starter", "growth", "none", "admin"])
       .describe("Organization plan (billing lives on the organization)."),
     creditsBalance: zod
       .number()

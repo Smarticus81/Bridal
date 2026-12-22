@@ -6,13 +6,13 @@ export function isStarterGown(dress: DressResponse) {
   return !!dress.frontImageObjectKey?.startsWith("/objects/starter-gowns/");
 }
 
-export function StarterGowns({ samples, shopId }: { samples: DressResponse[]; shopId: number }) {
+export function StarterGowns({ samples, shopId, unlimited }: { samples: DressResponse[]; shopId: number; unlimited: boolean }) {
   const create = useCreateLookbook();
   const dressIds = samples.map((d) => d.id);
-  const start = () => {
+  const start = (present = false) => {
     create.mutate(
       { data: { shopId, dressIds, purpose: "pre_appointment", expiresInDays: 7 } },
-      { onSuccess: (book) => window.location.assign("/try/" + encodeURIComponent(book.token)) },
+      { onSuccess: (book) => window.location.assign("/try/" + encodeURIComponent(book.token) + (present ? "#live" : "")) },
     );
   };
 
@@ -28,15 +28,18 @@ export function StarterGowns({ samples, shopId }: { samples: DressResponse[]; sh
       </div>
       <div>
         <h2 id="sample-heading">Try on a sample gown</h2>
-        <p>Choose a gown and upload your photo. Each successful try-on uses one shop credit.</p>
+        <p>Choose a gown and upload your photo. {unlimited ? "Admin shop · Unlimited try-ons." : "Each successful try-on uses one shop credit."}</p>
         <div className="gr-row">
           <button
             type="button"
             className="gr-button"
             disabled={create.isPending || create.isSuccess}
-            onClick={start}
+            onClick={() => start()}
           >
             {create.isPending || create.isSuccess ? "Opening fitting room…" : "Try it myself"}
+          </button>
+          <button type="button" className="gr-link" disabled={create.isPending || create.isSuccess} onClick={() => start(true)}>
+            Present live
           </button>
           <a className="gr-link" href={"/lookbooks?shop=" + shopId + "&gowns=" + dressIds.join(",")}>
             Share with a bride

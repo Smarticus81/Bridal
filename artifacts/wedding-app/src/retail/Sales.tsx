@@ -428,7 +428,7 @@ function Dashboard({ d }: { d: Overview }) {
       <p>
         All time · Each fitting request or direct booking counts once. Revenue comes from recorded gown sales.
       </p>
-      {u.balance <= u.threshold && (
+      {u.plan === "admin" ? <p>Admin shop · Unlimited try-ons</p> : u.balance <= u.threshold && (
         <a className="gr-warning" href="/dashboard">
           {u.balance} credits left · Manage usage →
         </a>

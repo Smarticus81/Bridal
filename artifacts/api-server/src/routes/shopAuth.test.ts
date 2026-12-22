@@ -743,17 +743,28 @@ test("verified onboarding, private catalog, fitting inbox and logout", async (t)
       );
       const id = org.organization.id;
       const b = (await request("/lookbooks", 201, owner.cookie, look)).data;
-      const insert = async (n: number) => {
+      const insert = async (n: number, cost = 1) => {
         await mem.query(
           `with sessions as (
         insert into couple_sessions(venue_id,status,couple_email,share_token,credits_charged)
-        select $1,'processing','fixture@example.invalid',md5(random()::text),1 from generate_series(1,$2) returning id),
+        select $1,'processing','fixture@example.invalid',md5(random()::text),$6 from generate_series(1,$2) returning id),
         c as (insert into consent_records(session_id,lookbook_id,subject_email,affirmative,retention_expires_at)
               select id,$3,'fixture@example.invalid',true,now()+interval '1 day' from sessions)
         insert into fitting_jobs(session_id,org_id,dress_id) select id,$4,$5 from sessions`,
-          [look.shopId, n, b.id, id, dress.data.id],
+          [look.shopId, n, b.id, id, dress.data.id, cost],
         );
       };
+      await insert(1, 0);
+      const free = (await claimJob())!;
+      const before = (await request("/org", 200, owner.cookie)).data.organization;
+      assert.equal(await refundCreditsForSession(free.session_id, "Fitting withdrawn", free.lease_id), true);
+      assert.equal(await refundCreditsForSession(free.session_id, "Duplicate", free.lease_id), false);
+      assert.deepEqual((await request("/org", 200, owner.cookie)).data.organization, before);
+      const zeroSettlement = await mem.query(
+        "select s.status, t.delta from couple_sessions s join credit_transactions t on s.id=t.session_id where s.id=$1 and t.reason='session_refund'",
+        [free.session_id],
+      );
+      assert.deepEqual(zeroSettlement.rows, [{ status: "failed", delta: 0 }]);
       for (const size of [3, 10, 25]) {
         await insert(size);
         const jobs = (await Promise.all(Array.from({ length: size + 1 }, () => claimJob()))).filter(Boolean);

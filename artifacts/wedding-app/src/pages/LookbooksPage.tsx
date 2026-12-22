@@ -265,7 +265,7 @@ function LookbooksContent() {
                       lb.purpose.replaceAll("_", " ")}
                   </p>
                   <p className="text-sm text-neutral-700">
-                    {lb.creditsUsed} shop credits used · expires {new Date(lb.expiresAt).toLocaleDateString()}
+                    {orgQuery.data?.organization.plan === "admin" ? "Unlimited try-ons" : `${lb.creditsUsed} shop credits used`} · expires {new Date(lb.expiresAt).toLocaleDateString()}
                   </p>
                   {lb.usable && lb.id !== createdId && (
                     <>

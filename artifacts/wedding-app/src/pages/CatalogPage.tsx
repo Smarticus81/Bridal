@@ -181,10 +181,10 @@ function CatalogContent() {
         (ownReady ? (
           <details className="gr gr-details">
             <summary>Try sample gowns</summary>
-            <StarterGowns samples={samples} shopId={sampleShop.id} />
+            <StarterGowns samples={samples} shopId={sampleShop.id} unlimited={orgQuery.data?.organization.plan === "admin"} />
           </details>
         ) : (
-          <StarterGowns samples={samples} shopId={sampleShop.id} />
+          <StarterGowns samples={samples} shopId={sampleShop.id} unlimited={orgQuery.data?.organization.plan === "admin"} />
         ))}
       {!hasFilters && catalog && <Setup catalog={catalog} />}
       <Bulk slug={shopSlug} />

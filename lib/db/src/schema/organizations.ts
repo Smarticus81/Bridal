@@ -1,7 +1,7 @@
 import { pgTable, text, serial, timestamp, integer } from "drizzle-orm/pg-core";
 import { TRIAL_CREDITS } from "./venues";
 
-export const ORG_PLANS = ["trial", "starter", "growth", "none"] as const;
+export const ORG_PLANS = ["trial", "starter", "growth", "none", "admin"] as const;
 export type OrgPlan = (typeof ORG_PLANS)[number];
 
 /**

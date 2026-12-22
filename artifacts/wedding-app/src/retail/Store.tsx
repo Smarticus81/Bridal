@@ -227,6 +227,7 @@ function Calendar({ s, d }: { s: Shop; d: Overview }) {
 function Usage({ d }: { d: Overview }) {
   const act = useCommand();
   const u = d.usage[0];
+  if (u.plan === "admin") return <section className="gr-panel"><h2>Admin shop · Unlimited try-ons</h2></section>;
   return (
     <form
       className="gr-panel"

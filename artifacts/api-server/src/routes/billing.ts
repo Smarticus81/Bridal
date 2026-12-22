@@ -121,6 +121,10 @@ router.post("/org/billing/checkout", async (req, res): Promise<void> => {
     res.status(403).json({ error: "Only a shop administrator can manage billing." });
     return;
   }
+  if (ctx.org.plan === "admin") {
+    res.status(409).json({ error: "This admin shop already has unlimited try-ons." });
+    return;
+  }
   if (!isStripeConfigured()) {
     res.status(503).json({ error: "Billing is not configured on this server." });
     return;

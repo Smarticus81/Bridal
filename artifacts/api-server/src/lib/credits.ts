@@ -120,7 +120,9 @@ export async function refundCreditsForSession(
       .from(coupleSessionsTable)
       .where(eq(coupleSessionsTable.id, sessionId));
 
-    if (!session || session.creditsCharged <= 0) return null;
+    // A queue lease (or withdrawal) above settles exactly once, even when the
+    // original debit was zero. A failed admin job must still leave processing.
+    if (!session || session.creditsCharged < 0 || (!leaseId && session.creditsCharged === 0)) return null;
 
     const [cleared] = await tx
       .update(coupleSessionsTable)
@@ -154,7 +156,7 @@ export async function refundCreditsForSession(
       .where(eq(consentRecordsTable.sessionId, sessionId))
       .limit(1);
     let orgId = venueRow?.organizationId ?? null;
-    if (consent?.lookbookId) {
+    if (session.creditsCharged > 0 && consent?.lookbookId) {
       const [book] = await tx
         .update(lookbooksTable)
         .set({
@@ -165,21 +167,23 @@ export async function refundCreditsForSession(
       orgId = book?.organizationId ?? orgId;
     }
 
-    if (orgId != null) {
-      await tx
-        .update(organizationsTable)
-        .set({
-          creditsBalance: sql`${organizationsTable.creditsBalance} + ${session.creditsCharged}`,
-          packCredits: sql`${organizationsTable.packCredits} + ${restorePack ? 1 : 0}`,
-        })
-        .where(eq(organizationsTable.id, orgId));
-    } else {
-      await tx
-        .update(venuesTable)
-        .set({
-          creditsBalance: sql`${venuesTable.creditsBalance} + ${session.creditsCharged}`,
-        })
-        .where(eq(venuesTable.id, session.venueId));
+    if (session.creditsCharged > 0) {
+      if (orgId != null) {
+        await tx
+          .update(organizationsTable)
+          .set({
+            creditsBalance: sql`${organizationsTable.creditsBalance} + ${session.creditsCharged}`,
+            packCredits: sql`${organizationsTable.packCredits} + ${restorePack ? 1 : 0}`,
+          })
+          .where(eq(organizationsTable.id, orgId));
+      } else {
+        await tx
+          .update(venuesTable)
+          .set({
+            creditsBalance: sql`${venuesTable.creditsBalance} + ${session.creditsCharged}`,
+          })
+          .where(eq(venuesTable.id, session.venueId));
+      }
     }
 
     await tx.insert(creditTransactionsTable).values({

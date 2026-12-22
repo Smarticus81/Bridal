@@ -87,6 +87,7 @@ export const VenueResponsePlan = {
   starter: "starter",
   growth: "growth",
   none: "none",
+  admin: "admin",
 } as const;
 
 export interface VenueResponse {
@@ -170,6 +171,7 @@ export const OrganizationResponseOrganizationPlan = {
   starter: "starter",
   growth: "growth",
   none: "none",
+  admin: "admin",
 } as const;
 
 export type OrganizationResponseOrganization = {

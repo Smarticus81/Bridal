@@ -1,3 +1,4 @@
+import { LiveFitting, SamplePhoto } from "../retail/LiveFitting";
 import { Closet, useCloset, type ClosetState } from "../retail/Closet";
 import { score, empty, money, type Look } from "../retail/data";
 import { StudioMasthead } from "@/components/layout/StudioPage";
@@ -49,9 +50,11 @@ export default function TryLookbookPage() {
   return <BrideLookbook key={lookbookToken} token={lookbookToken || ""} />;
 }
 
-type PhotoDraft = { file: File | null; email: string };
+type PhotoDraft = { file: File | null; email: string; sample?: boolean };
 
 function BrideLookbook({ token }: { token: string }) {
+  // Presentation is a view of a regular private fitting, never a billing or access flag.
+  const live = window.location.hash === "#live";
   const [draft, setDraft] = useState<PhotoDraft>({ file: null, email: "" });
 
   const query = useGetLookbookByToken(token, {
@@ -81,7 +84,7 @@ function BrideLookbook({ token }: { token: string }) {
 
   return (
     <main className="fitting-house min-h-screen bg-background text-foreground">
-      <StudioMasthead section="Private fitting" />
+      <StudioMasthead section={live ? "Live fitting" : "Private fitting"} />
       <div className="mx-auto max-w-4xl px-5 py-7">
         {query.isLoading && <p className="text-muted-foreground">Loading your lookbook…</p>}
 
@@ -101,9 +104,9 @@ function BrideLookbook({ token }: { token: string }) {
                 <p className="text-sm uppercase tracking-widest text-muted-foreground">
                   {query.data.shopName}
                 </p>
-                <h1 className="mt-3 font-display text-5xl leading-tight">Your private fitting.</h1>
+                <h1 className="mt-3 font-display text-5xl leading-tight">{live && query.data.usable ? "Choose a gown." : "Your private fitting."}</h1>
                 {query.data.usable ? (
-                  <p className="mt-2 text-muted-foreground">Choose a gown to see it on you.</p>
+                  <p className="mt-2 text-muted-foreground">{live ? "Try it on with a sample photo or your own." : "Choose a gown to see it on you."}</p>
                 ) : (
                   <p className="mt-2 text-amber-100">
                     {UNUSABLE_MESSAGE[query.data.reason ?? ""] ?? "This lookbook is no longer available."}
@@ -116,12 +119,12 @@ function BrideLookbook({ token }: { token: string }) {
               </div>
             </header>
 
-            <p className="bride-help">
+            {!live && <p className="bride-help">
               <a href="/bride-guide" target="_blank" rel="noreferrer">
                 Watch the guides ↗
               </a>{" "}
               <span>Photo tips and fitting requests.</span>
-            </p>
+            </p>}
             {query.data.usable && lastJob && (
               <a
                 className="mb-8 inline-block rounded-none border border-neutral-600 px-5 py-3 text-sm"
@@ -130,10 +133,12 @@ function BrideLookbook({ token }: { token: string }) {
                 Open your latest fitting →
               </a>
             )}
-            {query.data.usable && (
+            {query.data.usable && (!live || !!closet.query.data?.looks.length) && (
               <Closet closet={closet} token={token} onDeleted={() => setDraft({ file: null, email: "" })} />
             )}
-            <section className="invitation-rail grid grid-cols-2 gap-4 md:gap-6 lg:grid-cols-3">
+            <section className={live && query.data.dresses.length === 2
+              ? "invitation-rail mx-auto grid max-w-xl grid-cols-2 gap-4 md:gap-6"
+              : "invitation-rail grid grid-cols-2 gap-4 md:gap-6 lg:grid-cols-3"}>
               {[...query.data.dresses]
                 .sort((a, b) => score(b, prefs) - score(a, prefs))
                 .map((dress) => (
@@ -188,6 +193,7 @@ function BrideLookbook({ token }: { token: string }) {
           <TryOnPanel
             key={activeDress.id}
             closet={closet}
+            live={live}
             draft={draft}
             setDraft={setDraft}
             token={token}
@@ -208,6 +214,7 @@ function BrideLookbook({ token }: { token: string }) {
 type TryOnStep = "form" | "generating" | "done" | "error";
 
 function TryOnPanel({
+  live,
   closet,
   draft,
   setDraft,
@@ -217,6 +224,7 @@ function TryOnPanel({
   uploadToken,
   onClose,
 }: {
+  live: boolean;
   closet: ClosetState;
   draft: PhotoDraft;
   setDraft: React.Dispatch<React.SetStateAction<PhotoDraft>>;
@@ -226,6 +234,7 @@ function TryOnPanel({
   uploadToken: string;
   onClose: () => void;
 }) {
+  const [presenting, setPresenting] = useState(live);
   const [step, setStep] = useState<TryOnStep>("form");
   const { file, email } = draft;
   const [consent, setConsent] = useState(false);
@@ -310,6 +319,7 @@ function TryOnPanel({
     setJobToken("");
     lead.reset();
     forget.reset();
+    setPresenting(live);
     setStep("generating");
     setErrorMessage("");
     try {
@@ -341,6 +351,22 @@ function TryOnPanel({
     }
   };
 
+  if (presenting && file && jobToken && dress.frontImageObjectKey && !forgotten &&
+      (step === "generating" || (step === "done" && result))) {
+    return (
+      <div className="fixed inset-0 z-50">
+        <LiveFitting
+          file={file}
+          front={storageImageUrl(dress.frontImageObjectKey)}
+          gown={dress.styleName}
+          preview={result ? storageImageUrl(result.objectKey, result.shareToken) : undefined}
+          disclaimer={VISUALIZATION_DISCLAIMER}
+          onExit={() => setPresenting(false)}
+          onNext={onClose}
+        />
+      </div>
+    );
+  }
   return (
     <motion.div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center"
@@ -425,6 +451,15 @@ function TryOnPanel({
         )}
         {step === "form" && (
           <form onSubmit={submit} className="space-y-5">
+            {live && (
+              <SamplePhoto
+                selected={!!draft.sample}
+                onUse={(chosen) => {
+                  setDraft((prev) => ({ ...prev, file: chosen, sample: true }));
+                  setConsent(false);
+                }}
+              />
+            )}
             <div>
               <label htmlFor="bride-photo" className="mb-2 block text-sm text-muted-foreground">
                 Your full-length photo
@@ -443,7 +478,11 @@ function TryOnPanel({
 
                   onChange={(e) => {
                     const photo = e.target.files?.[0];
-                    if (photo) setDraft((prev) => ({ ...prev, file: photo }));
+                    if (photo) {
+                      setDraft((prev) => ({ ...prev, file: photo, sample: false }));
+                      if (live) setConsent(false);
+                      e.target.value = "";
+                    }
                   }}
                 />
               </label>
@@ -480,7 +519,9 @@ function TryOnPanel({
                 onChange={(e) => setConsent(e.target.checked)}
                 className="mt-1"
               />
-              <span>I’m 18 or older and agree to Glimpse digitally combining my photo with the gown photo to create this preview.</span>
+              <span>{draft.sample
+                ? "I’m 18 or older and agree to create a new preview with Maya’s sample photo and this gown."
+                : "I’m 18 or older and agree to Glimpse digitally combining my photo with the gown photo to create this preview."}</span>
             </label>
 
             <p className="text-xs leading-relaxed text-muted-foreground">
@@ -494,7 +535,7 @@ function TryOnPanel({
               disabled={!formReady}
               className="w-full rounded-none bg-primary py-3 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              See it on you
+              {live ? `Generate ${dress.styleName} live` : "See it on you"}
             </button>
             <p className="text-center text-xs text-muted-foreground">{VISUALIZATION_DISCLAIMER}</p>
           </form>
@@ -549,7 +590,7 @@ function TryOnPanel({
               type="button"
               disabled={lead.isPending || forget.isPending}
               onClick={() => {
-                if (jobToken) setDraft((previous) => ({ ...previous, file: null }));
+                if (jobToken) setDraft((previous) => ({ ...previous, file: null, sample: false }));
                 setJobToken("");
                 setStep("form");
               }}

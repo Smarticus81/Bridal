@@ -191,24 +191,27 @@ async function createLook(req: Request, res: Response): Promise<void> {
         (await tx.execute(sql`select from retail_usage where org_id=${org.id} and continuity`)).rows.length,
       );
       const decision = decideLookDebit({
+        plan: org.plan,
         carry,
         creditsUsed: lb.creditsUsed,
         orgCreditsBalance: org.creditsBalance,
       });
       if (!decision.ok) return { failed: decision.reason };
 
-      await tx
-        .update(lookbooksTable)
-        .set({ creditsUsed: decision.nextCreditsUsed })
-        .where(eq(lookbooksTable.id, lb.id));
-      const packDebit = org.packCredits > 0 && org.creditsBalance <= org.packCredits;
-      await tx
-        .update(organizationsTable)
-        .set({
-          creditsBalance: decision.nextOrgBalance,
-          packCredits: org.packCredits - (packDebit ? 1 : 0),
-        })
-        .where(eq(organizationsTable.id, org.id));
+      const packDebit = decision.cost > 0 && org.packCredits > 0 && org.creditsBalance <= org.packCredits;
+      if (decision.cost > 0) {
+        await tx
+          .update(lookbooksTable)
+          .set({ creditsUsed: decision.nextCreditsUsed })
+          .where(eq(lookbooksTable.id, lb.id));
+        await tx
+          .update(organizationsTable)
+          .set({
+            creditsBalance: decision.nextOrgBalance,
+            packCredits: org.packCredits - (packDebit ? 1 : 0),
+          })
+          .where(eq(organizationsTable.id, org.id));
+      }
       const consumed = await tx
         .update(uploadIntentsTable)
         .set({ consumedAt: new Date() })
@@ -312,7 +315,7 @@ async function createLook(req: Request, res: Response): Promise<void> {
       ).rows;
       if (value?.status === "failed") {
         res.status(502).json({
-          error: "This look could not be delivered. Your credit has been returned.",
+          error: "This look could not be delivered. No credit was used.",
         });
         return;
       }
