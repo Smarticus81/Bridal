@@ -5,3 +5,5 @@ minimumReleaseAge: 1440
 # Backport patched glob handling for Expo's build-time fingerprint step.
 overrides:
   '@expo/fingerprint>minimatch': '11.0.10'
+  # Keep Xcode's property list reader on a version patched for GHSA-rwwr-mcmf-whxp.
+  'simple-plist>plist': '5.2.2'
